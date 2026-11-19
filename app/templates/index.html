@@ -132,40 +132,40 @@
         <section id="view-tools" class="section-view">
             <div class="section-header">
                 <h2>Curated AI Tool Library</h2>
-                <p>87 vetted AI tools systematically grouped by the 6 Learning Tracks, specialized subtopics, Course Outcomes (COs), and free learning resources (Rule #3).</p>
+                <p>Exhaustive directory of 161 vetted AI tools systematically grouped by the 6 Learning Tracks, specialized subtopics, Course Outcomes (COs), and free learning resources (Rule #3).</p>
             </div>
 
             <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
                 <!-- Track Filter -->
                 <select id="toolTrackFilter" class="form-control" style="max-width:280px;" onchange="loadTools()" aria-label="Filter by Track">
-                    <option value="">🎯 All Tracks (Grouped View)</option>
-                    <option value="trk-01">Track 1: AI-assisted Software Dev (18)</option>
-                    <option value="trk-02">Track 2: Data Analytics & ML (14)</option>
-                    <option value="trk-03">Track 3: Automation & AI Agents (13)</option>
-                    <option value="trk-04">Track 4: Engineering & Applied Innovation (7)</option>
-                    <option value="trk-05">Track 5: AI for Entrepreneurship & Business (7)</option>
-                    <option value="trk-06">Track 6: Creative Design & Digital Media (17)</option>
-                    <option value="trk-foundation">Foundation Models & Academic Research (11)</option>
+                    <option value="">🎯 All Tracks (161 Tools)</option>
+                    <option value="trk-01">Track 1: AI-assisted Software Dev (33)</option>
+                    <option value="trk-02">Track 2: Data Analytics & ML (28)</option>
+                    <option value="trk-03">Track 3: Automation & AI Agents (25)</option>
+                    <option value="trk-04">Track 4: Engineering & Applied Innovation (15)</option>
+                    <option value="trk-05">Track 5: AI for Entrepreneurship & Business (15)</option>
+                    <option value="trk-06">Track 6: Creative Design & Digital Media (27)</option>
+                    <option value="trk-foundation">Foundation Models & Academic Research (18)</option>
                 </select>
 
                 <!-- Category Filter -->
                 <select id="toolCategoryFilter" class="form-control" style="max-width:220px;" onchange="loadTools()" aria-label="Filter by Category">
                     <option value="">All Categories</option>
-                    <option value="Code">💻 Coding & Dev Tools</option>
-                    <option value="Data">📊 Data & MLOps</option>
-                    <option value="Agent">🤖 Agents & Orchestration</option>
-                    <option value="Research">🔬 Research & Reasoning</option>
-                    <option value="Creative">🎨 Creative Design & 3D</option>
-                    <option value="Audio">🎙️ Audio & Voice AI</option>
-                    <option value="Business">💼 Business & Strategy</option>
-                    <option value="Engineering">⚙️ Engineering & IoT</option>
+                    <option value="Code">💻 Coding & Dev Tools (33)</option>
+                    <option value="Data">📊 Data & MLOps (28)</option>
+                    <option value="Agent">🤖 Agents & Orchestration (25)</option>
+                    <option value="Research">🔬 Research & Reasoning (18)</option>
+                    <option value="Creative">🎨 Creative Design & 3D (19)</option>
+                    <option value="Audio">🎙️ Audio & Voice AI (8)</option>
+                    <option value="Business">💼 Business & Strategy (15)</option>
+                    <option value="Engineering">⚙️ Engineering & IoT (15)</option>
                 </select>
 
                 <!-- Realtime Search -->
                 <input type="text" id="toolSearchInput" class="form-control" placeholder="Search by tool name, subtopic, or course outcome..." style="max-width:320px; flex:1;" oninput="filterToolsRealtime()">
 
                 <!-- Count Badge -->
-                <span id="toolCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px; white-space:nowrap;">87 Tools in Catalog</span>
+                <span id="toolCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px; white-space:nowrap;">161 Tools in Catalog</span>
             </div>
 
             <!-- Grouped Track Container -->
@@ -233,6 +233,6 @@
         </div>
     </footer>
 
-     <script src="/static/js/app.js?v=1.4"></script>
+     <script src="/static/js/app.js?v=1.5"></script>
 </body>
 </html>
