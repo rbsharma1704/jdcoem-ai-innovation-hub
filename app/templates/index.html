@@ -47,6 +47,7 @@
             <button class="nav-tab" data-view="view-faculty">Faculty Review</button>
             <button class="nav-tab" data-view="view-club">Club Operations</button>
             <button class="nav-tab" data-view="view-operations">TIL Analytics</button>
+            <button class="nav-tab" data-view="view-accreditation-placement">Accreditation & Placements</button>
         </div>
     </nav>
 
@@ -91,19 +92,39 @@
         <section id="view-projects" class="section-view">
             <div class="section-header">
                 <h2>JDCOEM Central Project Bank</h2>
-                <p>Browse departmentally validated, real-world project kits across software, data, engineering, business, and creative design.</p>
+                <p>Browse departmentally validated, real-world project kits across software, data, engineering, business, and creative design (46 Exhaustive Industry Projects).</p>
             </div>
 
-            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap;">
-                <select id="projectDomainFilter" class="form-control" style="max-width:240px;" onchange="loadProjects()" aria-label="Filter by Domain">
+            <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+                <select id="projectTrackFilter" class="form-control" style="max-width:260px;" onchange="loadProjects()" aria-label="Filter by Track">
+                    <option value="">🎯 All 6 Tracks</option>
+                    <option value="trk-01">Track 1: Software Development</option>
+                    <option value="trk-02">Track 2: Data Analytics & ML</option>
+                    <option value="trk-03">Track 3: Automation & AI Agents</option>
+                    <option value="trk-04">Track 4: Engineering & Applied Innovation</option>
+                    <option value="trk-05">Track 5: Entrepreneurship & Business</option>
+                    <option value="trk-06">Track 6: Creative Design & Media</option>
+                </select>
+
+                <select id="projectDifficultyFilter" class="form-control" style="max-width:200px;" onchange="loadProjects()" aria-label="Filter by Difficulty">
+                    <option value="">All Difficulty Levels</option>
+                    <option value="1">🌱 Level 1: Beginner</option>
+                    <option value="2">⚡ Level 2: Intermediate</option>
+                    <option value="3">🚀 Level 3: Advanced</option>
+                    <option value="4">🏆 Level 4: Capstone (Job-Ready)</option>
+                </select>
+
+                <select id="projectDomainFilter" class="form-control" style="max-width:200px;" onchange="loadProjects()" aria-label="Filter by Domain">
                     <option value="">All Domains</option>
-                    <option value="Software">Software Development</option>
+                    <option value="Software">Software Engineering</option>
                     <option value="Data">Data Analytics & ML</option>
                     <option value="Automation">Automation & Agents</option>
                     <option value="Engineering">Engineering Innovation</option>
                     <option value="Business">Entrepreneurship & Business</option>
                     <option value="Creative">Creative Design & Media</option>
                 </select>
+
+                <span id="projectCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">46 Projects Available</span>
             </div>
 
             <div id="projectsList" class="grid-2">
@@ -115,12 +136,21 @@
         <section id="view-tracks" class="section-view">
             <div class="section-header">
                 <h2>JDCOEM Six Fixed Learning Tracks</h2>
-                <p>Centrally curated, versioned institutional learning tracks (Rule #1). Click any module below to browse learning outcomes, hands-on exercises, and evidence requirements in any order.</p>
+                <p>Centrally curated, versioned institutional learning tracks (Rule #1). 36 comprehensive modules spanning <strong>Level 100 (Beginner)</strong> to <strong>Level 600 (Job-Ready Portfolio)</strong>. Click any module to explore syllabus, hands-on steps, and verified resources.</p>
             </div>
 
-            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
-                <input type="text" id="trackSearchInput" class="form-control" style="max-width:340px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
-                <span style="font-size:0.8rem; color:var(--text-muted);">💡 Click <strong>Explore &darr;</strong> on any module to expand its full syllabus & practical exercise.</span>
+            <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+                <input type="text" id="trackSearchInput" class="form-control" style="max-width:320px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
+
+                <select id="trackStageFilter" class="form-control" style="max-width:250px;" onchange="filterTracks()" aria-label="Filter by Stage">
+                    <option value="">All 36 Modules (All Stages)</option>
+                    <option value="101">🌱 Level 100: Foundations (Beginner)</option>
+                    <option value="201,301">⚡ Level 200–300: Implementation (Intermediate)</option>
+                    <option value="401,501">🚀 Level 400–500: Production & Scale (Advanced)</option>
+                    <option value="601">🏆 Level 600: Job-Ready Portfolio (Job-Ready)</option>
+                </select>
+
+                <span class="badge badge-success" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">36 Modules: Beginner ➔ Job-Ready</span>
             </div>
 
             <div id="tracksList" class="grid-2">
@@ -207,18 +237,130 @@
             </div>
         </section>
 
-        <!-- VIEW 7: TIL Operations Dashboard -->
-        <section id="view-operations" class="section-view">
+        <!-- VIEW 8: Accreditation & Placements Matrix -->
+        <section id="view-accreditation-placement" class="section-view">
             <div class="section-header">
-                <h2>JDCOEM Operations & Pilot Analytics</h2>
-                <p>Real-time pilot KPI tracking across 50 students, milestone completion, routine automation, and incremental expenditure.</p>
+                <h2>JDCOEM Institutional Accreditation & Campus Placement Matrix</h2>
+                <p>Automated NBA / NAAC Course Outcome (CO-PO) attainment metrics and real-time student job-readiness talent directory for campus recruitment.</p>
             </div>
 
-            <div id="operationsAnalyticsContainer">
-                Loading analytics...
+            <!-- Tab switcher inside view -->
+            <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+                <button id="subtabPlacementBtn" class="btn btn-primary btn-sm" onclick="switchAccreditationSubtab('placement')">🎓 T&P Placement Talent Directory</button>
+                <button id="subtabAccreditationBtn" class="btn btn-outline btn-sm" onclick="switchAccreditationSubtab('accreditation')">📊 NBA / NAAC CO-PO Attainment Dashboard</button>
+            </div>
+
+            <!-- Panel A: Placement Talent Directory -->
+            <div id="placementTalentPanel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="font-size:1.1rem; color:var(--text-main); margin-bottom:0.25rem;">Candidate Job-Readiness Roster</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Assessed across 36 modules, practical tool evidence, and live project deliverables.</p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="exportPlacementRoster()">📥 Export Talent Roster (CSV)</button>
+                    </div>
+                </div>
+
+                <div id="placementTableContainer">
+                    Loading placement talent roster...
+                </div>
+            </div>
+
+            <!-- Panel B: NBA / NAAC CO-PO Attainment -->
+            <div id="accreditationPanel" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="font-size:1.1rem; color:var(--text-main); margin-bottom:0.25rem;">Course Outcome (CO) to Program Outcome (PO) Attainment</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Continuous internal evaluation mapped to NBA Graduate Attributes (PO1 to PO12).</p>
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print Accreditation Report</button>
+                </div>
+
+                <div id="copoTableContainer">
+                    Loading CO-PO matrix...
+                </div>
             </div>
         </section>
     </main>
+
+    <!-- MODAL 1: Official JDCOEM AI Competency Passport Exporter -->
+    <div id="passportModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:680px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+            <div style="background:linear-gradient(135deg, #0f2b48 0%, #1a4975 100%); color:white; padding:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM" style="height:40px; background:white; border-radius:4px; padding:2px;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.1rem; color:white;">JD College of Engineering and Management</h3>
+                        <div style="font-size:0.78rem; opacity:0.85;">Official AI Competency & Skill Passport</div>
+                    </div>
+                </div>
+                <button onclick="closeModal('passportModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="passportModalBody" style="padding:1.5rem; overflow-y:auto; font-size:0.9rem;">
+                Loading passport transcript...
+            </div>
+            <div style="background:#f8fafc; padding:1rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('passportModal')">Close</button>
+                <button class="btn btn-primary btn-sm" onclick="printPassport()">🖨️ Print / Save as PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Starter Boilerplate & AI Prompt Generator -->
+    <div id="scaffoldModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:700px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+            <div style="background:#1e293b; color:white; padding:1.2rem; display:flex; justify-content:space-between; align-items:center;">
+                <h3 id="scaffoldModalTitle" style="margin:0; font-size:1.05rem; color:white;">🚀 Project Starter Scaffold & AI Prompt</h3>
+                <button onclick="closeModal('scaffoldModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="scaffoldModalBody" style="padding:1.5rem; overflow-y:auto; font-size:0.88rem; line-height:1.6;">
+                Loading starter guidance...
+            </div>
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
+                <button class="btn btn-primary btn-sm" onclick="copyScaffoldContent()">📋 Copy Prompt & Scaffold</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Pre-Flight Milestone Submission Rubric Checklist -->
+    <div id="preflightModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:620px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+            <div style="background:#0284c7; color:white; padding:1.2rem; display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0; font-size:1.05rem; color:white;">✅ Milestone Pre-Flight Self-Audit Checklist</h3>
+                <button onclick="closeModal('preflightModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+                <p style="color:var(--text-muted); margin-bottom:1rem;">Complete all 5 self-audit quality checks before submitting to avoid faculty revision requests:</p>
+                <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+                        <input type="checkbox" id="checkCompile" style="margin-top:3px;">
+                        <span><strong>1. Clean Compilation / Execution:</strong> Code runs with zero runtime crashes or unhandled exceptions.</span>
+                    </label>
+                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+                        <input type="checkbox" id="checkTests" style="margin-top:3px;">
+                        <span><strong>2. Automated Testing Suite:</strong> Unit / integration tests provided with branch coverage &gt; 80%.</span>
+                    </label>
+                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+                        <input type="checkbox" id="checkAILogs" style="margin-top:3px;">
+                        <span><strong>3. AI Tool Prompts & Provenance:</strong> Prompts used with Copilot/Cursor/Claude documented in README.</span>
+                    </label>
+                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+                        <input type="checkbox" id="checkSecurity" style="margin-top:3px;">
+                        <span><strong>4. Security & Privacy:</strong> Zero hardcoded API keys, passwords, or personal test data in git history.</span>
+                    </label>
+                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+                        <input type="checkbox" id="checkLiveDemo" style="margin-top:3px;">
+                        <span><strong>5. Live Demo or Architectural Diagram:</strong> Deployed URL, video recording, or architecture schema attached.</span>
+                    </label>
+                </div>
+            </div>
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('preflightModal')">Cancel</button>
+                <button class="btn btn-primary btn-sm" onclick="proceedToSubmission()">Proceed to Milestone Submission</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Footer -->
     <footer>
@@ -233,6 +375,6 @@
         </div>
     </footer>
 
-     <script src="/static/js/app.js?v=1.5"></script>
+     <script src="/static/js/app.js?v=1.6"></script>
 </body>
 </html>

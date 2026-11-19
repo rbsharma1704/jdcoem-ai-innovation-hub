@@ -138,57 +138,26 @@ def seed_database(db=None):
 
     db.commit()
 
-    # 5. Fixed Track Modules (Ordered, browseable in any order)
-    modules_data = [
-        # Track 1: SWE
-        ("mod-swe-01", "trk-01", "SWE-101", "AI-Assisted Code Exploration & Refactoring",
-         "Techniques for codebase comprehension, semantic search, and test-driven refactoring using modern AI tools.", 1),
-        ("mod-swe-02", "trk-01", "SWE-102", "Automated Testing, Fuzzing & Static Analysis",
-         "Generating property-based test suites, mocking external dependencies, and identifying security vulnerabilities.", 2),
-        ("mod-swe-03", "trk-01", "SWE-103", "Architectural Synthesis & Secure API Design",
-         "Designing resilient REST/GraphQL APIs, database migrations, and rate-limiting schemes with AI assistance.", 3),
-        
-        # Track 2: DAML
-        ("mod-da-01", "trk-02", "DAML-101", "Data Hygiene, Missing Value Imputation & Profiling",
-         "Automated data quality checks, schema inference, and anomaly detection.", 1),
-        ("mod-da-02", "trk-02", "DAML-102", "Supervised & Unsupervised Model Benchmarking",
-         "Training baseline regressors/classifiers, cross-validation, and ROC/PR metric visualization.", 2),
-        ("mod-da-03", "trk-02", "DAML-103", "Model Interpretability & Bias Auditing",
-         "Feature attributions (SHAP/LIME), fairness metrics, and data leakage safeguards.", 3),
+    # 5. Fixed Track Modules (End-to-End Beginner to Job-Ready: 36 Modules across 6 Tracks)
+    import json
+    from scripts.seed_comprehensive_curriculum import MODULES, PROJECTS
 
-        # Track 3: Agents
-        ("mod-ag-01", "trk-03", "AGN-101", "Structured Tool Use & Function Calling",
-         "Equipping language models with structured JSON schemas and robust error recovery.", 1),
-        ("mod-ag-02", "trk-03", "AGN-102", "Multi-Agent Coordination & Shared Memory",
-         "Architecting coordinator-worker workflows, state boards, and conflict resolution.", 2),
-
-        # Track 4: Engineering
-        ("mod-eng-01", "trk-04", "ENG-101", "Simulation Data Extraction & Predictive Maintenance",
-         "Analyzing vibration, thermal, and sensor time-series to detect mechanical anomalies.", 1),
-
-        # Track 5: Business
-        ("mod-biz-01", "trk-05", "BIZ-101", "AI-Powered Customer Discovery & Market Sizing",
-         "Synthesizing customer interviews, competitor landscapes, and TAM/SAM/SOM estimations.", 1),
-
-        # Track 6: Media
-        ("mod-med-01", "trk-06", "MED-101", "Brand Design Systems & Generative Storyboarding",
-         "Creating scalable typography, token sets, and cohesive multi-modal campaign assets.", 1),
-    ]
-
-    for mid, trk_id, mcode, mtitle, mdesc, order in modules_data:
-        m = Module(
-            id=mid,
-            track_id=trk_id,
-            code=mcode,
-            title=mtitle,
-            description=mdesc,
-            learning_outcomes=f"Demonstrate applied proficiency in {mtitle} with verified evidence.",
-            exercise_instructions="Execute the hands-on lab exercise, record tool prompts and outputs, and submit the artifact link.",
-            evidence_requirements="Link to repository or document showing before/after code, data visualizations, or design assets.",
-            display_order=order,
+    for m in MODULES:
+        mod = Module(
+            id=m["id"],
+            track_id=m["track_id"],
+            code=m["code"],
+            title=m["title"],
+            description=m["description"],
+            learning_outcomes=m["learning_outcomes"],
+            exercise_instructions=m["exercise_instructions"],
+            evidence_requirements=m["evidence_requirements"],
+            display_order=m["display_order"],
+            resource_links=json.dumps(m["resource_links"]),
+            version="1.0.0",
             status="published"
         )
-        db.add(m)
+        db.add(mod)
     db.commit()
 
     # 6. Curated AI Tool Library (161 Tools grouped across 6 tracks + foundation)
@@ -361,6 +330,32 @@ def seed_database(db=None):
             approved_by=a_by,
             approved_at=now - timedelta(days=10),
             validation_comments="Approved for pilot rollout by Department Validator."
+        )
+        db.add(pk)
+    db.commit()
+
+    for p in PROJECTS:
+        pk = ProjectKit(
+            id=p["id"],
+            track_id=p["track_id"],
+            title=p["title"],
+            domain=p["domain"],
+            beneficiary=p["beneficiary"],
+            problem_statement=p["problem_statement"],
+            success_metric=p["success_metric"],
+            difficulty_level=p["difficulty_level"],
+            estimated_hours=p["estimated_hours"],
+            source_url=p["source_url"],
+            license=p["license"],
+            recommended_tools=p["recommended_tools"],
+            track_modules=p.get("track_modules", ""),
+            track_tools=p.get("track_tools", ""),
+            rubric_version=2,
+            status="published",
+            created_by="usr-edt-01",
+            approved_by="usr-val-01",
+            approved_at=now - timedelta(days=5),
+            validation_comments="Comprehensive industry project approved for student selection."
         )
         db.add(pk)
     db.commit()
