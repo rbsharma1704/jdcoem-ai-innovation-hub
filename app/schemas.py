@@ -1,0 +1,196 @@
+"""
+Pydantic Schemas for API requests and responses.
+Enforces validation, data integrity, and strict response formatting.
+"""
+from typing import List, Optional, Any, Dict
+from datetime import datetime
+from pydantic import BaseModel, Field
+
+# Base Envelopes
+class MetaData(BaseModel):
+    total: Optional[int] = None
+    page: Optional[int] = 1
+    page_size: Optional[int] = 50
+    request_id: Optional[str] = None
+
+class DataResponse(BaseModel):
+    data: Any
+    meta: Optional[Dict[str, Any]] = None
+
+# Auth & User
+class UserBase(BaseModel):
+    id: str
+    institutional_id: str
+    display_name: str
+    email: str
+    department_id: Optional[str] = None
+    status: str
+
+class UserProfile(UserBase):
+    roles: List[str] = []
+
+# Tracks & Modules
+class ModuleOut(BaseModel):
+    id: str
+    code: str
+    title: str
+    description: str
+    learning_outcomes: Optional[str] = None
+    exercise_instructions: Optional[str] = None
+    evidence_requirements: Optional[str] = None
+    display_order: int
+    version: int
+    status: str
+
+class TrackOut(BaseModel):
+    id: str
+    name: str
+    code: str
+    description: str
+    version: int
+    status: str
+    effective_from: Optional[datetime] = None
+    modules: List[ModuleOut] = []
+
+# Tools
+class ToolOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    description: str
+    access_tier: str
+    license_status: str
+    privacy_review_status: str
+    suggested_practice: Optional[str] = None
+    documentation_url: Optional[str] = None
+    status: str
+
+# Foundation
+class FoundationSubmit(BaseModel):
+    cohort_id: str
+    evidence_summary: str = Field(..., min_length=10)
+    evidence_url: Optional[str] = None
+
+class TrackSelect(BaseModel):
+    cohort_id: str
+    track_id: str
+
+# Projects
+class ProjectKitCreate(BaseModel):
+    track_id: Optional[str] = None
+    title: str
+    domain: str
+    beneficiary: str
+    problem_statement: str
+    success_metric: str
+    difficulty_level: int = Field(1, ge=1, le=5)
+    estimated_hours: int = 24
+    source_url: Optional[str] = None
+    license: Optional[str] = "MIT / Academic Free"
+    recommended_tools: Optional[str] = None
+
+class ProjectKitValidate(BaseModel):
+    decision: str # "approved" or "rejected"
+    validation_comments: Optional[str] = None
+
+class ProjectKitOut(BaseModel):
+    id: str
+    track_id: Optional[str] = None
+    title: str
+    domain: str
+    beneficiary: str
+    problem_statement: str
+    success_metric: str
+    difficulty_level: int
+    estimated_hours: int
+    source_url: Optional[str] = None
+    license: str
+    recommended_tools: Optional[str] = None
+    rubric_version: int
+    status: str
+    created_by: Optional[str] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    validation_comments: Optional[str] = None
+
+class StudentProjectSelect(BaseModel):
+    cohort_id: str
+    project_kit_id: str
+    mandatory: bool = True
+
+class ProjectSwitchCreate(BaseModel):
+    target_project_kit_id: str
+    reason: str = Field(..., min_length=10)
+
+class ProjectSwitchDecision(BaseModel):
+    decision: str # "approved" or "rejected"
+    decision_notes: Optional[str] = None
+
+# Milestones & Submissions
+class ArtifactIn(BaseModel):
+    title: str
+    artifact_type: str # repo_link, figma_link, video_link, document, dataset, presentation
+    storage_url: str
+    mime_type: Optional[str] = "application/octet-stream"
+    byte_size: Optional[int] = 0
+
+class SubmissionCreate(BaseModel):
+    milestone_id: str
+    summary: str = Field(..., min_length=10)
+    artifacts: List[ArtifactIn] = []
+
+# Review & Competency
+class CompetencyDecisionCreate(BaseModel):
+    decision: str # "competent", "needs_improvement", "faculty_review_required"
+    competency_statement: str
+    rubric_version: int = 1
+    evidence_snapshot: Optional[str] = None
+
+class AppealCreate(BaseModel):
+    decision_id: str
+    reason: str = Field(..., min_length=10)
+
+class AppealResolve(BaseModel):
+    status: str # "approved", "rejected"
+    resolution: str
+
+# Hackathons
+class HackathonEntryCreate(BaseModel):
+    hackathon_id: str
+    student_project_id: str
+    ai_tools_used: str
+    ai_usage_evidence: str = Field(..., min_length=20)
+    personal_contribution_summary: str = Field(..., min_length=20)
+    deliverable_url: str
+
+# Passports
+class PassportShareToggle(BaseModel):
+    share_enabled: bool
+    expires_in_days: Optional[int] = 30
+
+class ToolEvidenceSubmit(BaseModel):
+    tool_id: str
+    student_project_id: Optional[str] = None
+    activity_description: str
+    artifact_ref: Optional[str] = None
+
+class ToolEvidenceVerify(BaseModel):
+    proficiency_level: str # "demonstrated" or "faculty_verified"
+
+# Learning Plan
+class LearningTaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    resource_url: Optional[str] = None
+    status: Optional[str] = None
+
+# Club & Support
+class ClubTaskCreate(BaseModel):
+    team: str
+    title: str
+    description: str
+
+class SupportTicketCreate(BaseModel):
+    category: str # technical, academic, access, administrative
+    subject: str
+    message: str

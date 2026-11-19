@@ -1,0 +1,823 @@
+/**
+ * AI Innovation Hub - Client Application
+ * Communicates with modular REST API endpoints under /api/v1.
+ * Supports dynamic role switching and comprehensive role views.
+ */
+
+let currentUserId = "usr-std-01"; // Default Student: Arun Kumar
+let currentUserProfile = null;
+
+// Initialize on page load
+document.addEventListener("DOMContentLoaded", () => {
+    initRoleSwitcher();
+    setupNavigation();
+    loadProfileAndNavigate();
+});
+
+function initRoleSwitcher() {
+    const select = document.getElementById("roleSelect");
+    fetch("/api/v1/users")
+        .then(r => r.json())
+        .then(res => {
+            select.innerHTML = "";
+            res.data.forEach(u => {
+                const opt = document.createElement("option");
+                opt.value = u.id;
+                opt.textContent = `${u.display_name} (${u.roles.join(", ")})`;
+                if (u.id === currentUserId) opt.selected = true;
+                select.appendChild(opt);
+            });
+            select.addEventListener("change", (e) => {
+                currentUserId = e.target.value;
+                loadProfileAndNavigate();
+            });
+        })
+        .catch(err => console.error("Error loading demo users:", err));
+}
+
+function setupNavigation() {
+    const tabs = document.querySelectorAll(".nav-tab");
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            tabs.forEach(t => t.classList.remove("active"));
+            tab.classList.add("active");
+            const targetView = tab.getAttribute("data-view");
+            switchView(targetView);
+        });
+    });
+}
+
+function switchView(viewId) {
+    document.querySelectorAll(".section-view").forEach(s => s.classList.remove("active"));
+    const target = document.getElementById(viewId);
+    if (target) {
+        target.classList.add("active");
+        if (viewId === "view-tracks") loadTracks();
+        if (viewId === "view-tools") loadTools();
+        if (viewId === "view-projects") loadProjects();
+        if (viewId === "view-student-workspace") loadStudentWorkspace();
+        if (viewId === "view-faculty") loadFacultyReviewQueue();
+        if (viewId === "view-club") loadClubTasks();
+        if (viewId === "view-operations") loadOperationsDashboard();
+    }
+}
+
+function loadProfileAndNavigate() {
+    fetch("/api/v1/me", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        currentUserProfile = res.data;
+        document.getElementById("userGreeting").textContent = `Logged in as: ${currentUserProfile.display_name} [${currentUserProfile.roles.join(", ")}]`;
+        
+        // Contextually highlight relevant nav tabs based on role
+        const activeTab = document.querySelector(".nav-tab.active");
+        const currentView = activeTab ? activeTab.getAttribute("data-view") : "view-student-workspace";
+        switchView(currentView);
+    })
+    .catch(err => console.error("Failed to load profile:", err));
+}
+
+// 1. Tracks View
+function loadTracks() {
+    fetch("/api/v1/tracks")
+        .then(r => r.json())
+        .then(res => {
+            const container = document.getElementById("tracksList");
+            container.innerHTML = "";
+            res.data.forEach(trk => {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `
+                    <div class="card-meta">
+                        <span class="badge badge-info">Track ${trk.code}</span>
+                        <span class="badge badge-success">v${trk.version} Published</span>
+                        <span class="badge badge-info">${trk.module_count} Modules</span>
+                    </div>
+                    <h3 class="card-title">${trk.name}</h3>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
+                    <div style="margin-top:auto;">
+                        <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light); margin-bottom:0.5rem;">Curated Modules (Browseable in any order):</h4>
+                        <ul style="font-size:0.85rem; padding-left:1.2rem; color:var(--text-main);">
+                            ${trk.modules.map(m => `<li><strong>${m.code}:</strong> ${m.title}</li>`).join("")}
+                        </ul>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        });
+}
+
+// 2. Tools View
+function loadTools() {
+    const cat = document.getElementById("toolCategoryFilter")?.value || "";
+    let url = "/api/v1/tools";
+    if (cat) url += `?category=${encodeURIComponent(cat)}`;
+
+    fetch(url)
+        .then(r => r.json())
+        .then(res => {
+            const container = document.getElementById("toolsList");
+            container.innerHTML = "";
+            res.data.forEach(tool => {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `
+                    <div class="card-meta">
+                        <span class="badge badge-info">${tool.category}</span>
+                        <span class="badge badge-success">${tool.access_tier}</span>
+                    </div>
+                    <h3 class="card-title">${tool.name}</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">${tool.description}</p>
+                    <p style="font-size:0.8rem; color:var(--text-light);"><strong>Licensing:</strong> ${tool.license_status}</p>
+                    <p style="font-size:0.8rem; color:var(--text-light); margin-bottom:0.75rem;"><strong>Privacy:</strong> ${tool.privacy_review_status}</p>
+                    <button class="btn btn-outline btn-sm" onclick="promptToolEvidence('${tool.id}', '${tool.name}')">Submit Tool Evidence</button>
+                `;
+                container.appendChild(card);
+            });
+        });
+}
+
+// 3. Project Bank View
+function loadProjects() {
+    const domain = document.getElementById("projectDomainFilter")?.value || "";
+    let url = "/api/v1/projects";
+    if (domain) url += `?domain=${encodeURIComponent(domain)}`;
+
+    fetch(url)
+        .then(r => r.json())
+        .then(res => {
+            const container = document.getElementById("projectsList");
+            container.innerHTML = "";
+            res.data.forEach(p => {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `
+                    <div class="card-meta">
+                        <span class="badge badge-info">${p.domain}</span>
+                        <span class="badge badge-warning">Difficulty: Level ${p.difficulty_level}/5</span>
+                        <span class="badge badge-success">${p.license}</span>
+                    </div>
+                    <h3 class="card-title">${p.title}</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Beneficiary:</strong> ${p.beneficiary}</p>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Problem:</strong> ${p.problem_statement}</p>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;"><strong>Success Metric:</strong> ${p.success_metric}</p>
+                    <div style="font-size:0.8rem; color:var(--text-light); margin-bottom:1rem;">
+                        <strong>Tools:</strong> ${p.recommended_tools || "Open Source"} | <strong>Effort:</strong> ~${p.estimated_hours} hrs
+                    </div>
+                    <div style="margin-top:auto; display:flex; gap:0.5rem;">
+                        <button class="btn btn-primary btn-sm" onclick="selectStudentProject('${p.id}')">Select This Project</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        });
+}
+
+function selectStudentProject(projectKitId) {
+    if (!currentUserProfile) return;
+    const cohortId = currentUserProfile.active_cohort?.id || "cohort-sem3-pilot";
+
+    fetch("/api/v1/student-projects", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            cohort_id: cohortId,
+            project_kit_id: projectKitId,
+            mandatory: true
+        })
+    })
+    .then(r => r.json().then(data => ({ status: r.status, body: data })))
+    .then(({ status, body }) => {
+        if (status === 201) {
+            alert("Project selected successfully! Your 4-week learning plan has been initialized.");
+            switchView("view-student-workspace");
+        } else {
+            alert(`Project selection rejected: ${body.detail || body.message || "Unknown error"}`);
+        }
+    })
+    .catch(err => alert("Error selecting project: " + err));
+}
+
+// 4. Student Workspace View
+function loadStudentWorkspace() {
+    loadFoundationStatus();
+    loadCurrentStudentProject();
+    loadSkillPassport();
+}
+
+function loadFoundationStatus() {
+    fetch("/api/v1/foundation/status", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        const banner = document.getElementById("foundationStatusCard");
+        if (d.has_completed_foundation) {
+            banner.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span class="badge badge-success">Foundation Verified</span>
+                        <strong style="margin-left:0.5rem;">Semester AI Foundation Completed</strong>
+                        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">
+                            Primary Track: <strong>${d.primary_track ? d.primary_track.name : "None Selected"}</strong>
+                        </p>
+                    </div>
+                    ${!d.primary_track ? `<button class="btn btn-outline btn-sm" onclick="showTrackSelectionModal()">Select Primary Track</button>` : ""}
+                </div>
+            `;
+        } else {
+            banner.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span class="badge badge-warning">Foundation Required</span>
+                        <strong style="margin-left:0.5rem;">Rule #2: Complete AI Foundation first</strong>
+                        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">
+                            Responsible use, prompting verification, and privacy awareness.
+                        </p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="submitSampleFoundation()">Submit Foundation Evidence</button>
+                </div>
+            `;
+        }
+    });
+}
+
+function submitSampleFoundation() {
+    fetch("/api/v1/foundation/submit", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            cohort_id: currentUserProfile?.active_cohort?.id || "cohort-sem3-pilot",
+            evidence_summary: "Completed responsible AI prompting tutorial, data privacy check on campus repo, and generated test synthesis output.",
+            evidence_url: "https://github.com/institution/ai-foundation-evidence"
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert("Foundation evidence submitted and verified!");
+        loadFoundationStatus();
+    });
+}
+
+function loadCurrentStudentProject() {
+    fetch("/api/v1/student-projects/current", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const p = res.data;
+        const container = document.getElementById("myProjectContainer");
+        if (!p) {
+            container.innerHTML = `
+                <div style="text-align:center; padding:2rem; background:white; border-radius:var(--radius-md); border:1px solid var(--border-color);">
+                    <h3 style="margin-bottom:0.5rem;">No Active Project Selected</h3>
+                    <p style="color:var(--text-muted); margin-bottom:1rem;">You have not selected your mandatory project for this semester.</p>
+                    <button class="btn btn-primary" onclick="switchView('view-projects')">Explore Project Bank</button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="card" style="margin-bottom:1.5rem;">
+                <div class="card-meta">
+                    <span class="badge badge-info">${p.project_kit ? p.project_kit.domain : "General"}</span>
+                    <span class="badge badge-success">Status: ${p.status.toUpperCase()}</span>
+                    <span class="badge badge-warning">Difficulty: Level ${p.difficulty_level}/5</span>
+                </div>
+                <h3 class="card-title">${p.title}</h3>
+                <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Beneficiary:</strong> ${p.project_kit?.beneficiary || "Campus Community"}</p>
+                <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Success Metric:</strong> ${p.project_kit?.success_metric || "Functional verification"}</p>
+            </div>
+            
+            <div class="card" style="margin-bottom:1.5rem;">
+                <h4 style="margin-bottom:1rem;">Milestone Progress (Semesters 3–7 Cycle)</h4>
+                <div id="milestonesProgressList">Loading milestones...</div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                    <h4>Rolling 4-Week Learning Plan (Customizable Tasks)</h4>
+                    <button class="btn btn-outline btn-sm" onclick="regeneratePlan()">Refresh Suggestions</button>
+                </div>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
+                    <em>Note: You can edit or add learning activities. Milestone deadlines and required competency standards remain strictly locked.</em>
+                </p>
+                <div id="learningPlanTasksList">Loading tasks...</div>
+            </div>
+        `;
+
+        loadProjectMilestones(p.id);
+        loadLearningPlan();
+    });
+}
+
+function loadProjectMilestones(projectId) {
+    fetch(`/api/v1/milestones/project/${projectId}`, {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        const container = document.getElementById("milestonesProgressList");
+        if (!container) return;
+        container.innerHTML = "";
+
+        d.milestones.forEach(m => {
+            const step = document.createElement("div");
+            step.className = "milestone-step";
+            step.innerHTML = `
+                <div class="step-number ${m.is_submitted ? "completed" : ""}">
+                    ${m.is_submitted ? "✓" : m.number}
+                </div>
+                <div class="step-content">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <strong>Milestone ${m.number}: ${m.title}</strong>
+                        <span class="badge ${m.is_submitted ? "badge-success" : "badge-warning"}">
+                            ${m.is_submitted ? "Submitted" : "Pending"}
+                        </span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin:0.35rem 0;">${m.requirements_summary}</p>
+                    <div style="font-size:0.8rem; color:var(--text-light); margin-bottom:0.5rem;">
+                        <strong>Due Date:</strong> ${new Date(m.due_at).toLocaleDateString()}
+                    </div>
+                    ${!m.is_submitted ? `
+                        <button class="btn btn-primary btn-sm" onclick="showMilestoneSubmissionModal('${m.milestone_id}', '${m.title}')">
+                            Submit Evidence Artifacts
+                        </button>
+                    ` : `
+                        <div style="font-size:0.8rem; color:var(--success-color);">
+                            Attempt #${m.latest_submission.attempt_number} evaluated.
+                        </div>
+                    `}
+                </div>
+            `;
+            container.appendChild(step);
+        });
+    });
+}
+
+function showMilestoneSubmissionModal(milestoneId, milestoneTitle) {
+    const summary = prompt(`Submit evidence for ${milestoneTitle}:\n\nProvide summary of deliverables (at least 20 words):`);
+    if (!summary || summary.trim().length < 20) {
+        alert("Summary must be at least 20 words describing your deliverables.");
+        return;
+    }
+    const artifactUrl = prompt("Enter deliverable repository/artifact URL:", "https://github.com/student/my-ai-project-deliverable");
+    if (!artifactUrl) return;
+
+    fetch("/api/v1/submissions", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            milestone_id: milestoneId,
+            summary: summary,
+            artifacts: [{
+                title: `${milestoneTitle} Artifacts`,
+                artifact_type: "repo_link",
+                storage_url: artifactUrl
+            }]
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        alert(`Submission successful!\nObjective Score: ${d.objective_score}/70.0\nStatus: ${d.status}`);
+        loadStudentWorkspace();
+    })
+    .catch(err => alert("Submission failed: " + err));
+}
+
+function loadLearningPlan() {
+    fetch("/api/v1/learning-plans/current", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        const container = document.getElementById("learningPlanTasksList");
+        if (!container || !d) return;
+        container.innerHTML = "";
+
+        d.tasks.forEach(t => {
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:1px solid var(--border-color); font-size:0.85rem;";
+            row.innerHTML = `
+                <div>
+                    <strong>Week ${t.week_number}:</strong> ${t.title}
+                    <div style="font-size:0.8rem; color:var(--text-muted);">${t.description || ""}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span class="badge ${t.status === "completed" ? "badge-success" : "badge-info"}">${t.status}</span>
+                    ${t.status !== "completed" ? `
+                        <button class="btn btn-outline btn-sm" onclick="markTaskComplete('${t.id}')">Done</button>
+                    ` : ""}
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    });
+}
+
+function markTaskComplete(taskId) {
+    fetch(`/api/v1/learning-plans/tasks/${taskId}`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ status: "completed" })
+    })
+    .then(() => loadLearningPlan());
+}
+
+function regeneratePlan() {
+    fetch("/api/v1/learning-plans/regenerate", {
+        method: "POST",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(res.data.message);
+        loadLearningPlan();
+    });
+}
+
+// 5. Skill & Tool Passport View
+function loadSkillPassport() {
+    fetch("/api/v1/me/skill-passport", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        const container = document.getElementById("skillPassportContainer");
+        if (!container) return;
+
+        container.innerHTML = `
+            <div class="card" style="margin-bottom:1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                    <h3>AI Skill Passport & AI Tool Passport</h3>
+                    <div>
+                        ${d.share_status.share_enabled ? `
+                            <button class="btn btn-outline btn-sm" onclick="revokeShareLink()">Revoke Share Link</button>
+                            <span class="badge badge-success" style="margin-left:0.5rem;">Publicly Shared</span>
+                        ` : `
+                            <button class="btn btn-primary btn-sm" onclick="enableShareLink()">Enable Public Share Link</button>
+                            <span class="badge badge-warning" style="margin-left:0.5rem;">Private by Default</span>
+                        `}
+                    </div>
+                </div>
+                
+                ${d.share_status.share_enabled ? `
+                    <div style="background:var(--primary-light); padding:0.5rem 0.75rem; border-radius:var(--radius-sm); font-size:0.8rem; margin-bottom:1rem;">
+                        <strong>Public Link:</strong> <a href="${d.share_status.public_url}" target="_blank">${window.location.origin}${d.share_status.public_url}</a>
+                    </div>
+                ` : ""}
+
+                <div class="grid-2" style="margin-bottom:1rem;">
+                    <div>
+                        <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light); margin-bottom:0.25rem;">Skill Baseline</h4>
+                        <p style="font-size:0.85rem; color:var(--text-main);">${d.baseline_assessment}</p>
+                    </div>
+                    <div>
+                        <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light); margin-bottom:0.25rem;">Demonstrated Growth</h4>
+                        <p style="font-size:0.85rem; color:var(--text-main);">${d.growth_notes}</p>
+                    </div>
+                </div>
+
+                <h4 style="font-size:0.95rem; margin-top:1rem; margin-bottom:0.5rem;">Faculty-Verified Competencies</h4>
+                ${d.verified_competencies.length === 0 ? `<p style="font-size:0.85rem; color:var(--text-muted);">No verified competencies recorded yet. Submissions pending faculty review.</p>` : `
+                    <ul style="font-size:0.85rem; padding-left:1.2rem;">
+                        ${d.verified_competencies.map(vc => `<li><strong>${vc.statement}</strong> (Verified: ${new Date(vc.decided_at).toLocaleDateString()})</li>`).join("")}
+                    </ul>
+                `}
+
+                <h4 style="font-size:0.95rem; margin-top:1.5rem; margin-bottom:0.5rem;">AI Tool Passport (Claimed vs Demonstrated vs Verified)</h4>
+                ${d.ai_tool_passport.length === 0 ? `<p style="font-size:0.85rem; color:var(--text-muted);">No AI tool usage evidence submitted yet.</p>` : `
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>Tool Name</th><th>Category</th><th>Activity Description</th><th>Proficiency Level</th><th>Verification</th></tr>
+                            </thead>
+                            <tbody>
+                                ${d.ai_tool_passport.map(t => `
+                                    <tr>
+                                        <td><strong>${t.tool_name}</strong></td>
+                                        <td>${t.category}</td>
+                                        <td>${t.activity_description}</td>
+                                        <td><span class="badge ${t.proficiency_level === 'faculty_verified' ? 'badge-success' : 'badge-info'}">${t.proficiency_level}</span></td>
+                                        <td>${t.verified_by ? `Verified by ${t.verified_by}` : 'Pending Verification'}</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `}
+            </div>
+        `;
+    });
+}
+
+function enableShareLink() {
+    fetch("/api/v1/me/skill-passport/share", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ share_enabled: true, expires_in_days: 30 })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert("Public share link created! It is time-limited and can be revoked at any time.");
+        loadSkillPassport();
+    });
+}
+
+function revokeShareLink() {
+    fetch("/api/v1/me/skill-passport/share", {
+        method: "DELETE",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert("Public share link revoked immediately.");
+        loadSkillPassport();
+    });
+}
+
+function promptToolEvidence(toolId, toolName) {
+    const activity = prompt(`Submit AI Tool Evidence for ${toolName}:\nDescribe the task or project activity where you applied this tool:`);
+    if (!activity) return;
+
+    fetch("/api/v1/tools/evidence", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            tool_id: toolId,
+            activity_description: activity,
+            artifact_ref: "https://github.com/student/tool-evidence"
+        })
+    })
+    .then(r => r.json())
+    .then(() => {
+        alert("Tool evidence submitted to your Tool Passport!");
+        loadSkillPassport();
+    });
+}
+
+// 6. Faculty Review Queue
+function loadFacultyReviewQueue() {
+    fetch("/api/v1/reviews", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => {
+        if (r.status === 403) {
+            document.getElementById("facultyQueueContainer").innerHTML = `
+                <div class="banner-pilot" style="border-left-color:var(--danger-color);">
+                    <strong>Access Denied:</strong> Your current role does not have Faculty Assessor or Department Validator privileges. Switch role above to test.
+                </div>
+            `;
+            return null;
+        }
+        return r.json();
+    })
+    .then(res => {
+        if (!res) return;
+        const container = document.getElementById("facultyQueueContainer");
+        container.innerHTML = "";
+
+        if (res.data.length === 0) {
+            container.innerHTML = `<p style="color:var(--text-muted); padding:1rem 0;">No pending flagged cases or audit samples in review queue.</p>`;
+            return;
+        }
+
+        res.data.forEach(c => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.style.marginBottom = "1rem";
+            card.innerHTML = `
+                <div class="card-meta">
+                    <span class="badge ${c.trigger_type === 'flagged' ? 'badge-danger' : 'badge-info'}">Trigger: ${c.trigger_type}</span>
+                    <span class="badge badge-warning">Case Status: ${c.status}</span>
+                </div>
+                <h4>Student: ${c.student_project?.student_name} (${c.student_project?.institutional_id})</h4>
+                <p style="font-size:0.85rem; color:var(--text-muted);"><strong>Project:</strong> ${c.student_project?.title}</p>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0.35rem 0;"><strong>Submission Summary:</strong> ${c.submission?.summary}</p>
+                <p style="font-size:0.85rem; color:var(--danger-color);"><strong>Review Note / Flag:</strong> ${c.submission?.flag_reason || "Sampled for quality audit"}</p>
+                
+                <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                    <button class="btn btn-primary btn-sm" onclick="signOffCompetency('${c.student_project?.id}', 'competent')">Sign-Off Competent</button>
+                    <button class="btn btn-outline btn-sm" onclick="signOffCompetency('${c.student_project?.id}', 'needs_improvement')">Needs Improvement (14-day Window)</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    });
+}
+
+function signOffCompetency(projectId, decision) {
+    const statement = prompt("Enter competency statement for verification record:", "Demonstrates independent problem formulation and verified AI tool application.");
+    if (!statement) return;
+
+    fetch(`/api/v1/competency-decisions?project_id=${projectId}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            decision: decision,
+            competency_statement: statement,
+            rubric_version: 1
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(`Competency decision recorded: ${decision}`);
+        loadFacultyReviewQueue();
+    });
+}
+
+function triggerAuditSample() {
+    fetch("/api/v1/reviews/sample-audit?cohort_id=cohort-sem3-pilot", {
+        method: "POST",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(res.data.message);
+        loadFacultyReviewQueue();
+    });
+}
+
+// 7. Student Club Console
+function loadClubTasks() {
+    fetch("/api/v1/club/tasks", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => {
+        if (r.status === 403) {
+            document.getElementById("clubTasksList").innerHTML = `
+                <div class="banner-pilot" style="border-left-color:var(--danger-color);">
+                    <strong>Access Denied:</strong> Only Student Club members and Hub Coordinators can access this operations board.
+                </div>
+            `;
+            return null;
+        }
+        return r.json();
+    })
+    .then(res => {
+        if (!res) return;
+        const container = document.getElementById("clubTasksList");
+        container.innerHTML = "";
+
+        res.data.forEach(t => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                <div class="card-meta">
+                    <span class="badge badge-info">${t.team.replace('_', ' ').toUpperCase()}</span>
+                    <span class="badge ${t.status === 'completed' ? 'badge-success' : 'badge-warning'}">${t.status}</span>
+                </div>
+                <h4 class="card-title" style="font-size:1rem;">${t.title}</h4>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">${t.description}</p>
+                <div style="font-size:0.8rem; color:var(--text-light);">
+                    <strong>Assigned:</strong> ${t.assigned_to}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    });
+}
+
+// 8. TIL Operations & Analytics
+function loadOperationsDashboard() {
+    fetch("/api/v1/operations/analytics", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => {
+        if (r.status === 403) {
+            document.getElementById("operationsAnalyticsContainer").innerHTML = `
+                <div class="banner-pilot" style="border-left-color:var(--danger-color);">
+                    <strong>Access Denied:</strong> Platform Administrator or Academic Authority privileges required.
+                </div>
+            `;
+            return null;
+        }
+        return r.json();
+    })
+    .then(res => {
+        if (!res) return;
+        const d = res.data;
+        const container = document.getElementById("operationsAnalyticsContainer");
+        
+        container.innerHTML = `
+            <div class="grid-3" style="margin-bottom:1.5rem;">
+                <div class="card">
+                    <h4 style="font-size:0.85rem; color:var(--text-light); text-transform:uppercase;">Pilot Enrollment Target</h4>
+                    <div style="font-size:2rem; font-weight:700; margin:0.5rem 0; color:var(--primary-color);">
+                        ${d.enrollment.current_active_students} / ${d.enrollment.pilot_target}
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">Semester 3 AI/ML Pilot Group</p>
+                </div>
+                
+                <div class="card">
+                    <h4 style="font-size:0.85rem; color:var(--text-light); text-transform:uppercase;">Routine Automation Rate</h4>
+                    <div style="font-size:2rem; font-weight:700; margin:0.5rem 0; color:var(--success-color);">
+                        ${d.kpi_metrics.routine_automation_rate.measured}%
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">Target: >= ${d.kpi_metrics.routine_automation_rate.target}%</p>
+                </div>
+
+                <div class="card">
+                    <h4 style="font-size:0.85rem; color:var(--text-light); text-transform:uppercase;">Incremental Allowance Spend</h4>
+                    <div style="font-size:2rem; font-weight:700; margin:0.5rem 0; color:var(--info-color);">
+                        ₹${d.financials.recorded_spend_inr}
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">Provisional Allowance: ₹${d.financials.provisional_pilot_allowance_inr}</p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.5rem;">
+                <h4 style="margin-bottom:1rem;">Pilot KPI Health & Target Verification</h4>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>Proposed Metric</th><th>Target</th><th>Current Measured</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Milestone Completion Rate</td>
+                                <td>>= ${d.kpi_metrics.milestone_completion_rate.target}%</td>
+                                <td>${d.kpi_metrics.milestone_completion_rate.measured}%</td>
+                                <td><span class="badge ${d.kpi_metrics.milestone_completion_rate.target_met ? 'badge-success' : 'badge-warning'}">${d.kpi_metrics.milestone_completion_rate.target_met ? 'On Track' : 'Needs Focus'}</span></td>
+                            </tr>
+                            <tr>
+                                <td>Verified Competency Rate</td>
+                                <td>>= ${d.kpi_metrics.verified_competency_rate.target}%</td>
+                                <td>${d.kpi_metrics.verified_competency_rate.measured}%</td>
+                                <td><span class="badge ${d.kpi_metrics.verified_competency_rate.target_met ? 'badge-success' : 'badge-info'}">${d.kpi_metrics.verified_competency_rate.target_met ? 'Achieved' : 'In Progress'}</span></td>
+                            </tr>
+                            <tr>
+                                <td>Routine Automation Transactions</td>
+                                <td>>= ${d.kpi_metrics.routine_automation_rate.target}%</td>
+                                <td>${d.kpi_metrics.routine_automation_rate.measured}%</td>
+                                <td><span class="badge badge-success">Target Met</span></td>
+                            </tr>
+                            <tr>
+                                <td>Sampled Human-AI Audit Agreement</td>
+                                <td>>= ${d.kpi_metrics.sampled_audit_agreement.target}%</td>
+                                <td>${d.kpi_metrics.sampled_audit_agreement.measured}%</td>
+                                <td><span class="badge badge-success">Target Met</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                    <h4>Moodle Integration Adapter (Local Mock Sandbox)</h4>
+                    <button class="btn btn-outline btn-sm" onclick="triggerMoodleSync()">Trigger Idempotent Sync</button>
+                </div>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;">
+                    Status: <span class="badge badge-success">Healthy (Mock Sandbox)</span> | Zero direct database writes. Idempotent synchronization.
+                </p>
+                <div id="moodleSyncStatusDetails" style="font-size:0.8rem; color:var(--text-light);">
+                    Ready for reconciliation testing.
+                </div>
+            </div>
+        `;
+    });
+}
+
+function triggerMoodleSync() {
+    fetch("/api/v1/integrations/moodle/sync", {
+        method: "POST",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(res.data.message);
+        document.getElementById("moodleSyncStatusDetails").innerHTML = `
+            <strong>Last Sync ID:</strong> ${res.data.id} | Reconciled at: ${new Date(res.data.reconciled_at).toLocaleTimeString()}
+        `;
+    });
+}
