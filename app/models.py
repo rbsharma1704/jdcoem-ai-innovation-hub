@@ -102,6 +102,11 @@ class ToolCatalog(Base):
     privacy_review_status = Column(String(50), default="Reviewed - Data Minimization Required")
     suggested_practice = Column(Text, nullable=True)
     documentation_url = Column(String(255), nullable=True)
+    track_id = Column(String(36), nullable=True)
+    track_name = Column(String(100), nullable=True)
+    subtopic = Column(String(100), nullable=True)
+    course_outcomes = Column(Text, nullable=True)
+    learning_resources = Column(Text, default="[]")
     status = Column(String(20), default="published")
 
 class FoundationAttempt(Base):

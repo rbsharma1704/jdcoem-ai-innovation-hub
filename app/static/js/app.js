@@ -231,88 +231,234 @@ function filterTracks() {
     });
 }
 
-// 2. Tools View
+// 2. Tools View (Grouped by Track, Subtopics, Course Outcomes & Learning Resources)
 function loadTools() {
     const cat = document.getElementById("toolCategoryFilter")?.value || "";
+    const track = document.getElementById("toolTrackFilter")?.value || "";
     let url = "/api/v1/tools";
-    if (cat) url += `?category=${encodeURIComponent(cat)}`;
+    const params = [];
+    if (cat) params.push(`category=${encodeURIComponent(cat)}`);
+    if (track) params.push(`track_id=${encodeURIComponent(track)}`);
+    if (params.length) url += `?${params.join("&")}`;
 
     fetch(url)
         .then(r => r.json())
         .then(res => {
-            const container = document.getElementById("toolsList");
+            const container = document.getElementById("toolsGroupedContainer");
+            if (!container) return;
             container.innerHTML = "";
             const countBadge = document.getElementById("toolCountBadge");
             if (countBadge) {
                 countBadge.textContent = `${res.data.length} Tools Available`;
             }
 
-            res.data.forEach(tool => {
-                const card = document.createElement("div");
-                card.className = "card tool-card";
-                card.setAttribute("data-tool-name", tool.name.toLowerCase());
-                card.setAttribute("data-tool-category", tool.category.toLowerCase());
-                card.setAttribute("data-tool-desc", tool.description.toLowerCase());
-
-                const docBtn = tool.documentation_url ? 
-                    `<a href="${tool.documentation_url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Docs / Site ↗</a>` : "";
-
-                const practiceBox = tool.suggested_practice ? 
-                    `<div style="font-size:0.78rem; background:#f8fafc; padding:0.45rem 0.6rem; border-radius:4px; margin-bottom:0.75rem; border-left:3px solid #0284c7; color:#334155;">
-                        <strong style="color:#0369a1;">Suggested Practice:</strong> ${tool.suggested_practice}
-                    </div>` : "";
-
-                card.innerHTML = `
-                    <div class="card-meta">
-                        <span class="badge badge-info">${tool.category}</span>
-                        <span class="badge badge-success">${tool.access_tier}</span>
-                    </div>
-                    <h3 class="card-title" style="margin-bottom:0.4rem;">${tool.name}</h3>
-                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.6rem; line-height:1.4;">${tool.description}</p>
-                    
-                    ${practiceBox}
-
-                    <div style="font-size:0.78rem; color:var(--text-light); margin-bottom:0.3rem;">
-                        <strong>Licensing:</strong> ${tool.license_status}
-                    </div>
-                    <div style="font-size:0.78rem; color:var(--text-light); margin-bottom:0.85rem;">
-                        <strong>Privacy:</strong> ${tool.privacy_review_status}
-                    </div>
-
-                    <div style="margin-top:auto; display:flex; gap:0.5rem; flex-wrap:wrap;">
-                        <button class="btn btn-primary btn-sm" onclick="promptToolEvidence('${tool.id}', '${tool.name.replace(/'/g, "\\'")}')">Submit Tool Evidence</button>
-                        ${docBtn}
+            if (res.data.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:3rem; background:white; border-radius:var(--radius-md); border:1px solid var(--border-color);">
+                        <h3>No tools match the selected filters</h3>
+                        <p style="color:var(--text-muted); margin-top:0.5rem;">Try resetting your Track or Category filter above.</p>
                     </div>
                 `;
-                container.appendChild(card);
+                return;
+            }
+
+            // Define ordered track list
+            const trackOrder = [
+                { id: "trk-01", name: "AI-assisted Software Development", code: "TRK-SWE", icon: "💻" },
+                { id: "trk-02", name: "Data Analytics & Machine Learning", code: "TRK-DAML", icon: "📊" },
+                { id: "trk-03", name: "Automation & AI Agents", code: "TRK-AGENTS", icon: "🤖" },
+                { id: "trk-04", name: "Engineering & Applied Innovation", code: "TRK-ENG", icon: "⚙️" },
+                { id: "trk-05", name: "AI for Entrepreneurship & Business", code: "TRK-BIZ", icon: "💼" },
+                { id: "trk-06", name: "AI for Creative Design & Digital Media", code: "TRK-MEDIA", icon: "🎨" },
+                { id: "trk-foundation", name: "Foundation Models & Academic Research", code: "TRK-FND", icon: "🔬" }
+            ];
+
+            // Group tools by track_id
+            const groupedByTrack = {};
+            res.data.forEach(tool => {
+                const trkId = tool.track_id || "trk-foundation";
+                if (!groupedByTrack[trkId]) groupedByTrack[trkId] = [];
+                groupedByTrack[trkId].push(tool);
             });
 
-            // Re-apply realtime search if user already typed in input
+            // Render each track block
+            trackOrder.forEach(trk => {
+                const toolsInTrack = groupedByTrack[trk.id];
+                if (!toolsInTrack || toolsInTrack.length === 0) return;
+
+                // Group tools by subtopic within track
+                const groupedBySubtopic = {};
+                toolsInTrack.forEach(tool => {
+                    const sub = tool.subtopic || "Core Specialized Tools";
+                    if (!groupedBySubtopic[sub]) groupedBySubtopic[sub] = [];
+                    groupedBySubtopic[sub].push(tool);
+                });
+
+                const trackSection = document.createElement("section");
+                trackSection.className = "track-tool-section";
+                trackSection.setAttribute("data-track-id", trk.id);
+                trackSection.setAttribute("data-track-name", trk.name.toLowerCase());
+                trackSection.style.cssText = "margin-bottom:2.5rem; background:white; border-radius:var(--radius-md); border:1px solid var(--border-color); padding:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);";
+
+                // Track Section Header
+                trackSection.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--primary-light); padding-bottom:0.75rem; margin-bottom:1.25rem;">
+                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                            <span style="font-size:1.5rem;">${trk.icon}</span>
+                            <div>
+                                <h3 style="font-size:1.25rem; font-weight:700; color:var(--text-main); margin:0;">
+                                    ${trk.name}
+                                </h3>
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+                                    Track Reference: <strong>${trk.code}</strong> · Curated Practical Suite
+                                </div>
+                            </div>
+                        </div>
+                        <span class="badge badge-info" style="font-size:0.82rem; padding:6px 12px;">
+                            ${toolsInTrack.length} Tool${toolsInTrack.length !== 1 ? 's' : ''}
+                        </span>
+                    </div>
+                `;
+
+                // Render each Subtopic Block
+                Object.keys(groupedBySubtopic).forEach(subtopicName => {
+                    const subtopicTools = groupedBySubtopic[subtopicName];
+                    const firstToolCO = subtopicTools[0]?.course_outcomes || "";
+
+                    const subtopicBlock = document.createElement("div");
+                    subtopicBlock.className = "subtopic-tool-block";
+                    subtopicBlock.setAttribute("data-subtopic-name", subtopicName.toLowerCase());
+                    subtopicBlock.style.cssText = "margin-bottom:1.75rem;";
+
+                    subtopicBlock.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                            <h4 style="font-size:1rem; font-weight:600; color:#0369a1; display:flex; align-items:center; gap:0.4rem; margin:0;">
+                                <span>📌</span> ${subtopicName}
+                            </h4>
+                            <span style="font-size:0.75rem; color:var(--text-muted); background:var(--bg-secondary); padding:2px 8px; border-radius:12px;">
+                                ${subtopicTools.length} tools
+                            </span>
+                        </div>
+
+                        ${firstToolCO ? `
+                            <div style="background:#f0f9ff; border-left:4px solid #0284c7; padding:0.55rem 0.8rem; border-radius:4px; margin-bottom:1rem; font-size:0.82rem; color:#0c4a6e; line-height:1.45;">
+                                <strong>🎯 Course Outcome Alignment:</strong> ${firstToolCO}
+                            </div>
+                        ` : ''}
+
+                        <div class="grid-3 subtopic-grid">
+                            ${subtopicTools.map(tool => renderToolCard(tool)).join("")}
+                        </div>
+                    `;
+
+                    trackSection.appendChild(subtopicBlock);
+                });
+
+                container.appendChild(trackSection);
+            });
+
+            // Re-apply realtime search if user typed text
             filterToolsRealtime();
         });
 }
 
+function renderToolCard(tool) {
+    const docBtn = tool.documentation_url ? 
+        `<a href="${tool.documentation_url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Docs / Site ↗</a>` : "";
+
+    const practiceBox = tool.suggested_practice ? 
+        `<div style="font-size:0.78rem; background:#f8fafc; padding:0.45rem 0.6rem; border-radius:4px; margin-bottom:0.6rem; border-left:3px solid #0284c7; color:#334155;">
+            <strong style="color:#0369a1;">Suggested Practice:</strong> ${tool.suggested_practice}
+        </div>` : "";
+
+    const resources = Array.isArray(tool.learning_resources) ? tool.learning_resources : [];
+    const resourceBox = resources.length > 0 ? `
+        <div style="margin-bottom:0.65rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.8rem;">
+            <strong style="color:#166534; text-transform:uppercase; font-size:0.72rem; display:block; margin-bottom:0.25rem;">
+                📚 Free Learning Resources:
+            </strong>
+            <ul style="margin:0; padding-left:1.1rem; font-size:0.78rem; color:#15803d;">
+                ${resources.map(r => `
+                    <li style="margin-bottom:0.2rem;">
+                        <a href="${r.url}" target="_blank" rel="noopener" style="color:#15803d; font-weight:600; text-decoration:none;">${r.title}</a>
+                        <span style="color:#64748b; font-size:0.72rem;"> (${r.source})</span>
+                    </li>
+                `).join("")}
+            </ul>
+        </div>
+    ` : "";
+
+    return `
+        <div class="card tool-card"
+             data-tool-name="${tool.name.toLowerCase()}"
+             data-tool-category="${tool.category.toLowerCase()}"
+             data-tool-desc="${tool.description.toLowerCase()}"
+             data-tool-subtopic="${(tool.subtopic || '').toLowerCase()}"
+             data-tool-co="${(tool.course_outcomes || '').toLowerCase()}">
+            <div class="card-meta">
+                <span class="badge badge-info">${tool.category}</span>
+                <span class="badge badge-success">${tool.access_tier}</span>
+            </div>
+            <h3 class="card-title" style="margin-bottom:0.35rem; font-size:1.05rem;">${tool.name}</h3>
+            <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:0.55rem; line-height:1.4;">${tool.description}</p>
+            
+            ${practiceBox}
+            ${resourceBox}
+
+            <div style="font-size:0.75rem; color:var(--text-light); margin-bottom:0.25rem;">
+                <strong>Licensing:</strong> ${tool.license_status}
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-light); margin-bottom:0.75rem;">
+                <strong>Privacy:</strong> ${tool.privacy_review_status}
+            </div>
+
+            <div style="margin-top:auto; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="promptToolEvidence('${tool.id}', '${tool.name.replace(/'/g, "\\'")}')">Submit Tool Evidence</button>
+                ${docBtn}
+            </div>
+        </div>
+    `;
+}
+
 function filterToolsRealtime() {
     const q = document.getElementById("toolSearchInput")?.value.toLowerCase().trim() || "";
-    const cards = document.querySelectorAll("#toolsList .tool-card");
-    let visibleCount = 0;
+    const trackSections = document.querySelectorAll("#toolsGroupedContainer .track-tool-section");
+    let totalVisible = 0;
 
-    cards.forEach(card => {
-        const name = card.getAttribute("data-tool-name") || "";
-        const cat = card.getAttribute("data-tool-category") || "";
-        const desc = card.getAttribute("data-tool-desc") || "";
+    trackSections.forEach(trackSec => {
+        let trackHasVisible = false;
+        const subtopicBlocks = trackSec.querySelectorAll(".subtopic-tool-block");
 
-        if (!q || name.includes(q) || cat.includes(q) || desc.includes(q)) {
-            card.style.display = "flex";
-            visibleCount++;
-        } else {
-            card.style.display = "none";
-        }
+        subtopicBlocks.forEach(subBlock => {
+            let subHasVisible = false;
+            const cards = subBlock.querySelectorAll(".tool-card");
+
+            cards.forEach(card => {
+                const name = card.getAttribute("data-tool-name") || "";
+                const cat = card.getAttribute("data-tool-category") || "";
+                const desc = card.getAttribute("data-tool-desc") || "";
+                const sub = card.getAttribute("data-tool-subtopic") || "";
+                const co = card.getAttribute("data-tool-co") || "";
+
+                if (!q || name.includes(q) || cat.includes(q) || desc.includes(q) || sub.includes(q) || co.includes(q)) {
+                    card.style.display = "flex";
+                    subHasVisible = true;
+                    trackHasVisible = true;
+                    totalVisible++;
+                } else {
+                    card.style.display = "none";
+                }
+            });
+
+            subBlock.style.display = subHasVisible ? "block" : "none";
+        });
+
+        trackSec.style.display = trackHasVisible ? "block" : "none";
     });
 
     const countBadge = document.getElementById("toolCountBadge");
     if (countBadge) {
-        countBadge.textContent = q ? `Showing ${visibleCount} of ${cards.length} Tools` : `${cards.length} Tools Available`;
+        countBadge.textContent = q ? `Showing ${totalVisible} Tools Matching Search` : `${totalVisible} Tools in Catalog`;
     }
 }
 

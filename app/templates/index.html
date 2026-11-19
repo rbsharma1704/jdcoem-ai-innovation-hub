@@ -128,32 +128,48 @@
             </div>
         </section>
 
-        <!-- VIEW 4: AI Tool Library -->
+        <!-- VIEW 4: AI Tool Library (Grouped by Track, Subtopics, Course Outcomes & Learning Resources) -->
         <section id="view-tools" class="section-view">
             <div class="section-header">
                 <h2>Curated AI Tool Library</h2>
-                <p>Exhaustive directory of 87 vetted, educational and enterprise AI tools across coding, data science, autonomous agents, research, media, audio, business, and physical engineering (Rule #3).</p>
+                <p>87 vetted AI tools systematically grouped by the 6 Learning Tracks, specialized subtopics, Course Outcomes (COs), and free learning resources (Rule #3).</p>
             </div>
 
-            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
-                <select id="toolCategoryFilter" class="form-control" style="max-width:260px;" onchange="loadTools()" aria-label="Filter by Category">
-                    <option value="">All Categories (87 Tools)</option>
-                    <option value="Code">💻 Coding & Dev Tools (18)</option>
-                    <option value="Data">📊 Data & MLOps (14)</option>
-                    <option value="Agent">🤖 Agents & Orchestration (13)</option>
-                    <option value="Research">🔬 Research & Foundation Models (11)</option>
-                    <option value="Creative">🎨 Creative Design & 3D (11)</option>
-                    <option value="Audio">🎙️ Audio & Voice AI (6)</option>
-                    <option value="Business">💼 Business & Strategy (7)</option>
-                    <option value="Engineering">⚙️ Engineering, IoT & Scientific (7)</option>
+            <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+                <!-- Track Filter -->
+                <select id="toolTrackFilter" class="form-control" style="max-width:280px;" onchange="loadTools()" aria-label="Filter by Track">
+                    <option value="">🎯 All Tracks (Grouped View)</option>
+                    <option value="trk-01">Track 1: AI-assisted Software Dev (18)</option>
+                    <option value="trk-02">Track 2: Data Analytics & ML (14)</option>
+                    <option value="trk-03">Track 3: Automation & AI Agents (13)</option>
+                    <option value="trk-04">Track 4: Engineering & Applied Innovation (7)</option>
+                    <option value="trk-05">Track 5: AI for Entrepreneurship & Business (7)</option>
+                    <option value="trk-06">Track 6: Creative Design & Digital Media (17)</option>
+                    <option value="trk-foundation">Foundation Models & Academic Research (11)</option>
                 </select>
 
-                <input type="text" id="toolSearchInput" class="form-control" placeholder="Search tool by name, keyword, or framework..." style="max-width:320px;" oninput="filterToolsRealtime()">
+                <!-- Category Filter -->
+                <select id="toolCategoryFilter" class="form-control" style="max-width:220px;" onchange="loadTools()" aria-label="Filter by Category">
+                    <option value="">All Categories</option>
+                    <option value="Code">💻 Coding & Dev Tools</option>
+                    <option value="Data">📊 Data & MLOps</option>
+                    <option value="Agent">🤖 Agents & Orchestration</option>
+                    <option value="Research">🔬 Research & Reasoning</option>
+                    <option value="Creative">🎨 Creative Design & 3D</option>
+                    <option value="Audio">🎙️ Audio & Voice AI</option>
+                    <option value="Business">💼 Business & Strategy</option>
+                    <option value="Engineering">⚙️ Engineering & IoT</option>
+                </select>
 
-                <span id="toolCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px;">87 Tools Available</span>
+                <!-- Realtime Search -->
+                <input type="text" id="toolSearchInput" class="form-control" placeholder="Search by tool name, subtopic, or course outcome..." style="max-width:320px; flex:1;" oninput="filterToolsRealtime()">
+
+                <!-- Count Badge -->
+                <span id="toolCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px; white-space:nowrap;">87 Tools in Catalog</span>
             </div>
 
-            <div id="toolsList" class="grid-3">
+            <!-- Grouped Track Container -->
+            <div id="toolsGroupedContainer">
                 Loading tool catalog...
             </div>
         </section>
@@ -217,6 +233,6 @@
         </div>
     </footer>
 
-     <script src="/static/js/app.js?v=1.3"></script>
+     <script src="/static/js/app.js?v=1.4"></script>
 </body>
 </html>
