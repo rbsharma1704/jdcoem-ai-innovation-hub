@@ -231,7 +231,8 @@ function filterTracks() {
     });
 }
 
-// 2. Tools Viewfunction loadTools() {
+// 2. Tools View
+function loadTools() {
     const cat = document.getElementById("toolCategoryFilter")?.value || "";
     let url = "/api/v1/tools";
     if (cat) url += `?category=${encodeURIComponent(cat)}`;
@@ -241,23 +242,78 @@ function filterTracks() {
         .then(res => {
             const container = document.getElementById("toolsList");
             container.innerHTML = "";
+            const countBadge = document.getElementById("toolCountBadge");
+            if (countBadge) {
+                countBadge.textContent = `${res.data.length} Tools Available`;
+            }
+
             res.data.forEach(tool => {
                 const card = document.createElement("div");
-                card.className = "card";
+                card.className = "card tool-card";
+                card.setAttribute("data-tool-name", tool.name.toLowerCase());
+                card.setAttribute("data-tool-category", tool.category.toLowerCase());
+                card.setAttribute("data-tool-desc", tool.description.toLowerCase());
+
+                const docBtn = tool.documentation_url ? 
+                    `<a href="${tool.documentation_url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Docs / Site ↗</a>` : "";
+
+                const practiceBox = tool.suggested_practice ? 
+                    `<div style="font-size:0.78rem; background:#f8fafc; padding:0.45rem 0.6rem; border-radius:4px; margin-bottom:0.75rem; border-left:3px solid #0284c7; color:#334155;">
+                        <strong style="color:#0369a1;">Suggested Practice:</strong> ${tool.suggested_practice}
+                    </div>` : "";
+
                 card.innerHTML = `
                     <div class="card-meta">
                         <span class="badge badge-info">${tool.category}</span>
                         <span class="badge badge-success">${tool.access_tier}</span>
                     </div>
-                    <h3 class="card-title">${tool.name}</h3>
-                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">${tool.description}</p>
-                    <p style="font-size:0.8rem; color:var(--text-light);"><strong>Licensing:</strong> ${tool.license_status}</p>
-                    <p style="font-size:0.8rem; color:var(--text-light); margin-bottom:0.75rem;"><strong>Privacy:</strong> ${tool.privacy_review_status}</p>
-                    <button class="btn btn-outline btn-sm" onclick="promptToolEvidence('${tool.id}', '${tool.name}')">Submit Tool Evidence</button>
+                    <h3 class="card-title" style="margin-bottom:0.4rem;">${tool.name}</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.6rem; line-height:1.4;">${tool.description}</p>
+                    
+                    ${practiceBox}
+
+                    <div style="font-size:0.78rem; color:var(--text-light); margin-bottom:0.3rem;">
+                        <strong>Licensing:</strong> ${tool.license_status}
+                    </div>
+                    <div style="font-size:0.78rem; color:var(--text-light); margin-bottom:0.85rem;">
+                        <strong>Privacy:</strong> ${tool.privacy_review_status}
+                    </div>
+
+                    <div style="margin-top:auto; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn btn-primary btn-sm" onclick="promptToolEvidence('${tool.id}', '${tool.name.replace(/'/g, "\\'")}')">Submit Tool Evidence</button>
+                        ${docBtn}
+                    </div>
                 `;
                 container.appendChild(card);
             });
+
+            // Re-apply realtime search if user already typed in input
+            filterToolsRealtime();
         });
+}
+
+function filterToolsRealtime() {
+    const q = document.getElementById("toolSearchInput")?.value.toLowerCase().trim() || "";
+    const cards = document.querySelectorAll("#toolsList .tool-card");
+    let visibleCount = 0;
+
+    cards.forEach(card => {
+        const name = card.getAttribute("data-tool-name") || "";
+        const cat = card.getAttribute("data-tool-category") || "";
+        const desc = card.getAttribute("data-tool-desc") || "";
+
+        if (!q || name.includes(q) || cat.includes(q) || desc.includes(q)) {
+            card.style.display = "flex";
+            visibleCount++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    const countBadge = document.getElementById("toolCountBadge");
+    if (countBadge) {
+        countBadge.textContent = q ? `Showing ${visibleCount} of ${cards.length} Tools` : `${cards.length} Tools Available`;
+    }
 }
 
 // 3. Project Bank View

@@ -191,35 +191,10 @@ def seed_database(db=None):
         db.add(m)
     db.commit()
 
-    # 6. Curated AI Tool Library (24 Pilot Tools)
-    tools_data = [
-        ("tool-01", "GitHub Copilot", "Code", "AI code completion, refactoring suggestions, and unit test generation.", "Academic License", "Approved for Educational Use"),
-        ("tool-02", "Cursor IDE", "Code", "AI-native code editor with codebase indexing and multi-file editing.", "Freemium", "Approved for Educational Use"),
-        ("tool-03", "Claude Sonnet", "Research", "Long-context reasoning, code review, and technical document drafting.", "Freemium", "Data Minimization Required"),
-        ("tool-04", "Gemini 1.5 Pro", "Research", "Multimodal analysis across video, audio, PDFs, and code repositories.", "Free/Academic", "Approved for Educational Use"),
-        ("tool-05", "ChatGPT (GPT-4o)", "Research", "General-purpose ideation, code prototyping, and data interpretation.", "Freemium", "Data Minimization Required"),
-        ("tool-06", "Hugging Face Transformers", "Data", "Open-source library of pre-trained models for NLP, vision, and audio.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-07", "Google Colab", "Data", "Hosted Jupyter notebooks with free GPU accelerators for deep learning.", "Free/Freemium", "Approved for Educational Use"),
-        ("tool-08", "Weights & Biases", "Data", "MLOps tracking, experiment comparison, and hyperparameter tuning.", "Academic Free", "Approved for Educational Use"),
-        ("tool-09", "LangChain / LangGraph", "Agent", "Framework for building context-aware reasoning applications and agents.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-10", "AutoGPT", "Agent", "Autonomous agent exploration for multi-step task execution.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-11", "CrewAI", "Agent", "Multi-agent role-playing orchestration framework.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-12", "Figma AI", "Creative", "Generative layout suggestions, auto-renaming, and design system helpers.", "Academic Free", "Approved for Educational Use"),
-        ("tool-13", "Midjourney / Recraft", "Creative", "High-fidelity vector and raster asset generation for interface design.", "Freemium", "Approved for Educational Use"),
-        ("tool-14", "Runway Gen-2", "Creative", "AI video synthesis and editing for campaign storytelling.", "Freemium", "Data Minimization Required"),
-        ("tool-15", "Canva Magic Studio", "Creative", "Rapid visual branding, slide presentation, and social mockups.", "Academic Free", "Approved for Educational Use"),
-        ("tool-16", "Perplexity AI", "Research", "Citation-backed deep search for literature and patent exploration.", "Freemium", "Approved for Educational Use"),
-        ("tool-17", "Semantic Scholar / Elicit", "Research", "Automated research paper synthesis, citation graphs, and evidence extraction.", "Free", "Approved for Educational Use"),
-        ("tool-18", "OpenAI Whisper", "Audio", "Speech-to-text audio transcription for user interview analysis.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-19", "Streamlit", "Code", "Fast web UI generation for ML and data science prototypes.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-20", "FastAPI", "Code", "High-performance Python web framework for microservice and API backends.", "Free Open Source", "Open Source - Permitted"),
-        ("tool-21", "Ollama", "Code", "Local execution of open LLMs (Llama 3, Mistral) without external cloud costs.", "Free Open Source", "Open Source - Fully Offline"),
-        ("tool-22", "Notion AI", "Business", "Project documentation, PRD drafting, and stakeholder updates.", "Freemium", "Data Minimization Required"),
-        ("tool-23", "Pitch.com AI", "Business", "Automated slide generation for customer discovery and investor decks.", "Freemium", "Approved for Educational Use"),
-        ("tool-24", "RDKit / OpenMM", "Engineering", "Cheminformatics and molecular mechanics for biochemical simulation.", "Free Open Source", "Open Source - Permitted"),
-    ]
+    # 6. Curated AI Tool Library (Exhaustive 87 Tools across 8 categories)
+    from app.tools_data import EXHAUSTIVE_TOOLS
 
-    for tid, tname, tcat, tdesc, tier, lic in tools_data:
+    for tid, tname, tcat, tdesc, tier, lic, priv, prac, doc_url in EXHAUSTIVE_TOOLS:
         tool = ToolCatalog(
             id=tid,
             name=tname,
@@ -227,8 +202,9 @@ def seed_database(db=None):
             description=tdesc,
             access_tier=tier,
             license_status=lic,
-            privacy_review_status="Reviewed and Approved for Pilot",
-            suggested_practice=f"Complete hands-on exercise using {tname} and upload output verification link.",
+            privacy_review_status=priv,
+            suggested_practice=prac,
+            documentation_url=doc_url,
             status="published"
         )
         db.add(tool)

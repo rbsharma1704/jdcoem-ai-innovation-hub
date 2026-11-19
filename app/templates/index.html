@@ -132,19 +132,25 @@
         <section id="view-tools" class="section-view">
             <div class="section-header">
                 <h2>Curated AI Tool Library</h2>
-                <p>Approved pilot tools across coding, data modeling, workflow automation, and multimodal design (Rule #3).</p>
+                <p>Exhaustive directory of 87 vetted, educational and enterprise AI tools across coding, data science, autonomous agents, research, media, audio, business, and physical engineering (Rule #3).</p>
             </div>
 
-            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap;">
-                <select id="toolCategoryFilter" class="form-control" style="max-width:240px;" onchange="loadTools()" aria-label="Filter by Category">
-                    <option value="">All Categories</option>
-                    <option value="Code">Coding & Dev Tools</option>
-                    <option value="Data">Data & MLOps</option>
-                    <option value="Agent">Agents & Orchestration</option>
-                    <option value="Research">Research & Literature</option>
-                    <option value="Creative">Creative & Media</option>
-                    <option value="Business">Business & Documentation</option>
+            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+                <select id="toolCategoryFilter" class="form-control" style="max-width:260px;" onchange="loadTools()" aria-label="Filter by Category">
+                    <option value="">All Categories (87 Tools)</option>
+                    <option value="Code">💻 Coding & Dev Tools (18)</option>
+                    <option value="Data">📊 Data & MLOps (14)</option>
+                    <option value="Agent">🤖 Agents & Orchestration (13)</option>
+                    <option value="Research">🔬 Research & Foundation Models (11)</option>
+                    <option value="Creative">🎨 Creative Design & 3D (11)</option>
+                    <option value="Audio">🎙️ Audio & Voice AI (6)</option>
+                    <option value="Business">💼 Business & Strategy (7)</option>
+                    <option value="Engineering">⚙️ Engineering, IoT & Scientific (7)</option>
                 </select>
+
+                <input type="text" id="toolSearchInput" class="form-control" placeholder="Search tool by name, keyword, or framework..." style="max-width:320px;" oninput="filterToolsRealtime()">
+
+                <span id="toolCountBadge" class="badge badge-info" style="font-size:0.85rem; padding:6px 12px;">87 Tools Available</span>
             </div>
 
             <div id="toolsList" class="grid-3">
@@ -211,6 +217,6 @@
         </div>
     </footer>
 
-    <script src="/static/js/app.js?v=1.2"></script>
+     <script src="/static/js/app.js?v=1.3"></script>
 </body>
 </html>
