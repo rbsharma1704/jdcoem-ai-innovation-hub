@@ -115,7 +115,12 @@
         <section id="view-tracks" class="section-view">
             <div class="section-header">
                 <h2>JDCOEM Six Fixed Learning Tracks</h2>
-                <p>Centrally curated, versioned institutional learning tracks (Rule #1). Modules are browseable in any order.</p>
+                <p>Centrally curated, versioned institutional learning tracks (Rule #1). Click any module below to browse learning outcomes, hands-on exercises, and evidence requirements in any order.</p>
+            </div>
+
+            <div style="margin-bottom:1.25rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+                <input type="text" id="trackSearchInput" class="form-control" style="max-width:340px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
+                <span style="font-size:0.8rem; color:var(--text-muted);">💡 Click <strong>Explore &darr;</strong> on any module to expand its full syllabus & practical exercise.</span>
             </div>
 
             <div id="tracksList" class="grid-2">

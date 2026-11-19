@@ -98,15 +98,95 @@ function loadTracks() {
                     <h3 class="card-title">${trk.name}</h3>
                     <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
                     <div style="margin-top:auto;">
-                        <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light); margin-bottom:0.5rem;">Curated Modules (Browseable in any order):</h4>
-                        <ul style="font-size:0.85rem; padding-left:1.2rem; color:var(--text-main);">
-                            ${trk.modules.map(m => `<li><strong>${m.code}:</strong> ${m.title}</li>`).join("")}
-                        </ul>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                            <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light);">
+                                Curated Modules (Browse in Any Order):
+                            </h4>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">Rule #1: Accessible in any order</span>
+                        </div>
+                        <div class="modules-accordion-list">
+                            ${trk.modules.map(m => `
+                                <details class="module-accordion" style="margin-bottom:0.6rem; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.6rem; background:var(--bg-secondary);">
+                                    <summary style="font-weight:600; font-size:0.85rem; cursor:pointer; color:var(--text-main); display:flex; justify-content:space-between; align-items:center;">
+                                        <span><strong>${m.code}:</strong> ${m.title}</span>
+                                        <span class="badge badge-info" style="font-size:0.7rem; margin-left:0.5rem;">Explore &darr;</span>
+                                    </summary>
+                                    <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px solid var(--border-color); font-size:0.85rem;">
+                                        <p style="color:var(--text-muted); margin-bottom:0.5rem;">${m.description}</p>
+                                        <div style="margin-bottom:0.4rem;">
+                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Learning Outcomes:</strong>
+                                            <div style="color:var(--text-muted);">${m.learning_outcomes || 'Competency demonstration through applied evidence.'}</div>
+                                        </div>
+                                        <div style="margin-bottom:0.4rem;">
+                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Hands-on Exercise:</strong>
+                                            <div style="color:var(--text-muted); background:white; padding:0.5rem; border-radius:4px; border:1px solid var(--border-color); margin-top:2px;">
+                                                ${m.exercise_instructions || 'Execute hands-on lab exercise and capture evidence.'}
+                                            </div>
+                                        </div>
+                                        <div style="margin-bottom:0.6rem;">
+                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Evidence Requirements:</strong>
+                                            <div style="color:var(--text-muted);">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
+                                        </div>
+                                        <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'")}')">
+                                            Submit Module Practice Evidence
+                                        </button>
+                                    </div>
+                                </details>
+                            `).join("")}
+                        </div>
                     </div>
                 `;
                 container.appendChild(card);
             });
         });
+}
+
+function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
+    const activity = prompt(`Submit Practice Evidence for [${moduleCode}] ${moduleTitle}:\n\nDescribe what you built or accomplished in this module:`);
+    if (!activity) return;
+
+    const artifactUrl = prompt("Enter your evidence URL (GitHub repo, Colab, Figma, or document):", "https://github.com/student/module-practice-evidence");
+    if (!artifactUrl) return;
+
+    // Record as demonstrated practice evidence in Tool/Skill Passport
+    fetch("/api/v1/tools/evidence", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            tool_id: "tool-01", // Default tool ref or module practice
+            activity_description: `[${moduleCode}: ${moduleTitle}] ${activity}`,
+            artifact_ref: artifactUrl
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(`Practical evidence for ${moduleCode} submitted successfully!\nRecorded in your Skill and Tool Passport.`);
+    })
+    .catch(err => alert("Error submitting module evidence: " + err));
+}
+
+function filterTracks() {
+    const q = document.getElementById("trackSearchInput")?.value.toLowerCase().trim() || "";
+    const cards = document.querySelectorAll("#tracksList .card");
+    cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        if (!q || text.includes(q)) {
+            card.style.display = "flex";
+            // If search matches, auto-open matching details
+            if (q) {
+                card.querySelectorAll("details").forEach(d => {
+                    if (d.textContent.toLowerCase().includes(q)) {
+                        d.open = true;
+                    }
+                });
+            }
+        } else {
+            card.style.display = "none";
+        }
+    });
 }
 
 // 2. Tools View
