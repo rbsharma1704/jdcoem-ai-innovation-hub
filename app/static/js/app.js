@@ -80,56 +80,112 @@ function loadProfileAndNavigate() {
     .catch(err => console.error("Failed to load profile:", err));
 }
 
-// 1. Tracks View
-function loadTracks() {
-    fetch("/api/v1/tracks")
-        .then(r => r.json())
-        .then(res => {
-            const container = document.getElementById("tracksList");
-            container.innerHTML = "";
-            res.data.forEach(trk => {
-                const card = document.createElement("div");
-                card.className = "card";
-                card.innerHTML = `
-                    <div class="card-meta">
-                        <span class="badge badge-info">Track ${trk.code}</span>
-                        <span class="badge badge-success">v${trk.version} Published</span>
-                        <span class="badge badge-info">${trk.module_count} Module${trk.module_count !== 1 ? 's' : ''}</span>
-                    </div>
-                    <h3 class="card-title">${trk.name}</h3>
-                    <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
-                    <div style="margin-top:auto;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-                            <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light);">
-                                Curated Modules (Browse in Any Order):
-                            </h4>
-                            <span style="font-size:0.75rem; color:var(--text-muted);">Rule #1: Accessible in any order</span>
-                        </div>
-                        <div class="modules-accordion-list">
-                            ${trk.modules.map(m => renderModuleAccordion(m)).join("")}
-                        </div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        });
-}
+// 1. Tracks View (Decoupled from Semesters, Self-Paced from Absolute Beginner to Industry-Ready)
+let studentModulesProgressMap = {};
 
-function getModuleStageInfo(code) {
-    if (code.includes("101") || code.includes("100")) return { stage: "Level 100: Foundations", badge: "🌱 Level 100 (Beginner)", color: "#16a34a" };
-    if (code.includes("201") || code.includes("301") || code.includes("102") || code.includes("103")) return { stage: "Level 200–300: Implementation", badge: "⚡ Level 200-300 (Intermediate)", color: "#2563eb" };
-    if (code.includes("401") || code.includes("501")) return { stage: "Level 400–500: Production & Scale", badge: "🚀 Level 400-500 (Advanced)", color: "#9333ea" };
-    if (code.includes("601")) return { stage: "Level 600: Job-Ready Portfolio", badge: "🏆 Level 600 (Job-Ready)", color: "#d97706" };
-    return { stage: "Level 200: Intermediate", badge: "⚡ Level 200 (Intermediate)", color: "#2563eb" };
+function loadTracks() {
+    // 1. Fetch student's self-paced progress across modules
+    fetch("/api/v1/tracks/modules/my-progress", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(pRes => {
+        studentModulesProgressMap = pRes.data || {};
+    })
+    .catch(() => {
+        studentModulesProgressMap = {};
+    })
+    .finally(() => {
+        // 2. Fetch tracks and render
+        fetch("/api/v1/tracks")
+            .then(r => r.json())
+            .then(res => {
+                const container = document.getElementById("tracksList");
+                container.innerHTML = "";
+                res.data.forEach(trk => {
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    card.innerHTML = `
+                        <div class="card-meta">
+                            <span class="badge badge-info">Track ${trk.code}</span>
+                            <span class="badge badge-success">v${trk.version} Published</span>
+                            <span class="badge badge-info">${trk.module_count} Modules</span>
+                        </div>
+                        <h3 class="card-title">${trk.name}</h3>
+                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
+                        <div style="margin-top:auto;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                                <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light);">
+                                    Self-Paced Progressive Modules (Open to Any Semester):
+                                </h4>
+                                <span style="font-size:0.75rem; color:var(--text-muted);">Rule #1: Browse in any order</span>
+                            </div>
+                            <div class="modules-accordion-list">
+                                ${trk.modules.map(m => renderModuleAccordion(m)).join("")}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            });
+    });
 }
 
 function renderModuleAccordion(m) {
-    // Render resource links section
     const resourceLinks = Array.isArray(m.resource_links) ? m.resource_links : [];
+    const curatedCourses = Array.isArray(m.curated_courses) ? m.curated_courses : [];
+
+    const myProgress = studentModulesProgressMap[m.id];
+    let progressBadge = `<span class="badge badge-info" style="font-size:0.7rem;">🌱 Open &amp; Ready</span>`;
+    let isCompleted = false;
+    let isInProgress = false;
+    if (myProgress) {
+        if (myProgress.status === "completed") {
+            progressBadge = `<span class="badge badge-success" style="font-size:0.7rem;">✓ Completed</span>`;
+            isCompleted = true;
+        } else if (myProgress.status === "in_progress") {
+            progressBadge = `<span class="badge badge-warning" style="font-size:0.7rem;">⚡ In Progress</span>`;
+            isInProgress = true;
+        }
+    }
+
+    const stageColors = {
+        "Beginner": "#16a34a",
+        "Intermediate": "#2563eb",
+        "Advanced": "#9333ea",
+        "Industry-Ready": "#d97706"
+    };
+    const stageIcons = {
+        "Beginner": "🌱",
+        "Intermediate": "⚡",
+        "Advanced": "🚀",
+        "Industry-Ready": "🏆"
+    };
+    const stage = m.stage || "Beginner";
+    const stageColor = stageColors[stage] || "#2563eb";
+    const stageIcon = stageIcons[stage] || "⚡";
+
+    // Curated courses section (NPTEL, SWAYAM, Microsoft Learn, etc.)
+    const coursesSection = curatedCourses.length > 0 ? `
+        <div style="margin-bottom:0.75rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:0.6rem;">
+            <strong style="color:#166534; font-size:0.8rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
+                🏛️ Accredited Courses (NPTEL / SWAYAM / Microsoft Learn):
+            </strong>
+            <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem;">
+                ${curatedCourses.map(c => `
+                    <li style="margin-bottom:0.25rem;">
+                        <a href="${c.url}" target="_blank" rel="noopener" style="color:#15803d; text-decoration:none; font-weight:600;">${c.title}</a>
+                        <span class="badge badge-success" style="font-size:0.68rem; margin-left:0.3rem;">${c.platform}</span>
+                    </li>
+                `).join("")}
+            </ul>
+        </div>
+    ` : '';
+
     const resourceSection = resourceLinks.length > 0 ? `
         <div style="margin-bottom:0.75rem; background:#f0f7ff; border:1px solid #c0dbff; border-radius:6px; padding:0.6rem;">
             <strong style="color:#1a56a0; font-size:0.8rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
-                📚 Free Learning Resources:
+                📚 Free Learning Resources &amp; Docs:
             </strong>
             <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem;">
                 ${resourceLinks.map(r => `
@@ -142,31 +198,38 @@ function renderModuleAccordion(m) {
         </div>
     ` : '';
 
-    // Render exercise steps nicely (convert \n\n to paragraphs)
     const steps = (m.exercise_instructions || '').split('\n\n').map(step => {
-        // Convert URLs to clickable links
         const linked = step.replace(/(https?:\/\/[^\s\)]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#1a56a0; word-break:break-all;">$1</a>');
         return `<p style="margin:0.3rem 0;">${linked}</p>`;
     }).join('');
 
-    // Render learning outcomes as numbered list
     const outcomes = (m.learning_outcomes || '').split(/\d+\.\s+/).filter(Boolean).map(o =>
         `<li style="margin-bottom:0.2rem;">${o.trim()}</li>`
     ).join('');
-
-    const stageInfo = getModuleStageInfo(m.code);
 
     return `
         <details class="module-accordion" style="margin-bottom:0.6rem; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.6rem; background:var(--bg-secondary);">
             <summary style="font-weight:600; font-size:0.85rem; cursor:pointer; color:var(--text-main); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
                 <span style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                    <span style="background:${stageInfo.color}; color:white; font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:600;">${stageInfo.badge}</span>
+                    <span style="background:${stageColor}; color:white; font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:600;">
+                        ${stageIcon} ${stage}
+                    </span>
                     <strong>${m.code}:</strong> ${m.title}
                 </span>
-                <span class="badge badge-info" style="font-size:0.7rem; margin-left:auto;">Explore &darr;</span>
+                <span style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
+                    ${progressBadge}
+                    <span class="badge badge-info" style="font-size:0.7rem;">Explore &darr;</span>
+                </span>
             </summary>
             <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px solid var(--border-color); font-size:0.85rem;">
                 <p style="color:var(--text-muted); margin-bottom:0.5rem;">${m.description}</p>
+
+                <!-- Decoupled Continuous Pathway Info Box -->
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem; margin-bottom:0.6rem; font-size:0.8rem; display:flex; flex-direction:column; gap:0.25rem;">
+                    <div><strong>⏱️ Estimated Duration:</strong> <span style="color:#0369a1;">${m.estimated_duration || '8-12 Hours (Self-paced)'}</span></div>
+                    <div><strong>🔓 Prerequisites:</strong> <span style="color:#475569;">${m.prerequisites || 'None — Open to all semesters and skill levels'}</span></div>
+                    <div><strong>🎯 Stage:</strong> <span style="font-weight:600; color:${stageColor};">${stageIcon} ${stage} Level</span> &middot; <span style="color:#64748b;">Flexible progression (independent of academic semester)</span></div>
+                </div>
 
                 <div style="margin-bottom:0.5rem;">
                     <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Learning Outcomes:</strong>
@@ -187,14 +250,21 @@ function renderModuleAccordion(m) {
                     <div style="color:var(--text-muted); padding:0.4rem 0;">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
                 </div>
 
+                ${coursesSection}
                 ${resourceSection}
 
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem;">
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem; align-items:center;">
+                    ${isCompleted ? `
+                        <button class="btn btn-outline btn-sm" style="color:#166534; border-color:#86efac;" disabled>✓ Completed &amp; Verified</button>
+                    ` : `
+                        <button class="btn btn-primary btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'completed')">✓ Mark Completed</button>
+                        ${!isInProgress ? `<button class="btn btn-outline btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'in_progress')">⚡ Start Module</button>` : ''}
+                    `}
                     <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
-                        ✓ Submit Module Practice Evidence
+                        📝 Submit Practice Evidence
                     </button>
                     <button class="btn btn-outline btn-sm" onclick="showScaffoldModal('${m.code}: ${m.title.replace(/'/g, "\\'")}', 'Module Lab', '${m.code}', '${m.description.replace(/'/g, "\\'")}')">
-                        🚀 Copy AI Prompt & Scaffold
+                        🚀 Copy AI Prompt &amp; Scaffold
                     </button>
                 </div>
             </div>
@@ -202,10 +272,59 @@ function renderModuleAccordion(m) {
     `;
 }
 
+function markModuleStatus(modId, modCode, status) {
+    fetch(`/api/v1/tracks/modules/${modId}/progress`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            status: status,
+            progress_percent: status === "completed" ? 100 : 50
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(`Module [${modCode}] marked as ${status.replace('_', ' ')}! Your Skill Passport has been updated.`);
+        loadTracks();
+        loadSkillPassport();
+    })
+    .catch(err => alert("Error updating module progress: " + err));
+}
+
+function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
+    const activity = prompt(`Submit Practice Evidence for [${moduleCode}] ${moduleTitle}:\n\nDescribe what you built or accomplished in this module:`);
+    if (!activity) return;
+
+    const artifactUrl = prompt("Enter your evidence URL (GitHub repo, Colab, Figma, or document):", "https://github.com/student/module-practice-evidence");
+    if (!artifactUrl) return;
+
+    fetch(`/api/v1/tracks/modules/${moduleId}/progress`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            status: "completed",
+            progress_percent: 100,
+            evidence_url: artifactUrl,
+            evidence_notes: `[${moduleCode}: ${moduleTitle}] ${activity}`
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(`Practical evidence for ${moduleCode} submitted and verified successfully!\nRecorded in your Skill and Tool Passport.`);
+        loadTracks();
+        loadSkillPassport();
+    })
+    .catch(err => alert("Error submitting module evidence: " + err));
+}
+
 function filterTracks() {
     const q = document.getElementById("trackSearchInput")?.value.toLowerCase().trim() || "";
-    const stage = document.getElementById("trackStageFilter")?.value || "";
-    const stageFilters = stage ? stage.split(",") : [];
+    const selectedStage = document.getElementById("trackStageFilter")?.value || "";
 
     const cards = document.querySelectorAll("#tracksList .card");
     cards.forEach(card => {
@@ -213,8 +332,8 @@ function filterTracks() {
         const matchesQuery = !q || text.includes(q);
 
         let matchesStage = true;
-        if (stageFilters.length > 0) {
-            matchesStage = stageFilters.some(sf => text.includes(sf.toLowerCase()));
+        if (selectedStage) {
+            matchesStage = text.includes(selectedStage.toLowerCase());
         }
 
         if (matchesQuery && matchesStage) {
@@ -222,11 +341,11 @@ function filterTracks() {
             card.querySelectorAll("details").forEach(d => {
                 const dText = d.textContent.toLowerCase();
                 const dMatchQ = !q || dText.includes(q);
-                const dMatchS = stageFilters.length === 0 || stageFilters.some(sf => dText.includes(sf.toLowerCase()));
+                const dMatchS = !selectedStage || dText.includes(selectedStage.toLowerCase());
                 if (dMatchQ && dMatchS) {
-                    if (q || stageFilters.length > 0) d.open = true;
+                    if (q || selectedStage) d.open = true;
                     d.style.display = "block";
-                } else if (stageFilters.length > 0 && !dMatchS) {
+                } else if (selectedStage && !dMatchS) {
                     d.style.display = "none";
                 }
             });

@@ -135,22 +135,40 @@
         <!-- VIEW 3: Six Fixed Tracks -->
         <section id="view-tracks" class="section-view">
             <div class="section-header">
-                <h2>JDCOEM Six Fixed Learning Tracks</h2>
-                <p>Centrally curated, versioned institutional learning tracks (Rule #1). 36 comprehensive modules spanning <strong>Level 100 (Beginner)</strong> to <strong>Level 600 (Job-Ready Portfolio)</strong>. Click any module to explore syllabus, hands-on steps, and verified resources.</p>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h2>JDCOEM Six Fixed Learning Tracks</h2>
+                        <p>Centrally curated, versioned institutional pathways from <strong>Absolute Beginner</strong> to <strong>Industry-Ready Level</strong>. Completely decoupled from academic semesters.</p>
+                    </div>
+                    <div id="trackAdminControlContainer">
+                        <button class="btn btn-outline btn-sm" onclick="openCurriculumAdminModal()">⚙️ Curriculum Admin Interface</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Decoupled Continuous Pathway Banner -->
+            <div class="banner-pilot" style="background:#f0fdf4; border-color:#86efac; border-left:4px solid #16a34a; margin-bottom:1.25rem; color:#14532d;">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <span style="font-size:1.3rem;">🌐</span>
+                    <div>
+                        <strong>Flexible, Self-Paced Learning (Decoupled from Academic Semesters):</strong>
+                        Students can access, study, and complete any module across all six tracks at their own pace, regardless of their current semester or prior proficiency. Progress and verified competencies are recorded continuously in your Skill Passport.
+                    </div>
+                </div>
             </div>
 
             <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
                 <input type="text" id="trackSearchInput" class="form-control" style="max-width:320px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
 
-                <select id="trackStageFilter" class="form-control" style="max-width:250px;" onchange="filterTracks()" aria-label="Filter by Stage">
-                    <option value="">All 36 Modules (All Stages)</option>
-                    <option value="101">🌱 Level 100: Foundations (Beginner)</option>
-                    <option value="201,301">⚡ Level 200–300: Implementation (Intermediate)</option>
-                    <option value="401,501">🚀 Level 400–500: Production & Scale (Advanced)</option>
-                    <option value="601">🏆 Level 600: Job-Ready Portfolio (Job-Ready)</option>
+                <select id="trackStageFilter" class="form-control" style="max-width:270px;" onchange="filterTracks()" aria-label="Filter by Stage">
+                    <option value="">🌟 All 36 Modules (All Stages)</option>
+                    <option value="Beginner">🌱 Stage 1: Absolute Beginner (Foundations)</option>
+                    <option value="Intermediate">⚡ Stage 2: Intermediate (Applied Practitioner)</option>
+                    <option value="Advanced">🚀 Stage 3: Advanced (Production & Scale)</option>
+                    <option value="Industry-Ready">🏆 Stage 4: Industry-Ready (Portfolio Capstone)</option>
                 </select>
 
-                <span class="badge badge-success" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">36 Modules: Beginner ➔ Job-Ready</span>
+                <span class="badge badge-success" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">36 Modules: Absolute Beginner ➔ Industry-Ready</span>
             </div>
 
             <div id="tracksList" class="grid-2">
@@ -358,6 +376,101 @@
             <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:0.5rem;">
                 <button class="btn btn-outline btn-sm" onclick="closeModal('preflightModal')">Cancel</button>
                 <button class="btn btn-primary btn-sm" onclick="proceedToSubmission()">Proceed to Milestone Submission</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Curriculum Administrative Management Interface -->
+    <div id="curriculumAdminModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:850px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:#0f172a; color:white; padding:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="margin:0; font-size:1.15rem; color:white;">⚙️ Curriculum Administrative Interface</h3>
+                    <div style="font-size:0.8rem; color:#94a3b8; margin-top:2px;">Manage centrally defined tracks, modules, prerequisites, and accredited course resources.</div>
+                </div>
+                <button onclick="closeModal('curriculumAdminModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+                <!-- Track Selector & Actions -->
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.25rem; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:240px;">
+                        <label style="font-weight:600; display:block; margin-bottom:0.3rem;">Select Track to Manage:</label>
+                        <select id="adminTrackSelect" class="form-control" onchange="loadAdminTrackModules()">
+                            <option value="trk-01">Track 1: AI-assisted Software Development</option>
+                            <option value="trk-02">Track 2: Data Analytics & Machine Learning</option>
+                            <option value="trk-03">Track 3: Automation & AI Agents</option>
+                            <option value="trk-04">Track 4: Engineering & Applied Innovation</option>
+                            <option value="trk-05">Track 5: AI for Entrepreneurship & Business</option>
+                            <option value="trk-06">Track 6: AI for Creative Design & Digital Media</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary btn-sm" onclick="showAddModuleForm()">+ Add New Module</button>
+                    </div>
+                </div>
+
+                <!-- Module Edit/Create Form Container -->
+                <div id="adminModuleFormContainer" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:1.25rem; margin-bottom:1.5rem;">
+                    <h4 id="adminModuleFormTitle" style="margin-top:0; color:#0f172a; font-size:0.95rem;">Edit Module</h4>
+                    <input type="hidden" id="adminModId">
+                    <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.75rem; margin-bottom:0.75rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600;">Module Code:</label>
+                            <input type="text" id="adminModCode" class="form-control" placeholder="e.g. SWE-101">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600;">Title:</label>
+                            <input type="text" id="adminModTitle" class="form-control" placeholder="Module Title">
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600;">Stage:</label>
+                            <select id="adminModStage" class="form-control">
+                                <option value="Beginner">Beginner (Foundations)</option>
+                                <option value="Intermediate">Intermediate (Implementation)</option>
+                                <option value="Advanced">Advanced (Production & Scale)</option>
+                                <option value="Industry-Ready">Industry-Ready (Capstone)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600;">Estimated Duration:</label>
+                            <input type="text" id="adminModDuration" class="form-control" placeholder="e.g. 10-12 Hours (Self-paced)">
+                        </div>
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Prerequisites (Decoupled from Semesters):</label>
+                        <input type="text" id="adminModPrereq" class="form-control" placeholder="e.g. None — Open to all semesters">
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Description:</label>
+                        <textarea id="adminModDesc" class="form-control" rows="2" placeholder="Overview of concepts and technologies"></textarea>
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Learning Outcomes:</label>
+                        <textarea id="adminModOutcomes" class="form-control" rows="2" placeholder="Numbered outcomes 1. 2. 3."></textarea>
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Hands-on Exercise Steps:</label>
+                        <textarea id="adminModExercise" class="form-control" rows="3" placeholder="STEP 1: ... STEP 2: ..."></textarea>
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Evidence Requirements:</label>
+                        <input type="text" id="adminModEvidence" class="form-control" placeholder="Deliverable link, repo, or document requirements">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
+                        <button class="btn btn-outline btn-sm" onclick="hideAdminModuleForm()">Cancel</button>
+                        <button class="btn btn-primary btn-sm" onclick="saveAdminModule()">💾 Save Module</button>
+                    </div>
+                </div>
+
+                <!-- Admin Modules Table -->
+                <div id="adminModulesListContainer">
+                    Loading modules...
+                </div>
+            </div>
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('curriculumAdminModal')">Close</button>
             </div>
         </div>
     </div>

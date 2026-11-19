@@ -80,15 +80,32 @@ class Module(Base):
     code = Column(String(30), nullable=False)
     title = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
+    stage = Column(String(50), default="Beginner")  # Beginner, Intermediate, Advanced, Industry-Ready
+    prerequisites = Column(Text, default="None — Open to all semesters and skill levels")
+    estimated_duration = Column(String(50), default="8-12 Hours (Self-paced)")
     learning_outcomes = Column(Text, nullable=True)
     exercise_instructions = Column(Text, nullable=True)
     evidence_requirements = Column(Text, nullable=True)
     resource_links = Column(Text, default="[]")  # JSON array of {title, url, source}
+    curated_courses = Column(Text, default="[]")  # JSON array of {title, platform, url, type} e.g. NPTEL, SWAYAM
     display_order = Column(Integer, default=1)
     version = Column(Integer, default=1)
     status = Column(String(20), default="published")
 
     track = relationship("Track", back_populates="modules")
+
+class StudentModuleProgress(Base):
+    """Self-paced student progress tracking across track modules (independent of semester)."""
+    __tablename__ = "student_module_progress"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id"), nullable=False)
+    module_id = Column(String(36), ForeignKey("modules.id"), nullable=False)
+    status = Column(String(30), default="not_started") # not_started, in_progress, completed, verified
+    progress_percent = Column(Integer, default=0)
+    evidence_url = Column(String(255), nullable=True)
+    evidence_notes = Column(Text, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class ToolCatalog(Base):
     """Curated AI Tool Library (20–25 tools for pilot) with category, licensing, and privacy status."""

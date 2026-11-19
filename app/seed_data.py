@@ -141,20 +141,26 @@ def seed_database(db=None):
     # 5. Fixed Track Modules (End-to-End Beginner to Job-Ready: 36 Modules across 6 Tracks)
     import json
     from scripts.seed_comprehensive_curriculum import MODULES, PROJECTS
+    from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS
 
     for m in MODULES:
+        enrich = MODULE_ENRICHMENTS.get(m["id"], {})
         mod = Module(
             id=m["id"],
             track_id=m["track_id"],
             code=m["code"],
             title=m["title"],
             description=m["description"],
+            stage=enrich.get("stage", "Beginner"),
+            prerequisites=enrich.get("prerequisites", "None — Open to all semesters and skill levels"),
+            estimated_duration=enrich.get("estimated_duration", "8-12 Hours (Self-paced)"),
             learning_outcomes=m["learning_outcomes"],
             exercise_instructions=m["exercise_instructions"],
             evidence_requirements=m["evidence_requirements"],
             display_order=m["display_order"],
             resource_links=json.dumps(m["resource_links"]),
-            version="1.0.0",
+            curated_courses=json.dumps(enrich.get("curated_courses", [])),
+            version=1,
             status="published"
         )
         db.add(mod)

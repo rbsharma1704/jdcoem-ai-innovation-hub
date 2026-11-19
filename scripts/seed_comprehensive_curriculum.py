@@ -1214,25 +1214,38 @@ def seed_comprehensive_curriculum():
     print(f"Connecting to {DB_PATH} to seed 36 modules and 36 projects...")
 
     # 1. Update or Insert Modules
+    from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS
+
     for m in MODULES:
         res_json = json.dumps(m["resource_links"])
+        enrich = MODULE_ENRICHMENTS.get(m["id"], {})
+        stage = enrich.get("stage", "Beginner")
+        prereq = enrich.get("prerequisites", "None — Open to all semesters and skill levels")
+        duration = enrich.get("estimated_duration", "8-12 Hours (Self-paced)")
+        courses_json = json.dumps(enrich.get("curated_courses", []))
+
         cur.execute("""
-            INSERT INTO modules (id, track_id, code, title, description, learning_outcomes, exercise_instructions, evidence_requirements, display_order, version, status, resource_links)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '1.0.0', 'published', ?)
+            INSERT INTO modules (id, track_id, code, title, description, stage, prerequisites, estimated_duration, learning_outcomes, exercise_instructions, evidence_requirements, display_order, version, status, resource_links, curated_courses)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '1.0.0', 'published', ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 track_id=excluded.track_id,
                 code=excluded.code,
                 title=excluded.title,
                 description=excluded.description,
+                stage=excluded.stage,
+                prerequisites=excluded.prerequisites,
+                estimated_duration=excluded.estimated_duration,
                 learning_outcomes=excluded.learning_outcomes,
                 exercise_instructions=excluded.exercise_instructions,
                 evidence_requirements=excluded.evidence_requirements,
                 display_order=excluded.display_order,
-                resource_links=excluded.resource_links;
+                resource_links=excluded.resource_links,
+                curated_courses=excluded.curated_courses;
         """, (
             m["id"], m["track_id"], m["code"], m["title"], m["description"],
+            stage, prereq, duration,
             m["learning_outcomes"], m["exercise_instructions"], m["evidence_requirements"],
-            m["display_order"], res_json
+            m["display_order"], res_json, courses_json
         ))
 
     # 2. Update or Insert Projects

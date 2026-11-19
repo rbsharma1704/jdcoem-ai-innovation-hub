@@ -32,15 +32,55 @@ class UserProfile(UserBase):
 # Tracks & Modules
 class ModuleOut(BaseModel):
     id: str
+    track_id: Optional[str] = None
     code: str
     title: str
     description: str
+    stage: Optional[str] = "Beginner"
+    prerequisites: Optional[str] = "None — Open to all semesters and skill levels"
+    estimated_duration: Optional[str] = "8-12 Hours (Self-paced)"
     learning_outcomes: Optional[str] = None
     exercise_instructions: Optional[str] = None
     evidence_requirements: Optional[str] = None
+    resource_links: List[dict] = []
+    curated_courses: List[dict] = []
     display_order: int
     version: int
     status: str
+
+class ModuleCreate(BaseModel):
+    code: str
+    title: str
+    description: str
+    stage: Optional[str] = "Beginner"
+    prerequisites: Optional[str] = "None — Open to all semesters and skill levels"
+    estimated_duration: Optional[str] = "8-12 Hours (Self-paced)"
+    learning_outcomes: Optional[str] = None
+    exercise_instructions: Optional[str] = None
+    evidence_requirements: Optional[str] = None
+    resource_links: Optional[List[dict]] = []
+    curated_courses: Optional[List[dict]] = []
+    display_order: Optional[int] = 1
+
+class ModuleUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    stage: Optional[str] = None
+    prerequisites: Optional[str] = None
+    estimated_duration: Optional[str] = None
+    learning_outcomes: Optional[str] = None
+    exercise_instructions: Optional[str] = None
+    evidence_requirements: Optional[str] = None
+    resource_links: Optional[List[dict]] = None
+    curated_courses: Optional[List[dict]] = None
+    display_order: Optional[int] = None
+    status: Optional[str] = None
+
+class ModuleProgressUpdate(BaseModel):
+    status: str = "completed"  # in_progress, completed
+    progress_percent: Optional[int] = 100
+    evidence_url: Optional[str] = None
+    evidence_notes: Optional[str] = None
 
 class TrackOut(BaseModel):
     id: str
