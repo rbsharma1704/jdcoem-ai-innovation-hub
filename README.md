@@ -1,4 +1,5 @@
-# AI Innovation Hub — Phase A MVP Platform
+# JD College of Engineering and Management — AI Innovation Hub
+**An Autonomous Institute &middot; Phase A MVP Platform**  
 **Version 1.0 | 19 November 2026 Authoritative Change Control Implementation**  
 **Platform Owner:** Technology Integrated Learning (TIL) &middot; **Governance:** Faculty Assessor & Department Validators
 

@@ -5,7 +5,7 @@ Reads from environment variables with safe development defaults.
 import os
 
 class Settings:
-    APP_NAME: str = os.getenv("APP_NAME", "AI Innovation Hub")
+    APP_NAME: str = os.getenv("APP_NAME", "JD College of Engineering and Management — AI Innovation Hub")
     APP_ENV: str = os.getenv("APP_ENV", "development")
     APP_PORT: int = int(os.getenv("APP_PORT", "8000"))
     APP_HOST: str = os.getenv("APP_HOST", "0.0.0.0")

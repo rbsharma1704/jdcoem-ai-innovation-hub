@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Innovation Hub — Platform</title>
+    <title>JD College of Engineering and Management — AI Innovation Hub</title>
     <link rel="stylesheet" href="/static/css/styles.css">
 </head>
 <body>
@@ -12,12 +12,20 @@
     <header>
         <div class="header-container">
             <div class="brand">
-                <span class="brand-badge">Pilot 2026-27</span>
-                <h1>AI Innovation Hub</h1>
+                <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM Logo" class="brand-logo" style="height: 54px; width: auto; object-fit: contain; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <div class="brand-text">
+                    <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #b45309; letter-spacing: 0.5px;">
+                        JD College of Engineering and Management (Autonomous)
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 2px;">
+                        <h1 style="font-size: 1.2rem; font-weight: 800; color: #0f172a;">AI Innovation Hub</h1>
+                        <span class="brand-badge">Pilot 2026-27</span>
+                    </div>
+                </div>
             </div>
             
             <div class="role-switcher-container">
-                <label for="roleSelect">Switch Test Persona:</label>
+                <label for="roleSelect">Switch Persona (JDCOEM):</label>
                 <select id="roleSelect" aria-label="Role Switcher">
                     <option value="usr-std-01">Student: Arun Kumar (AI/DS)</option>
                     <option value="usr-clb-01">Club Member: Vikram Patel</option>
@@ -44,20 +52,23 @@
 
     <!-- Main Content -->
     <main>
-        <!-- Pilot Status Banner -->
+        <!-- Institutional Pilot Status Banner -->
         <div class="banner-pilot" role="alert">
-            <div>
-                <strong>Authoritative Change Control Active (19 Nov 2026):</strong> 
-                Fixed 6 tracks · Compulsory AI Foundation & Tool Training · 5-Level difficulty rubric · Two semester hackathons · Local Moodle mock.
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM Seal" style="height: 32px; width: auto; object-fit: contain; border-radius: 3px; background: white; padding: 2px;">
+                <div>
+                    <strong>JD College of Engineering and Management (JDCOEM) — Autonomous Pilot (19 Nov 2026):</strong> 
+                    Fixed 6 tracks · Compulsory AI Foundation & Practical Tool Training · 5-Level Rubric · Two Semester Hackathons.
+                </div>
             </div>
-            <div id="userGreeting" style="font-weight:600; font-size:0.8rem;">Loading persona...</div>
+            <div id="userGreeting" style="font-weight:700; font-size:0.85rem; color:#0369a1;">Loading persona...</div>
         </div>
 
         <!-- VIEW 1: Student Workspace -->
         <section id="view-student-workspace" class="section-view active">
             <div class="section-header">
-                <h2>Student Project Workspace</h2>
-                <p>Track your semester AI foundation, primary track, milestone progress, and verified Skill/Tool Passport.</p>
+                <h2>JDCOEM Student Project Workspace</h2>
+                <p>Track your semester AI foundation, primary track enrollment, milestone progress, and verified Skill/Tool Passport.</p>
             </div>
 
             <!-- Foundation Status Card -->
@@ -79,7 +90,7 @@
         <!-- VIEW 2: Project Bank -->
         <section id="view-projects" class="section-view">
             <div class="section-header">
-                <h2>Central Project Bank</h2>
+                <h2>JDCOEM Central Project Bank</h2>
                 <p>Browse departmentally validated, real-world project kits across software, data, engineering, business, and creative design.</p>
             </div>
 
@@ -103,7 +114,7 @@
         <!-- VIEW 3: Six Fixed Tracks -->
         <section id="view-tracks" class="section-view">
             <div class="section-header">
-                <h2>Six Fixed Learning Tracks</h2>
+                <h2>JDCOEM Six Fixed Learning Tracks</h2>
                 <p>Centrally curated, versioned institutional learning tracks (Rule #1). Modules are browseable in any order.</p>
             </div>
 
@@ -141,7 +152,7 @@
             <div class="section-header">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <h2>Faculty Assessment & Review Queue</h2>
+                        <h2>JDCOEM Faculty Assessment & Review Queue</h2>
                         <p>Authorized review of flagged cases, 5–10% random quality audit samples, and competency verification sign-off.</p>
                     </div>
                     <button class="btn btn-outline btn-sm" onclick="triggerAuditSample()">Trigger 10% Audit Sample</button>
@@ -156,7 +167,7 @@
         <!-- VIEW 6: Student Club Console -->
         <section id="view-club" class="section-view">
             <div class="section-header">
-                <h2>Student Club Operations Board</h2>
+                <h2>JDCOEM Student Club Operations Board</h2>
                 <p>Peer support drop-in rosters, SIH problem lead sourcing, and hackathon logistics.</p>
             </div>
 
@@ -172,7 +183,7 @@
         <!-- VIEW 7: TIL Operations Dashboard -->
         <section id="view-operations" class="section-view">
             <div class="section-header">
-                <h2>TIL Operations & Pilot Analytics</h2>
+                <h2>JDCOEM Operations & Pilot Analytics</h2>
                 <p>Real-time pilot KPI tracking across 50 students, milestone completion, routine automation, and incremental expenditure.</p>
             </div>
 
@@ -184,10 +195,13 @@
 
     <!-- Footer -->
     <footer>
-        <div style="max-width:1200px; margin:0 auto;">
-            <strong>AI Innovation Hub Platform</strong> — Version 1.0 (19 November 2026 Change Control Release)
-            <div style="margin-top:0.5rem; font-size:0.8rem; color:var(--text-light);">
-                Technology Integrated Learning (TIL) &middot; Platform Owner &middot; Institutional IT Sandbox
+        <div style="max-width:1200px; margin:0 auto; display:flex; flex-direction:column; align-items:center; gap:0.75rem;">
+            <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM Logo" style="height: 44px; width: auto; object-fit: contain; border-radius: 4px;">
+            <div>
+                <strong>JD College of Engineering and Management (An Autonomous Institute)</strong>
+                <div style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">
+                    AI Innovation Hub &middot; Technology Integrated Learning (TIL) &middot; Version 1.0 (19 November 2026 Change Control Release)
+                </div>
             </div>
         </div>
     </footer>

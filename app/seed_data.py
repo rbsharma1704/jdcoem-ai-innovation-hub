@@ -81,24 +81,24 @@ def seed_database(db=None):
     # 3. Users and Roles
     users_data = [
         # Students
-        ("usr-std-01", "STU2026001", "Arun Kumar", "arun.kumar@institution.edu", dept_ai.id, [ROLE_STUDENT]),
-        ("usr-std-02", "STU2026002", "Priya Sharma", "priya.sharma@institution.edu", dept_ai.id, [ROLE_STUDENT]),
-        ("usr-std-03", "STU2026003", "Rahul Varma", "rahul.varma@institution.edu", dept_ec.id, [ROLE_STUDENT]),
-        ("usr-std-sem8", "STU2026088", "Kavya Sen", "kavya.sen@institution.edu", dept_cs.id, [ROLE_STUDENT]),
+        ("usr-std-01", "STU2026001", "Arun Kumar", "arun.kumar@jdcoem.ac.in", dept_ai.id, [ROLE_STUDENT]),
+        ("usr-std-02", "STU2026002", "Priya Sharma", "priya.sharma@jdcoem.ac.in", dept_ai.id, [ROLE_STUDENT]),
+        ("usr-std-03", "STU2026003", "Rahul Varma", "rahul.varma@jdcoem.ac.in", dept_ec.id, [ROLE_STUDENT]),
+        ("usr-std-sem8", "STU2026088", "Kavya Sen", "kavya.sen@jdcoem.ac.in", dept_cs.id, [ROLE_STUDENT]),
         
         # Student Club
-        ("usr-clb-01", "CLB2026010", "Vikram Patel", "vikram.patel@institution.edu", dept_cs.id, [ROLE_STUDENT, ROLE_CLUB_MEMBER, ROLE_CLUB_LEAD]),
-        ("usr-clb-02", "CLB2026011", "Ananya Roy", "ananya.roy@institution.edu", dept_ai.id, [ROLE_STUDENT, ROLE_CLUB_MEMBER]),
+        ("usr-clb-01", "CLB2026010", "Vikram Patel", "vikram.patel@jdcoem.ac.in", dept_cs.id, [ROLE_STUDENT, ROLE_CLUB_MEMBER, ROLE_CLUB_LEAD]),
+        ("usr-clb-02", "CLB2026011", "Ananya Roy", "ananya.roy@jdcoem.ac.in", dept_ai.id, [ROLE_STUDENT, ROLE_CLUB_MEMBER]),
         
         # Staff & Faculty
-        ("usr-edt-01", "EDT2026001", "Dr. Rajesh Iyer", "rajesh.iyer@institution.edu", dept_cs.id, [ROLE_PROJECT_EDITOR]),
-        ("usr-val-01", "VAL2026001", "Prof. Meera Nair", "meera.nair@institution.edu", dept_ai.id, [ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR]),
-        ("usr-fac-01", "FAC2026001", "Dr. Suresh Sharma", "suresh.sharma@institution.edu", dept_cs.id, [ROLE_FACULTY_ASSESSOR]),
+        ("usr-edt-01", "EDT2026001", "Dr. Rajesh Iyer", "rajesh.iyer@jdcoem.ac.in", dept_cs.id, [ROLE_PROJECT_EDITOR]),
+        ("usr-val-01", "VAL2026001", "Prof. Meera Nair", "meera.nair@jdcoem.ac.in", dept_ai.id, [ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR]),
+        ("usr-fac-01", "FAC2026001", "Dr. Suresh Sharma", "suresh.sharma@jdcoem.ac.in", dept_cs.id, [ROLE_FACULTY_ASSESSOR]),
         
         # Administration & Governance
-        ("usr-til-01", "TIL2026001", "Rohit Sharma (TIL Admin)", "rohit.sharma@institution.edu", None, [ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR]),
-        ("usr-sec-01", "SEC2026001", "Sanjay Joshi (IT/Sec)", "sanjay.joshi@institution.edu", None, [ROLE_IT_SECURITY]),
-        ("usr-aca-01", "ACA2026001", "Dean Academic Affairs", "dean.academics@institution.edu", None, [ROLE_ACADEMIC_AUTHORITY]),
+        ("usr-til-01", "TIL2026001", "Rohit Sharma (TIL Admin)", "rohit.sharma@jdcoem.ac.in", None, [ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR]),
+        ("usr-sec-01", "SEC2026001", "Sanjay Joshi (IT/Sec)", "sanjay.joshi@jdcoem.ac.in", None, [ROLE_IT_SECURITY]),
+        ("usr-aca-01", "ACA2026001", "Dean Academic Affairs", "dean.academics@jdcoem.ac.in", None, [ROLE_ACADEMIC_AUTHORITY]),
     ]
 
     for uid, inst_id, d_name, email, d_id, roles in users_data:
