@@ -83,6 +83,7 @@ class Module(Base):
     learning_outcomes = Column(Text, nullable=True)
     exercise_instructions = Column(Text, nullable=True)
     evidence_requirements = Column(Text, nullable=True)
+    resource_links = Column(Text, default="[]")  # JSON array of {title, url, source}
     display_order = Column(Integer, default=1)
     version = Column(Integer, default=1)
     status = Column(String(20), default="published")
@@ -140,6 +141,8 @@ class ProjectKit(Base):
     source_url = Column(String(255), nullable=True)
     license = Column(String(100), default="MIT / Academic Free")
     recommended_tools = Column(String(255), nullable=True)
+    track_modules = Column(String(255), default="")   # e.g. "DAML-101, DAML-102"
+    track_tools = Column(String(255), default="")     # curated tool names for this kit
     rubric_version = Column(Integer, default=1)
     status = Column(String(30), default="published") # draft, pending_validation, published, archived
     created_by = Column(String(36), ForeignKey("users.id"), nullable=True)

@@ -50,6 +50,7 @@ def list_projects(
         {
             "id": k.id,
             "track_id": k.track_id,
+            "track_name": db.query(Track).filter(Track.id == k.track_id).first().name if k.track_id else "General",
             "title": k.title,
             "domain": k.domain,
             "beneficiary": k.beneficiary,
@@ -60,6 +61,8 @@ def list_projects(
             "source_url": k.source_url,
             "license": k.license,
             "recommended_tools": k.recommended_tools,
+            "track_modules": getattr(k, "track_modules", "") or "",
+            "track_tools": getattr(k, "track_tools", "") or "",
             "rubric_version": k.rubric_version,
             "status": k.status,
             "approved_by": k.approved_by,

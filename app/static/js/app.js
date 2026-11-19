@@ -93,7 +93,7 @@ function loadTracks() {
                     <div class="card-meta">
                         <span class="badge badge-info">Track ${trk.code}</span>
                         <span class="badge badge-success">v${trk.version} Published</span>
-                        <span class="badge badge-info">${trk.module_count} Modules</span>
+                        <span class="badge badge-info">${trk.module_count} Module${trk.module_count !== 1 ? 's' : ''}</span>
                     </div>
                     <h3 class="card-title">${trk.name}</h3>
                     <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
@@ -105,40 +105,82 @@ function loadTracks() {
                             <span style="font-size:0.75rem; color:var(--text-muted);">Rule #1: Accessible in any order</span>
                         </div>
                         <div class="modules-accordion-list">
-                            ${trk.modules.map(m => `
-                                <details class="module-accordion" style="margin-bottom:0.6rem; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.6rem; background:var(--bg-secondary);">
-                                    <summary style="font-weight:600; font-size:0.85rem; cursor:pointer; color:var(--text-main); display:flex; justify-content:space-between; align-items:center;">
-                                        <span><strong>${m.code}:</strong> ${m.title}</span>
-                                        <span class="badge badge-info" style="font-size:0.7rem; margin-left:0.5rem;">Explore &darr;</span>
-                                    </summary>
-                                    <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px solid var(--border-color); font-size:0.85rem;">
-                                        <p style="color:var(--text-muted); margin-bottom:0.5rem;">${m.description}</p>
-                                        <div style="margin-bottom:0.4rem;">
-                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Learning Outcomes:</strong>
-                                            <div style="color:var(--text-muted);">${m.learning_outcomes || 'Competency demonstration through applied evidence.'}</div>
-                                        </div>
-                                        <div style="margin-bottom:0.4rem;">
-                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Hands-on Exercise:</strong>
-                                            <div style="color:var(--text-muted); background:white; padding:0.5rem; border-radius:4px; border:1px solid var(--border-color); margin-top:2px;">
-                                                ${m.exercise_instructions || 'Execute hands-on lab exercise and capture evidence.'}
-                                            </div>
-                                        </div>
-                                        <div style="margin-bottom:0.6rem;">
-                                            <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Evidence Requirements:</strong>
-                                            <div style="color:var(--text-muted);">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
-                                        </div>
-                                        <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'")}')">
-                                            Submit Module Practice Evidence
-                                        </button>
-                                    </div>
-                                </details>
-                            `).join("")}
+                            ${trk.modules.map(m => renderModuleAccordion(m)).join("")}
                         </div>
                     </div>
                 `;
                 container.appendChild(card);
             });
         });
+}
+
+function renderModuleAccordion(m) {
+    // Render resource links section
+    const resourceLinks = Array.isArray(m.resource_links) ? m.resource_links : [];
+    const resourceSection = resourceLinks.length > 0 ? `
+        <div style="margin-bottom:0.75rem; background:#f0f7ff; border:1px solid #c0dbff; border-radius:6px; padding:0.6rem;">
+            <strong style="color:#1a56a0; font-size:0.8rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
+                📚 Free Learning Resources:
+            </strong>
+            <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem;">
+                ${resourceLinks.map(r => `
+                    <li style="margin-bottom:0.25rem;">
+                        <a href="${r.url}" target="_blank" rel="noopener" style="color:#1a56a0; text-decoration:none; font-weight:500;">${r.title}</a>
+                        <span style="color:#888; font-size:0.75rem;"> — ${r.source}</span>
+                    </li>
+                `).join("")}
+            </ul>
+        </div>
+    ` : '';
+
+    // Render exercise steps nicely (convert \n\n to paragraphs)
+    const steps = (m.exercise_instructions || '').split('\n\n').map(step => {
+        // Convert URLs to clickable links
+        const linked = step.replace(/(https?:\/\/[^\s\)]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#1a56a0; word-break:break-all;">$1</a>');
+        return `<p style="margin:0.3rem 0;">${linked}</p>`;
+    }).join('');
+
+    // Render learning outcomes as numbered list
+    const outcomes = (m.learning_outcomes || '').split(/\d+\.\s+/).filter(Boolean).map(o =>
+        `<li style="margin-bottom:0.2rem;">${o.trim()}</li>`
+    ).join('');
+
+    return `
+        <details class="module-accordion" style="margin-bottom:0.6rem; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.6rem; background:var(--bg-secondary);">
+            <summary style="font-weight:600; font-size:0.85rem; cursor:pointer; color:var(--text-main); display:flex; justify-content:space-between; align-items:center;">
+                <span><strong>${m.code}:</strong> ${m.title}</span>
+                <span class="badge badge-info" style="font-size:0.7rem; margin-left:0.5rem;">Explore &darr;</span>
+            </summary>
+            <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px solid var(--border-color); font-size:0.85rem;">
+                <p style="color:var(--text-muted); margin-bottom:0.5rem;">${m.description}</p>
+
+                <div style="margin-bottom:0.5rem;">
+                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Learning Outcomes:</strong>
+                    <ul style="color:var(--text-muted); padding-left:1.2rem; margin-top:0.25rem;">
+                        ${outcomes || `<li>${m.learning_outcomes || 'Competency demonstration through applied evidence.'}</li>`}
+                    </ul>
+                </div>
+
+                <div style="margin-bottom:0.5rem;">
+                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Hands-on Exercise Steps:</strong>
+                    <div style="color:var(--text-muted); background:white; padding:0.6rem; border-radius:4px; border:1px solid var(--border-color); margin-top:4px; line-height:1.6;">
+                        ${steps || 'Execute hands-on lab exercise and capture evidence.'}
+                    </div>
+                </div>
+
+                <div style="margin-bottom:0.5rem;">
+                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Evidence Requirements:</strong>
+                    <div style="color:var(--text-muted); padding:0.4rem 0;">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
+                </div>
+
+                ${resourceSection}
+
+                <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
+                    ✓ Submit Module Practice Evidence
+                </button>
+            </div>
+        </details>
+    `;
 }
 
 function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
@@ -189,8 +231,7 @@ function filterTracks() {
     });
 }
 
-// 2. Tools View
-function loadTools() {
+// 2. Tools Viewfunction loadTools() {
     const cat = document.getElementById("toolCategoryFilter")?.value || "";
     let url = "/api/v1/tools";
     if (cat) url += `?category=${encodeURIComponent(cat)}`;
@@ -231,23 +272,52 @@ function loadProjects() {
             const container = document.getElementById("projectsList");
             container.innerHTML = "";
             res.data.forEach(p => {
+                const trackName = p.track_name || "General";
+                const modules = p.track_modules || "";
+                const trackTools = p.track_tools || p.recommended_tools || "";
+                const stars = "★".repeat(p.difficulty_level) + "☆".repeat(5 - p.difficulty_level);
+
+                // Difficulty color
+                const diffColors = ["", "#27ae60", "#2980b9", "#e67e22", "#e74c3c", "#8e44ad"];
+                const diffColor = diffColors[p.difficulty_level] || "#555";
+
                 const card = document.createElement("div");
                 card.className = "card";
                 card.innerHTML = `
                     <div class="card-meta">
                         <span class="badge badge-info">${p.domain}</span>
-                        <span class="badge badge-warning">Difficulty: Level ${p.difficulty_level}/5</span>
+                        <span style="background:${diffColor}; color:white; padding:2px 8px; border-radius:12px; font-size:0.72rem; font-weight:600;">
+                            Level ${p.difficulty_level}/5 ${stars}
+                        </span>
                         <span class="badge badge-success">${p.license}</span>
                     </div>
                     <h3 class="card-title">${p.title}</h3>
+
+                    <!-- Track + Module mapping -->
+                    <div style="background:#f0f7ff; border:1px solid #c0dbff; border-radius:6px; padding:0.5rem 0.7rem; margin-bottom:0.6rem; font-size:0.82rem;">
+                        <div style="margin-bottom:0.2rem;">
+                            <span style="color:#1a56a0; font-weight:700;">🎯 Track:</span>
+                            <span style="color:#1a56a0;"> ${trackName}</span>
+                        </div>
+                        ${modules ? `<div style="margin-bottom:0.2rem;">
+                            <span style="color:#1a56a0; font-weight:700;">📋 Modules:</span>
+                            <span style="color:#555;"> ${modules}</span>
+                        </div>` : ''}
+                        ${trackTools ? `<div>
+                            <span style="color:#1a56a0; font-weight:700;">🔧 Key Tools:</span>
+                            <span style="color:#555;"> ${trackTools}</span>
+                        </div>` : ''}
+                    </div>
+
                     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Beneficiary:</strong> ${p.beneficiary}</p>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;"><strong>Problem:</strong> ${p.problem_statement}</p>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;"><strong>Success Metric:</strong> ${p.success_metric}</p>
                     <div style="font-size:0.8rem; color:var(--text-light); margin-bottom:1rem;">
-                        <strong>Tools:</strong> ${p.recommended_tools || "Open Source"} | <strong>Effort:</strong> ~${p.estimated_hours} hrs
+                        <strong>Effort:</strong> ~${p.estimated_hours} hrs
                     </div>
-                    <div style="margin-top:auto; display:flex; gap:0.5rem;">
+                    <div style="margin-top:auto; display:flex; gap:0.5rem; flex-wrap:wrap;">
                         <button class="btn btn-primary btn-sm" onclick="selectStudentProject('${p.id}')">Select This Project</button>
+                        ${p.source_url ? `<a href="${p.source_url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">View Source / Dataset</a>` : ''}
                     </div>
                 `;
                 container.appendChild(card);

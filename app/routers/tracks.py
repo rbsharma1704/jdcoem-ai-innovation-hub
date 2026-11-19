@@ -4,6 +4,7 @@ Implements the 6 centrally curated, published, versioned learning tracks.
 Modules are ordered and browseable in any order.
 Official pathways cannot be edited by students or routine faculty.
 """
+import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -11,6 +12,29 @@ from app.models import Track, Module, User
 from app.security import get_current_user, require_role, ROLE_TIL_ADMIN
 
 router = APIRouter(prefix="/api/v1/tracks", tags=["Learning Tracks & Modules"])
+
+
+def _module_dict(m: Module) -> dict:
+    """Serialize a Module ORM object including resource_links."""
+    resource_links = []
+    if hasattr(m, "resource_links") and m.resource_links:
+        try:
+            resource_links = json.loads(m.resource_links)
+        except Exception:
+            resource_links = []
+    return {
+        "id": m.id,
+        "code": m.code,
+        "title": m.title,
+        "description": m.description,
+        "learning_outcomes": m.learning_outcomes,
+        "exercise_instructions": m.exercise_instructions,
+        "evidence_requirements": m.evidence_requirements,
+        "resource_links": resource_links,
+        "display_order": m.display_order,
+        "version": m.version,
+        "status": m.status
+    }
 
 @router.get("")
 def list_tracks(db: Session = Depends(get_db)):
@@ -31,21 +55,7 @@ def list_tracks(db: Session = Depends(get_db)):
             "version": t.version,
             "status": t.status,
             "module_count": len(modules),
-            "modules": [
-                {
-                    "id": m.id,
-                    "code": m.code,
-                    "title": m.title,
-                    "description": m.description,
-                    "learning_outcomes": m.learning_outcomes,
-                    "exercise_instructions": m.exercise_instructions,
-                    "evidence_requirements": m.evidence_requirements,
-                    "display_order": m.display_order,
-                    "version": m.version,
-                    "status": m.status
-                }
-                for m in modules
-            ]
+            "modules": [_module_dict(m) for m in modules]
         })
     return {"data": results, "meta": {"total": len(results)}}
 
@@ -68,21 +78,7 @@ def get_track_detail(track_id: str, db: Session = Depends(get_db)):
             "description": track.description,
             "version": track.version,
             "status": track.status,
-            "modules": [
-                {
-                    "id": m.id,
-                    "code": m.code,
-                    "title": m.title,
-                    "description": m.description,
-                    "learning_outcomes": m.learning_outcomes,
-                    "exercise_instructions": m.exercise_instructions,
-                    "evidence_requirements": m.evidence_requirements,
-                    "display_order": m.display_order,
-                    "version": m.version,
-                    "status": m.status
-                }
-                for m in modules
-            ]
+            "modules": [_module_dict(m) for m in modules]
         }
     }
 
