@@ -191,10 +191,38 @@ def seed_database(db=None):
         db.add(m)
     db.commit()
 
-    # 6. Curated AI Tool Library (Exhaustive 87 Tools across 8 categories)
+    # 6. Curated AI Tool Library (161 Tools grouped across 6 tracks + foundation)
+    import json
+    from scripts.enrich_tools_hierarchy import TOOL_HIERARCHY, TRACK_METADATA
+    from scripts.seed_tools_161 import ADDITIONAL_TOOLS
     from app.tools_data import EXHAUSTIVE_TOOLS
 
-    for tid, tname, tcat, tdesc, tier, lic, priv, prac, doc_url in EXHAUSTIVE_TOOLS:
+    base_tools_map = {t[0]: t for t in EXHAUSTIVE_TOOLS}
+
+    for tool_id, meta in TOOL_HIERARCHY.items():
+        base = base_tools_map.get(tool_id)
+        if base:
+            trk_id, subtopic, co, resources = meta
+            tool = ToolCatalog(
+                id=tool_id,
+                name=base[1],
+                category=base[2],
+                description=base[3],
+                access_tier=base[4],
+                license_status=base[5],
+                privacy_review_status=base[6],
+                suggested_practice=base[7],
+                documentation_url=base[8],
+                track_id=trk_id,
+                track_name=TRACK_METADATA.get(trk_id, "Cross-Cutting"),
+                subtopic=subtopic,
+                course_outcomes=co,
+                learning_resources=json.dumps(resources),
+                status="published"
+            )
+            db.add(tool)
+
+    for (tid, tname, tcat, tdesc, tier, lic, priv, prac, doc_url, trk_id, subtopic, co, resources) in ADDITIONAL_TOOLS:
         tool = ToolCatalog(
             id=tid,
             name=tname,
@@ -205,6 +233,11 @@ def seed_database(db=None):
             privacy_review_status=priv,
             suggested_practice=prac,
             documentation_url=doc_url,
+            track_id=trk_id,
+            track_name=TRACK_METADATA.get(trk_id, "Cross-Cutting"),
+            subtopic=subtopic,
+            course_outcomes=co,
+            learning_resources=json.dumps(resources),
             status="published"
         )
         db.add(tool)

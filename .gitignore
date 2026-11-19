@@ -8,3 +8,5 @@ env/
 .pytest_cache/
 uploads/*
 !uploads/.gitkeep
+bin/
+test_ai_hub.db
