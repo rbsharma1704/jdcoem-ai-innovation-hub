@@ -111,7 +111,7 @@ You can easily switch roles via the dropdown in the web UI header or pass `X-Use
 | `usr-clb-01` | Vikram Patel | `CLUB_MEMBER`, `CLUB_LEAD` | Computer Science | Testing club task board and confidential data blocking |
 | `usr-fac-01` | Dr. Suresh Sharma | `FACULTY_ASSESSOR` | Computer Science | Testing review queue, competency sign-off, and appeals |
 | `usr-val-01` | Prof. Meera Nair | `DEPARTMENT_VALIDATOR` | AI & Data Science | Testing project kit validation and feasibility review |
-| `usr-til-01` | Anil Deshmukh | `TIL_ADMIN`, `HUB_COORDINATOR`| Platform Admin | Testing pilot analytics, Moodle sync, and audit logs |
+| `usr-til-01` | Rohit Sharma | `TIL_ADMIN`, `HUB_COORDINATOR`| Platform Admin | Testing pilot analytics, Moodle sync, and audit logs |
 
 ---
 

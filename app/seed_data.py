@@ -96,7 +96,7 @@ def seed_database(db=None):
         ("usr-fac-01", "FAC2026001", "Dr. Suresh Sharma", "suresh.sharma@institution.edu", dept_cs.id, [ROLE_FACULTY_ASSESSOR]),
         
         # Administration & Governance
-        ("usr-til-01", "TIL2026001", "Anil Deshmukh (TIL Admin)", "anil.deshmukh@institution.edu", None, [ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR]),
+        ("usr-til-01", "TIL2026001", "Rohit Sharma (TIL Admin)", "rohit.sharma@institution.edu", None, [ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR]),
         ("usr-sec-01", "SEC2026001", "Sanjay Joshi (IT/Sec)", "sanjay.joshi@institution.edu", None, [ROLE_IT_SECURITY]),
         ("usr-aca-01", "ACA2026001", "Dean Academic Affairs", "dean.academics@institution.edu", None, [ROLE_ACADEMIC_AUTHORITY]),
     ]
