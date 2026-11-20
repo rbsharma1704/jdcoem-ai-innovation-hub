@@ -86,6 +86,33 @@ def test_public_portfolio_and_resume():
     resume_resp = client.get("/api/v1/public/portfolio/usr-std-01/resume")
     assert resume_resp.status_code == 200
     resume_data = resume_resp.json()["data"]
-    assert "header" in resume_data
-    assert "technical_skills" in resume_data
-    assert "verified_projects" in resume_data
+    assert resume_data["header"]
+    assert resume_data["technical_skills"]
+    assert resume_data["verified_projects"]
+
+def test_institutional_auth_endpoints():
+    # 1. Google Workspace login
+    g_resp = client.post(
+        "/api/v1/auth/login-google",
+        json={"email": "arun.kumar@jdcoem.ac.in"}
+    )
+    assert g_resp.status_code == 200
+    g_data = g_resp.json()
+    assert g_data["status"] == "authenticated"
+    assert g_data["data"]["display_name"] == "Arun Kumar"
+    assert "STUDENT" in g_data["data"]["roles"]
+
+    # 2. Reject non-institutional email
+    bad_resp = client.post(
+        "/api/v1/auth/login-google",
+        json={"email": "random@gmail.com"}
+    )
+    assert bad_resp.status_code == 400
+
+    # 3. Credentials login (Roll number)
+    c_resp = client.post(
+        "/api/v1/auth/login-credentials",
+        json={"identifier": "STU2026001", "password": "any"}
+    )
+    assert c_resp.status_code == 200
+    assert c_resp.json()["data"]["id"] == "usr-std-01"

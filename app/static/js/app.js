@@ -4,7 +4,7 @@
  * Supports dynamic role switching and comprehensive role views.
  */
 
-let currentUserId = "usr-std-01"; // Default Student: Arun Kumar
+let currentUserId = localStorage.getItem("jdcoem_user_id") || "usr-std-01"; // Default or persisted user
 let currentUserProfile = null;
 
 // Initialize on page load
@@ -15,24 +15,157 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function initRoleSwitcher() {
-    const select = document.getElementById("roleSelect");
-    fetch("/api/v1/users")
-        .then(r => r.json())
-        .then(res => {
-            select.innerHTML = "";
-            res.data.forEach(u => {
-                const opt = document.createElement("option");
-                opt.value = u.id;
-                opt.textContent = `${u.display_name} (${u.roles.join(", ")})`;
-                if (u.id === currentUserId) opt.selected = true;
-                select.appendChild(opt);
-            });
-            select.addEventListener("change", (e) => {
-                currentUserId = e.target.value;
-                loadProfileAndNavigate();
-            });
-        })
-        .catch(err => console.error("Error loading demo users:", err));
+    // Check if user is logged in
+    const saved = localStorage.getItem("jdcoem_user_id");
+    if (saved) {
+        currentUserId = saved;
+    }
+}
+
+function openLoginModal() {
+    showModal("institutionalLoginModal");
+}
+
+function closeLoginModal() {
+    closeModal("institutionalLoginModal");
+}
+
+function switchLoginTab(tab) {
+    document.querySelectorAll(".login-tab-btn").forEach(btn => {
+        btn.style.background = "#f8fafc";
+        btn.style.color = "#64748b";
+        btn.style.borderBottom = "none";
+    });
+    document.getElementById("loginPanelGoogle").style.display = "none";
+    document.getElementById("loginPanelCreds").style.display = "none";
+    document.getElementById("loginPanelDemo").style.display = "none";
+
+    const notice = document.getElementById("loginStatusNotice");
+    if (notice) notice.style.display = "none";
+
+    if (tab === "google") {
+        const b = document.getElementById("loginTabGoogleBtn");
+        b.style.background = "white";
+        b.style.color = "#1e40af";
+        b.style.borderBottom = "2px solid #2563eb";
+        document.getElementById("loginPanelGoogle").style.display = "block";
+    } else if (tab === "creds") {
+        const b = document.getElementById("loginTabCredsBtn");
+        b.style.background = "white";
+        b.style.color = "#1e40af";
+        b.style.borderBottom = "2px solid #2563eb";
+        document.getElementById("loginPanelCreds").style.display = "block";
+    } else if (tab === "demo") {
+        const b = document.getElementById("loginTabDemoBtn");
+        b.style.background = "white";
+        b.style.color = "#1e40af";
+        b.style.borderBottom = "2px solid #2563eb";
+        document.getElementById("loginPanelDemo").style.display = "block";
+    }
+}
+
+function executeGoogleLogin() {
+    const email = document.getElementById("loginGoogleEmail").value.trim().toLowerCase();
+    const notice = document.getElementById("loginStatusNotice");
+
+    if (!email) {
+        showLoginNotice("Please enter your institutional email.", "error");
+        return;
+    }
+    if (!email.endsWith("@jdcoem.ac.in")) {
+        showLoginNotice("Access restricted: Email must end with @jdcoem.ac.in", "error");
+        return;
+    }
+
+    showLoginNotice("Authenticating with Google Workspace...", "info");
+    fetch("/api/v1/auth/login-google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email })
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            showLoginNotice(res.detail || "Authentication Failed", "error");
+            return;
+        }
+        currentUserId = res.data.id;
+        localStorage.setItem("jdcoem_user_id", currentUserId);
+        showLoginNotice(`✓ Authenticated as ${res.data.display_name}! Redirecting...`, "success");
+        setTimeout(() => {
+            closeLoginModal();
+            loadProfileAndNavigate(true);
+        }, 500);
+    })
+    .catch(err => {
+        showLoginNotice("Network error: " + err, "error");
+    });
+}
+
+function executeCredsLogin() {
+    const ident = document.getElementById("loginCredsIdent").value.trim();
+    const pass = document.getElementById("loginCredsPass").value.trim();
+
+    if (!ident) {
+        showLoginNotice("Please enter your Roll Number or Employee ID.", "error");
+        return;
+    }
+
+    showLoginNotice("Verifying institutional credentials...", "info");
+    fetch("/api/v1/auth/login-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: ident, password: pass })
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            showLoginNotice(res.detail || "Authentication Failed", "error");
+            return;
+        }
+        currentUserId = res.data.id;
+        localStorage.setItem("jdcoem_user_id", currentUserId);
+        showLoginNotice(`✓ Welcome ${res.data.display_name}! Redirecting...`, "success");
+        setTimeout(() => {
+            closeLoginModal();
+            loadProfileAndNavigate(true);
+        }, 500);
+    })
+    .catch(err => {
+        showLoginNotice("Error: " + err, "error");
+    });
+}
+
+function selectDemoUser(userId, defaultView) {
+    currentUserId = userId;
+    localStorage.setItem("jdcoem_user_id", currentUserId);
+    closeLoginModal();
+    loadProfileAndNavigate(true, defaultView);
+}
+
+function logoutUser() {
+    localStorage.removeItem("jdcoem_user_id");
+    openLoginModal();
+}
+
+function showLoginNotice(msg, type) {
+    const notice = document.getElementById("loginStatusNotice");
+    if (!notice) return;
+    notice.style.display = "block";
+    if (type === "error") {
+        notice.style.background = "#fef2f2";
+        notice.style.color = "#b91c1c";
+        notice.style.border = "1px solid #fecaca";
+    } else if (type === "success") {
+        notice.style.background = "#f0fdf4";
+        notice.style.color = "#15803d";
+        notice.style.border = "1px solid #86efac";
+    } else {
+        notice.style.background = "#eff6ff";
+        notice.style.color = "#1d4ed8";
+        notice.style.border = "1px solid #bfdbfe";
+    }
+    notice.textContent = msg;
 }
 
 function setupNavigation() {
@@ -65,7 +198,7 @@ function switchView(viewId) {
     }
 }
 
-function loadProfileAndNavigate() {
+function loadProfileAndNavigate(autoRoute = false, defaultView = null) {
     fetch("/api/v1/me", {
         headers: { "X-User-Id": currentUserId }
     })
@@ -74,22 +207,72 @@ function loadProfileAndNavigate() {
         currentUserProfile = res.data;
         document.getElementById("userGreeting").textContent = `Logged in as: ${currentUserProfile.display_name} [${currentUserProfile.roles.join(", ")}]`;
 
+        // Update header user profile chip
+        const avatarEl = document.getElementById("userAvatar");
+        const nameEl = document.getElementById("userDisplayName");
+        const roleEl = document.getElementById("userRoleBadge");
+        const branchEl = document.getElementById("userBranchBadge");
+
+        if (nameEl) nameEl.textContent = currentUserProfile.display_name;
+        if (avatarEl) {
+            const parts = currentUserProfile.display_name.split(" ");
+            const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].substring(0, 2).toUpperCase();
+            avatarEl.textContent = initials;
+        }
+
+        const roles = currentUserProfile.roles || [];
+        let primaryRoleLabel = "Student";
+        let defaultTab = "view-student-workspace";
+
+        if (roles.includes("ROLE_TIL_ADMIN")) {
+            primaryRoleLabel = "Super Admin";
+            defaultTab = "view-operations";
+        } else if (roles.includes("HOD")) {
+            primaryRoleLabel = "HOD";
+            defaultTab = "view-hod-analytics";
+        } else if (roles.includes("ROLE_FACULTY_ASSESSOR")) {
+            primaryRoleLabel = "Faculty";
+            defaultTab = "view-faculty";
+        } else if (roles.includes("ROLE_HUB_COORDINATOR")) {
+            primaryRoleLabel = "Coordinator";
+            defaultTab = "view-coordinator-onboarding";
+        } else if (roles.includes("ROLE_CLUB_LEAD")) {
+            primaryRoleLabel = "Club Lead";
+            defaultTab = "view-club";
+        }
+
+        if (roleEl) roleEl.textContent = primaryRoleLabel;
+        if (branchEl) branchEl.textContent = currentUserProfile.department_code || "AIDS";
+
         // Update curriculum admin button visibility
-        const isAdmin = currentUserProfile && currentUserProfile.roles && (
-            currentUserProfile.roles.includes("ROLE_TIL_ADMIN") ||
-            currentUserProfile.roles.includes("ROLE_HUB_COORDINATOR") ||
-            currentUserProfile.roles.includes("ROLE_ACADEMIC_AUTHORITY") ||
-            currentUserProfile.roles.includes("ROLE_DEPARTMENT_VALIDATOR")
-        );
+        const isAdmin = roles.some(r => [
+            "ROLE_TIL_ADMIN", "ROLE_HUB_COORDINATOR", "ROLE_ACADEMIC_AUTHORITY", "ROLE_DEPARTMENT_VALIDATOR"
+        ].includes(r));
         const adminBtnContainer = document.getElementById("trackAdminControlContainer");
         if (adminBtnContainer) {
             adminBtnContainer.style.display = isAdmin ? "block" : "none";
         }
         
-        // Contextually highlight relevant nav tabs based on role
-        const activeTab = document.querySelector(".nav-tab.active");
-        const currentView = activeTab ? activeTab.getAttribute("data-view") : "view-student-workspace";
-        switchView(currentView);
+        let targetView = defaultView;
+        if (!targetView) {
+            if (autoRoute) {
+                targetView = defaultTab;
+            } else {
+                const activeTab = document.querySelector(".nav-tab.active");
+                targetView = activeTab ? activeTab.getAttribute("data-view") : defaultTab;
+            }
+        }
+
+        // Activate corresponding nav tab
+        document.querySelectorAll(".nav-tab").forEach(t => {
+            if (t.getAttribute("data-view") === targetView) {
+                t.classList.add("active");
+            } else {
+                t.classList.remove("active");
+            }
+        });
+
+        switchView(targetView);
     })
     .catch(err => console.error("Failed to load profile:", err));
 }
