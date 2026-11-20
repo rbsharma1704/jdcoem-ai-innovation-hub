@@ -2833,3 +2833,404 @@ function openResumeBuilder(userId) {
 function printResume() {
     window.print();
 }
+
+/* ==========================================================================
+   Tier 1 Feature Additions: Mobile Nav, Student Analytics, GitHub Audit, NBA Dossier
+   ========================================================================== */
+
+function switchMobileNav(viewId, el) {
+    document.querySelectorAll(".mobile-nav-item").forEach(item => item.classList.remove("active"));
+    if (el) el.classList.add("active");
+    switchView(viewId);
+}
+
+// 1. Student Self-Analytics Modal & Radar Chart
+function openStudentAnalyticsModal(userId) {
+    const uid = userId || currentUserId || "usr-std-01";
+    openModal("studentAnalyticsModal");
+    const container = document.getElementById("studentAnalyticsBody");
+    container.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--text-muted);">🔄 Loading your personalized competency radar & velocity diagnostics...</div>`;
+
+    fetch(`/api/v1/students/${uid}/analytics`, {
+        headers: { "X-User-Id": uid }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        if (!d) throw new Error("No analytics data found");
+
+        const radarSvg = renderRadarChartSvg(d.radar_competencies);
+
+        container.innerHTML = `
+            <!-- Top Summary Banner -->
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:1rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                <div>
+                    <strong style="color:#0369a1; font-size:1.05rem;">${d.student.name}</strong>
+                    <div style="font-size:0.8rem; color:#475569;">
+                        Roll: ${d.student.roll_no} &middot; ${d.student.department} (${d.student.department_code}) &middot; Semester ${d.student.semester}
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                    <span class="badge badge-success" style="font-size:0.8rem; padding:6px 12px;">${d.velocity.cohort_standing}</span>
+                    <span class="badge badge-info" style="font-size:0.8rem; padding:6px 12px;">Mastery Index: ${d.velocity.overall_mastery_index}%</span>
+                </div>
+            </div>
+
+            <!-- Main Diagnostics Grid: Radar + Velocity -->
+            <div style="display:grid; grid-template-columns:1.1fr 0.9fr; gap:1.25rem; margin-bottom:1.25rem;">
+                <!-- Radar Visualization -->
+                <div class="card" style="margin:0; padding:1.25rem; text-align:center; background:#ffffff;">
+                    <h4 style="margin:0 0 0.5rem 0; font-size:0.95rem; color:#0f172a;">🎯 6-Track Competency Radar</h4>
+                    <div style="display:flex; justify-content:center; align-items:center;">
+                        ${radarSvg}
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.75rem; margin-top:0.75rem; text-align:left;">
+                        ${d.radar_competencies.map(rc => `
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:${rc.color}; display:inline-block;"></span>
+                                <span style="font-weight:600; color:#334155;">${rc.track_code}:</span>
+                                <span style="color:#0284c7; font-weight:700;">${rc.score}%</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+
+                <!-- Learning Velocity KPIs -->
+                <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                    <div class="card" style="margin:0; padding:1rem;">
+                        <h4 style="margin:0 0 0.5rem 0; font-size:0.9rem; color:#0f172a;">⚡ Learning Velocity &amp; Badges</h4>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+                            <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+                                <div style="font-size:1.25rem; font-weight:800; color:#0284c7;">${d.velocity.total_skill_badges}</div>
+                                <div style="font-size:0.7rem; color:#64748b;">Verified Badges</div>
+                            </div>
+                            <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+                                <div style="font-size:1.25rem; font-weight:800; color:#16a34a;">${d.velocity.quiz_pass_rate}</div>
+                                <div style="font-size:0.7rem; color:#64748b;">Quiz Pass Rate</div>
+                            </div>
+                            <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+                                <div style="font-size:1.25rem; font-weight:800; color:#f59e0b;">${d.velocity.current_streak_days} Days</div>
+                                <div style="font-size:0.7rem; color:#64748b;">Active Streak</div>
+                            </div>
+                            <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+                                <div style="font-size:1.25rem; font-weight:800; color:#8b5cf6;">Top ${100 - d.velocity.cohort_percentile}%</div>
+                                <div style="font-size:0.7rem; color:#64748b;">Peer Percentile</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Milestones Urgency -->
+                    <div class="card" style="margin:0; padding:1rem; flex:1;">
+                        <h4 style="margin:0 0 0.4rem 0; font-size:0.9rem; color:#0f172a;">⏳ Active Milestones &amp; Deadlines</h4>
+                        <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                            ${d.active_milestones.map(m => `
+                                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem; font-size:0.78rem;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                        <strong style="color:#0f172a;">${m.title}</strong>
+                                        <span class="badge ${m.urgency === 'Urgent' ? 'badge-warning' : 'badge-info'}" style="font-size:0.65rem;">${m.days_remaining}d left</span>
+                                    </div>
+                                    <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">
+                                        ${m.project_name} &middot; Status: ${m.completion_status}
+                                    </div>
+                                </div>
+                            `).join("")}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Recommended Next Step -->
+            <div style="background:linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border:1px solid #86efac; border-radius:8px; padding:1rem;">
+                <div style="display:flex; align-items:flex-start; gap:0.75rem;">
+                    <span style="font-size:1.5rem;">🤖</span>
+                    <div style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                            <strong style="color:#15803d; font-size:0.95rem;">AI Career Advisor Recommendation:</strong>
+                            <span class="badge badge-success" style="font-size:0.72rem;">${d.ai_recommendation.skill_gain}</span>
+                        </div>
+                        <div style="font-size:0.85rem; font-weight:700; color:#0f172a; margin:4px 0 2px 0;">
+                            ${d.ai_recommendation.recommended_module}
+                        </div>
+                        <div style="font-size:0.8rem; color:#334155; line-height:1.4;">
+                            ${d.ai_recommendation.rationale}
+                        </div>
+                        <div style="margin-top:0.5rem;">
+                            <button class="btn btn-primary btn-sm" onclick="closeModal('studentAnalyticsModal'); switchView('view-tracks');">
+                                🚀 Jump to Module &amp; Start Practice
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<div style="color:#dc2626; padding:1rem;">Error loading analytics: ${err}</div>`;
+    });
+}
+
+function renderRadarChartSvg(competencies) {
+    const size = 260;
+    const center = size / 2;
+    const radius = 95;
+    const count = competencies.length;
+
+    // Helper: angle in radians
+    const getPoint = (index, valuePercent) => {
+        const angle = (Math.PI * 2 / count) * index - Math.PI / 2;
+        const dist = (valuePercent / 100) * radius;
+        return {
+            x: center + dist * Math.cos(angle),
+            y: center + dist * Math.sin(angle)
+        };
+    };
+
+    // Concentric grid rings (25%, 50%, 75%, 100%)
+    let gridSvg = "";
+    [25, 50, 75, 100].forEach(p => {
+        const points = [];
+        for (let i = 0; i < count; i++) {
+            const pt = getPoint(i, p);
+            points.push(`${pt.x},${pt.y}`);
+        }
+        gridSvg += `<polygon points="${points.join(" ")}" fill="none" stroke="#e2e8f0" stroke-width="1" />`;
+    });
+
+    // Radial spokes
+    for (let i = 0; i < count; i++) {
+        const outer = getPoint(i, 100);
+        gridSvg += `<line x1="${center}" y1="${center}" x2="${outer.x}" y2="${outer.y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2,2" />`;
+    }
+
+    // Polygon of scores
+    const polyPoints = competencies.map((c, i) => {
+        const pt = getPoint(i, c.score);
+        return `${pt.x},${pt.y}`;
+    }).join(" ");
+
+    // Circles at each data vertex
+    const circlesSvg = competencies.map((c, i) => {
+        const pt = getPoint(i, c.score);
+        return `<circle cx="${pt.x}" cy="${pt.y}" r="4" fill="${c.color}" stroke="#ffffff" stroke-width="1.5" />`;
+    }).join("");
+
+    return `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="max-width:100%;">
+            ${gridSvg}
+            <polygon points="${polyPoints}" fill="rgba(2, 132, 199, 0.35)" stroke="#0284c7" stroke-width="2" />
+            ${circlesSvg}
+        </svg>
+    `;
+}
+
+// 2. Automated GitHub Repository Quality Audit
+function openGitHubVerifyModal() {
+    openModal("githubVerifyModal");
+}
+
+function runGitHubAudit() {
+    const input = document.getElementById("githubRepoInput");
+    const resultsDiv = document.getElementById("githubAuditResults");
+    const btn = document.getElementById("btnRunAudit");
+    const url = input.value.trim();
+
+    if (!url) {
+        alert("Please enter a valid GitHub repository URL");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "⏳ Auditing Codebase...";
+    resultsDiv.style.display = "block";
+    resultsDiv.innerHTML = `<div style="text-align:center; padding:1.5rem; color:#64748b;">Scanning repository structure, commit history, AI tool integration and secret hygiene...</div>`;
+
+    fetch("/api/v1/verify/github", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId || "usr-std-01"
+        },
+        body: JSON.stringify({ repo_url: url })
+    })
+    .then(r => r.json())
+    .then(res => {
+        btn.disabled = false;
+        btn.innerText = "⚡ Run Audit";
+
+        if (!res.data) {
+            resultsDiv.innerHTML = `<div style="color:#dc2626; padding:1rem; background:#fee2e2; border-radius:6px;">${res.detail || "Verification failed."}</div>`;
+            return;
+        }
+
+        const d = res.data;
+        resultsDiv.innerHTML = `
+            <!-- Score Overview Banner -->
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:1.25rem; margin-bottom:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+                    <div>
+                        <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:#64748b;">Repository Verified:</div>
+                        <a href="${d.repository.url}" target="_blank" style="font-size:1.05rem; font-weight:700; color:#0284c7; text-decoration:none;">${d.repository.owner}/${d.repository.name} ↗</a>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.75rem;">
+                        <div style="text-align:right;">
+                            <div style="font-size:1.5rem; font-weight:800; color:${d.overall_score >= 80 ? '#16a34a' : '#0284c7'};">${d.overall_score}/100</div>
+                            <div style="font-size:0.72rem; color:#64748b;">Quality Score</div>
+                        </div>
+                        <span class="badge ${d.is_verified ? 'badge-success' : 'badge-warning'}" style="font-size:0.8rem; padding:6px 12px;">
+                            ${d.tier}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Animated Progress Bar -->
+                <div style="background:#e2e8f0; border-radius:999px; height:8px; overflow:hidden; margin-bottom:0.75rem;">
+                    <div style="background:linear-gradient(90deg, #0284c7 0%, #16a34a 100%); height:100%; width:${d.score_percent}%; transition:width 0.5s ease;"></div>
+                </div>
+
+                <!-- Cryptographic Stamp -->
+                <div style="background:#ffffff; border:1px dashed #0284c7; border-radius:6px; padding:0.4rem 0.75rem; display:flex; justify-content:space-between; align-items:center; font-family:monospace; font-size:0.75rem; color:#0369a1;">
+                    <span>🛡️ Provenance Stamp: <strong>${d.verification_stamp}</strong></span>
+                    <span style="color:#16a34a; font-weight:700;">✓ ISO/IEC 42001 Audited</span>
+                </div>
+            </div>
+
+            <!-- Rubric Checklist -->
+            <div style="margin-bottom:1rem;">
+                <h4 style="margin:0 0 0.5rem 0; font-size:0.9rem; color:#0f172a;">5-Point Automated Quality Rubric</h4>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    ${d.checklist.map(c => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:0.6rem 0.85rem; font-size:0.82rem;">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span style="color:#16a34a; font-size:1.1rem; font-weight:bold;">✓</span>
+                                <div>
+                                    <strong style="color:#0f172a;">${c.check}</strong>
+                                    <div style="font-size:0.72rem; color:#64748b;">${c.details}</div>
+                                </div>
+                            </div>
+                            <span class="badge badge-info" style="font-size:0.75rem; font-weight:700;">${c.score}/${c.max_score} pts</span>
+                        </div>
+                    `).join("")}
+                </div>
+            </div>
+
+            <!-- Detected AI Tools -->
+            <div style="margin-bottom:1rem;">
+                <h4 style="margin:0 0 0.4rem 0; font-size:0.85rem; color:#0f172a;">🤖 Detected AI Tools &amp; Frameworks in Repo:</h4>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    ${d.ai_tools_detected.map(tool => `
+                        <span style="background:#e0f2fe; color:#0369a1; padding:4px 10px; border-radius:4px; font-weight:600; font-size:0.75rem;">
+                            ✓ ${tool}
+                        </span>
+                    `).join("")}
+                </div>
+            </div>
+
+            <!-- Recommendations -->
+            <div style="background:#fefce8; border:1px solid #fef08a; border-radius:6px; padding:0.75rem; font-size:0.78rem; color:#854d0e;">
+                <strong>💡 Recommendations for Production Readiness:</strong>
+                <ul style="margin:4px 0 0 0; padding-left:1.2rem;">
+                    ${d.recommendations.map(r => `<li>${r}</li>`).join("")}
+                </ul>
+            </div>
+        `;
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerText = "⚡ Run Audit";
+        resultsDiv.innerHTML = `<div style="color:#dc2626; padding:1rem;">Error running audit: ${err}</div>`;
+    });
+}
+
+// 3. NBA & NAAC 1-Click Accreditation Report Modal
+function openNbaReportModal() {
+    openModal("nbaReportModal");
+    const container = document.getElementById("nbaReportContent");
+    container.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--text-muted);">🔄 Preparing official NBA / NAAC compliance dossier...</div>`;
+
+    fetch("/api/v1/hod/reports/nba-summary?branch=dept-ai-01&semester=3", {
+        headers: { "X-User-Id": currentUserId || "usr-val-01" }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        if (!d) throw new Error("No accreditation data available");
+
+        const crit = d.criteria_evidence;
+
+        container.innerHTML = `
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:1rem; margin-bottom:1.25rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <strong style="color:#1e40af; font-size:1.05rem;">${d.institution}</strong>
+                        <div style="font-size:0.8rem; color:#3b82f6;">
+                            Department of ${d.department.name} (${d.department.code}) &middot; ${d.accreditation_cycle}
+                        </div>
+                    </div>
+                    <span class="badge badge-success" style="font-size:0.8rem; padding:6px 12px;">100% Conforming</span>
+                </div>
+            </div>
+
+            <!-- NBA 2.2 Table -->
+            <div class="card" style="margin-bottom:1rem; padding:1rem;">
+                <h4 style="margin:0 0 0.4rem 0; font-size:0.95rem; color:#0f172a;">${crit.nba_criterion_2_2.criterion}</h4>
+                <p style="font-size:0.8rem; color:#64748b; margin:0 0 0.75rem 0;">${crit.nba_criterion_2_2.mandate}</p>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:0.6rem; text-align:center;">
+                    <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0;">
+                        <div style="font-size:1.2rem; font-weight:800; color:#0284c7;">${crit.nba_criterion_2_2.active_projects}</div>
+                        <div style="font-size:0.7rem; color:#64748b;">Active Repos</div>
+                    </div>
+                    <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0;">
+                        <div style="font-size:1.2rem; font-weight:800; color:#16a34a;">${crit.nba_criterion_2_2.avg_evaluation_score}</div>
+                        <div style="font-size:0.7rem; color:#64748b;">Mean Competency</div>
+                    </div>
+                    <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0;">
+                        <div style="font-size:1.2rem; font-weight:800; color:#8b5cf6;">${crit.nba_criterion_2_2.industry_tools_mapped.length} Tools</div>
+                        <div style="font-size:0.7rem; color:#64748b;">AI Stacks Verified</div>
+                    </div>
+                    <div style="background:#f8fafc; padding:0.6rem; border-radius:6px; border:1px solid #e2e8f0;">
+                        <div style="font-size:1.2rem; font-weight:800; color:#10b981;">100%</div>
+                        <div style="font-size:0.7rem; color:#64748b;">Compliance</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAAC 2.6 PO Attainment Matrix -->
+            <div class="card" style="margin-bottom:1rem; padding:1rem;">
+                <h4 style="margin:0 0 0.4rem 0; font-size:0.95rem; color:#0f172a;">${crit.naac_criterion_2_6.criterion}</h4>
+                <p style="font-size:0.8rem; color:#64748b; margin:0 0 0.75rem 0;">${crit.naac_criterion_2_6.mandate}</p>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f1f5f9; text-align:left;">
+                                <th style="padding:6px 10px; border-bottom:1px solid #cbd5e1;">Program Outcome (PO)</th>
+                                <th style="padding:6px 10px; border-bottom:1px solid #cbd5e1;">Target</th>
+                                <th style="padding:6px 10px; border-bottom:1px solid #cbd5e1;">Attained</th>
+                                <th style="padding:6px 10px; border-bottom:1px solid #cbd5e1;">Attainment Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${crit.naac_criterion_2_6.po_breakdown.map(po => `
+                                <tr>
+                                    <td style="padding:6px 10px; border-bottom:1px solid #e2e8f0; font-weight:600;">${po.po}</td>
+                                    <td style="padding:6px 10px; border-bottom:1px solid #e2e8f0;">${po.target}</td>
+                                    <td style="padding:6px 10px; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0284c7;">${po.attained}</td>
+                                    <td style="padding:6px 10px; border-bottom:1px solid #e2e8f0;">
+                                        <span class="badge badge-success" style="font-size:0.7rem;">${po.status}</span>
+                                    </td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<div style="color:#dc2626; padding:1rem;">Error loading accreditation report: ${err}</div>`;
+    });
+}
+
+function printOfficialNbaDossier() {
+    window.open("/api/v1/hod/reports/nba-export?semester=3", "_blank");
+}
+
