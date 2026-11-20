@@ -458,6 +458,14 @@
                         <label style="font-size:0.8rem; font-weight:600;">Evidence Requirements:</label>
                         <input type="text" id="adminModEvidence" class="form-control" placeholder="Deliverable link, repo, or document requirements">
                     </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Industry-Ready Role Skills (comma-separated or one per line):</label>
+                        <textarea id="adminModRoleSkills" class="form-control" rows="2" placeholder="e.g. Python Fluency, Git Version Control, AST Codebase Navigation"></textarea>
+                    </div>
+                    <div style="margin-bottom:0.75rem;">
+                        <label style="font-size:0.8rem; font-weight:600;">Mandatory AI Tools Stack (JSON format [ { name, url, purpose, tier } ]):</label>
+                        <textarea id="adminModAiTools" class="form-control" rows="3" placeholder='[{"name": "Cursor", "url": "https://cursor.com", "purpose": "Multi-file AI editing", "tier": "Freemium"}]'></textarea>
+                    </div>
                     <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
                         <button class="btn btn-outline btn-sm" onclick="hideAdminModuleForm()">Cancel</button>
                         <button class="btn btn-primary btn-sm" onclick="saveAdminModule()">💾 Save Module</button>
@@ -482,12 +490,12 @@
             <div>
                 <strong>JD College of Engineering and Management (An Autonomous Institute)</strong>
                 <div style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">
-                    AI Innovation Hub &middot; Technology Integrated Learning (TIL) &middot; Version 1.0 (19 November 2026 Change Control Release)
+                    AI Innovation Hub &middot; Technology Integrated Learning (TIL) &middot; Version 2.0 (20 November 2026 Comprehensive Track Release)
                 </div>
             </div>
         </div>
     </footer>
 
-     <script src="/static/js/app.js?v=1.6"></script>
+     <script src="/static/js/app.js?v=2.0"></script>
 </body>
 </html>

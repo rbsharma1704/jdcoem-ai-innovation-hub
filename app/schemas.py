@@ -44,6 +44,8 @@ class ModuleOut(BaseModel):
     evidence_requirements: Optional[str] = None
     resource_links: List[dict] = []
     curated_courses: List[dict] = []
+    role_skills: List[str] = []
+    ai_tools: List[dict] = []
     display_order: int
     version: int
     status: str
@@ -60,6 +62,8 @@ class ModuleCreate(BaseModel):
     evidence_requirements: Optional[str] = None
     resource_links: Optional[List[dict]] = []
     curated_courses: Optional[List[dict]] = []
+    role_skills: Optional[List[str]] = []
+    ai_tools: Optional[List[dict]] = []
     display_order: Optional[int] = 1
 
 class ModuleUpdate(BaseModel):
@@ -73,6 +77,8 @@ class ModuleUpdate(BaseModel):
     evidence_requirements: Optional[str] = None
     resource_links: Optional[List[dict]] = None
     curated_courses: Optional[List[dict]] = None
+    role_skills: Optional[List[str]] = None
+    ai_tools: Optional[List[dict]] = None
     display_order: Optional[int] = None
     status: Optional[str] = None
 
@@ -90,6 +96,8 @@ class TrackOut(BaseModel):
     version: int
     status: str
     effective_from: Optional[datetime] = None
+    target_roles: List[dict] = []
+    certifications: List[dict] = []
     modules: List[ModuleOut] = []
 
 # Tools

@@ -70,6 +70,8 @@ class Track(Base):
     version = Column(Integer, default=1)
     status = Column(String(20), default="published") # draft, pending_approval, published, retired
     effective_from = Column(DateTime, default=datetime.utcnow)
+    target_roles = Column(Text, default="[]") # JSON array of {title, salary_lpa, description, key_differentiator}
+    certifications = Column(Text, default="[]") # JSON array of {name, issuer, url, level}
 
     modules = relationship("Module", back_populates="track", cascade="all, delete-orphan", order_by="Module.display_order")
 
@@ -88,6 +90,8 @@ class Module(Base):
     evidence_requirements = Column(Text, nullable=True)
     resource_links = Column(Text, default="[]")  # JSON array of {title, url, source}
     curated_courses = Column(Text, default="[]")  # JSON array of {title, platform, url, type} e.g. NPTEL, SWAYAM
+    role_skills = Column(Text, default="[]")  # JSON array of strings e.g. ["Python fluency", "JWT auth", ...]
+    ai_tools = Column(Text, default="[]")  # JSON array of {name, url, purpose, tier}
     display_order = Column(Integer, default=1)
     version = Column(Integer, default=1)
     status = Column(String(20), default="published")

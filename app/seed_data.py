@@ -117,6 +117,10 @@ def seed_database(db=None):
     db.commit()
 
     # 4. Six Fixed Learning Tracks (19 Nov 2026 Change Control)
+    # 4. Centrally defined official tracks (Fixed 6 tracks)
+    import json
+    from scripts.seed_track_roles_and_tools import TRACK_ENRICHMENTS, MODULE_ENRICHMENTS
+
     tracks_info = [
         ("trk-01", "AI-assisted Software Development", "TRK-SWE",
          "Build modern production systems using AI coding assistants, automated test generation, and architecture verification.", 1),
@@ -133,33 +137,45 @@ def seed_database(db=None):
     ]
 
     for tid, tname, tcode, tdesc, tver in tracks_info:
-        track = Track(id=tid, name=tname, code=tcode, description=tdesc, version=tver, status="published")
+        track_enrich = TRACK_ENRICHMENTS.get(tid, {})
+        track = Track(
+            id=tid,
+            name=tname,
+            code=tcode,
+            description=tdesc,
+            version=tver,
+            status="published",
+            target_roles=json.dumps(track_enrich.get("target_roles", [])),
+            certifications=json.dumps(track_enrich.get("certifications", []))
+        )
         db.add(track)
 
     db.commit()
 
     # 5. Fixed Track Modules (End-to-End Beginner to Job-Ready: 36 Modules across 6 Tracks)
-    import json
     from scripts.seed_comprehensive_curriculum import MODULES, PROJECTS
-    from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS
+    from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS as OLD_MODULE_ENRICHMENTS
 
     for m in MODULES:
-        enrich = MODULE_ENRICHMENTS.get(m["id"], {})
+        old_enrich = OLD_MODULE_ENRICHMENTS.get(m["id"], {})
+        new_enrich = MODULE_ENRICHMENTS.get(m["id"], {})
         mod = Module(
             id=m["id"],
             track_id=m["track_id"],
             code=m["code"],
             title=m["title"],
             description=m["description"],
-            stage=enrich.get("stage", "Beginner"),
-            prerequisites=enrich.get("prerequisites", "None — Open to all semesters and skill levels"),
-            estimated_duration=enrich.get("estimated_duration", "8-12 Hours (Self-paced)"),
+            stage=old_enrich.get("stage", "Beginner"),
+            prerequisites=old_enrich.get("prerequisites", "None — Open to all semesters and skill levels"),
+            estimated_duration=old_enrich.get("estimated_duration", "8-12 Hours (Self-paced)"),
             learning_outcomes=m["learning_outcomes"],
             exercise_instructions=m["exercise_instructions"],
             evidence_requirements=m["evidence_requirements"],
             display_order=m["display_order"],
             resource_links=json.dumps(m["resource_links"]),
-            curated_courses=json.dumps(enrich.get("curated_courses", [])),
+            curated_courses=json.dumps(new_enrich.get("curated_courses", old_enrich.get("curated_courses", []))),
+            role_skills=json.dumps(new_enrich.get("role_skills", [])),
+            ai_tools=json.dumps(new_enrich.get("ai_tools", [])),
             version=1,
             status="published"
         )

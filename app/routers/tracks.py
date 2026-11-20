@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/v1/tracks", tags=["Learning Tracks & Modules"])
 
 
 def _module_dict(m: Module) -> dict:
-    """Serialize a Module ORM object including stage, prerequisites, duration, and curated resources."""
+    """Serialize a Module ORM object including stage, prerequisites, duration, curated resources, role skills, and AI tools."""
     resource_links = []
     if hasattr(m, "resource_links") and m.resource_links:
         try:
@@ -37,6 +37,20 @@ def _module_dict(m: Module) -> dict:
             curated_courses = json.loads(m.curated_courses)
         except Exception:
             curated_courses = []
+
+    role_skills = []
+    if hasattr(m, "role_skills") and m.role_skills:
+        try:
+            role_skills = json.loads(m.role_skills)
+        except Exception:
+            role_skills = []
+
+    ai_tools = []
+    if hasattr(m, "ai_tools") and m.ai_tools:
+        try:
+            ai_tools = json.loads(m.ai_tools)
+        except Exception:
+            ai_tools = []
 
     return {
         "id": m.id,
@@ -52,15 +66,49 @@ def _module_dict(m: Module) -> dict:
         "evidence_requirements": m.evidence_requirements,
         "resource_links": resource_links,
         "curated_courses": curated_courses,
+        "role_skills": role_skills,
+        "ai_tools": ai_tools,
         "display_order": m.display_order,
         "version": m.version,
         "status": m.status
     }
 
 
+def _track_dict(t: Track, modules: list = None) -> dict:
+    """Serialize a Track ORM object including target roles, certifications, and modules."""
+    target_roles = []
+    if hasattr(t, "target_roles") and t.target_roles:
+        try:
+            target_roles = json.loads(t.target_roles)
+        except Exception:
+            target_roles = []
+
+    certifications = []
+    if hasattr(t, "certifications") and t.certifications:
+        try:
+            certifications = json.loads(t.certifications)
+        except Exception:
+            certifications = []
+
+    res = {
+        "id": t.id,
+        "name": t.name,
+        "code": t.code,
+        "description": t.description,
+        "version": t.version,
+        "status": t.status,
+        "target_roles": target_roles,
+        "certifications": certifications,
+    }
+    if modules is not None:
+        res["module_count"] = len(modules)
+        res["modules"] = [_module_dict(m) for m in modules]
+    return res
+
+
 @router.get("")
 def list_tracks(db: Session = Depends(get_db)):
-    """Returns the six centrally curated, published learning tracks with comprehensive modules."""
+    """Returns the six centrally curated, published learning tracks with comprehensive modules, industry roles, and certifications."""
     tracks = db.query(Track).filter(Track.status == "published").all()
     results = []
     for t in tracks:
@@ -69,16 +117,7 @@ def list_tracks(db: Session = Depends(get_db)):
             Module.status == "published"
         ).order_by(Module.display_order).all()
 
-        results.append({
-            "id": t.id,
-            "name": t.name,
-            "code": t.code,
-            "description": t.description,
-            "version": t.version,
-            "status": t.status,
-            "module_count": len(modules),
-            "modules": [_module_dict(m) for m in modules]
-        })
+        results.append(_track_dict(t, modules))
     return {"data": results, "meta": {"total": len(results)}}
 
 
@@ -120,15 +159,7 @@ def get_track_detail(track_id: str, db: Session = Depends(get_db)):
     ).order_by(Module.display_order).all()
 
     return {
-        "data": {
-            "id": track.id,
-            "name": track.name,
-            "code": track.code,
-            "description": track.description,
-            "version": track.version,
-            "status": track.status,
-            "modules": [_module_dict(m) for m in modules]
-        }
+        "data": _track_dict(track, modules)
     }
 
 
@@ -184,6 +215,8 @@ def add_module_to_track(
         evidence_requirements=payload.evidence_requirements,
         resource_links=json.dumps(payload.resource_links or []),
         curated_courses=json.dumps(payload.curated_courses or []),
+        role_skills=json.dumps(payload.role_skills or []),
+        ai_tools=json.dumps(payload.ai_tools or []),
         display_order=payload.display_order or 1,
         version=1,
         status="published"
@@ -219,6 +252,8 @@ def update_module(
     if payload.evidence_requirements is not None: mod.evidence_requirements = payload.evidence_requirements
     if payload.resource_links is not None: mod.resource_links = json.dumps(payload.resource_links)
     if payload.curated_courses is not None: mod.curated_courses = json.dumps(payload.curated_courses)
+    if payload.role_skills is not None: mod.role_skills = json.dumps(payload.role_skills)
+    if payload.ai_tools is not None: mod.ai_tools = json.dumps(payload.ai_tools)
     if payload.display_order is not None: mod.display_order = payload.display_order
     if payload.status is not None: mod.status = payload.status
 
@@ -256,7 +291,7 @@ def update_track_metadata(
     db: Session = Depends(get_db)
 ):
     """
-    Administrative endpoint: Updates track description or version.
+    Administrative endpoint: Updates track description, target roles, certifications, or version.
     Track code and identity remain centrally fixed.
     """
     track = db.query(Track).filter(Track.id == track_id).first()
@@ -267,9 +302,13 @@ def update_track_metadata(
         track.description = payload["description"]
     if "version" in payload:
         track.version = payload["version"]
+    if "target_roles" in payload:
+        track.target_roles = json.dumps(payload["target_roles"]) if isinstance(payload["target_roles"], list) else payload["target_roles"]
+    if "certifications" in payload:
+        track.certifications = json.dumps(payload["certifications"]) if isinstance(payload["certifications"], list) else payload["certifications"]
 
     db.commit()
-    return {"message": "Track metadata updated successfully", "data": {"id": track.id, "name": track.name, "description": track.description, "version": track.version}}
+    return {"message": "Track metadata updated successfully", "data": _track_dict(track)}
 
 
 # ═════════════════════════════════════════════════════════════════════════════

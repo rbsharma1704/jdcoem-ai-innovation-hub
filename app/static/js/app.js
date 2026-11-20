@@ -71,6 +71,18 @@ function loadProfileAndNavigate() {
     .then(res => {
         currentUserProfile = res.data;
         document.getElementById("userGreeting").textContent = `Logged in as: ${currentUserProfile.display_name} [${currentUserProfile.roles.join(", ")}]`;
+
+        // Update curriculum admin button visibility
+        const isAdmin = currentUserProfile && currentUserProfile.roles && (
+            currentUserProfile.roles.includes("ROLE_TIL_ADMIN") ||
+            currentUserProfile.roles.includes("ROLE_HUB_COORDINATOR") ||
+            currentUserProfile.roles.includes("ROLE_ACADEMIC_AUTHORITY") ||
+            currentUserProfile.roles.includes("ROLE_DEPARTMENT_VALIDATOR")
+        );
+        const adminBtnContainer = document.getElementById("trackAdminControlContainer");
+        if (adminBtnContainer) {
+            adminBtnContainer.style.display = isAdmin ? "block" : "none";
+        }
         
         // Contextually highlight relevant nav tabs based on role
         const activeTab = document.querySelector(".nav-tab.active");
@@ -84,6 +96,18 @@ function loadProfileAndNavigate() {
 let studentModulesProgressMap = {};
 
 function loadTracks() {
+    // Check admin visibility
+    const isAdmin = currentUserProfile && currentUserProfile.roles && (
+        currentUserProfile.roles.includes("ROLE_TIL_ADMIN") ||
+        currentUserProfile.roles.includes("ROLE_HUB_COORDINATOR") ||
+        currentUserProfile.roles.includes("ROLE_ACADEMIC_AUTHORITY") ||
+        currentUserProfile.roles.includes("ROLE_DEPARTMENT_VALIDATOR")
+    );
+    const adminBtnContainer = document.getElementById("trackAdminControlContainer");
+    if (adminBtnContainer) {
+        adminBtnContainer.style.display = isAdmin ? "block" : "none";
+    }
+
     // 1. Fetch student's self-paced progress across modules
     fetch("/api/v1/tracks/modules/my-progress", {
         headers: { "X-User-Id": currentUserId }
@@ -105,6 +129,48 @@ function loadTracks() {
                 res.data.forEach(trk => {
                     const card = document.createElement("div");
                     card.className = "card";
+
+                    const targetRoles = Array.isArray(trk.target_roles) ? trk.target_roles : [];
+                    const certs = Array.isArray(trk.certifications) ? trk.certifications : [];
+
+                    // Render Target Roles Section
+                    const rolesHtml = targetRoles.length > 0 ? `
+                        <div class="track-roles-section" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.75rem; margin-bottom:0.9rem;">
+                            <div style="font-size:0.78rem; font-weight:700; color:#0f172a; text-transform:uppercase; margin-bottom:0.45rem; display:flex; align-items:center; gap:0.4rem;">
+                                💼 Target Industry Roles &amp; Compensation (India):
+                            </div>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:0.45rem;">
+                                ${targetRoles.map(r => `
+                                    <div style="background:white; border:1px solid #cbd5e1; border-radius:6px; padding:0.45rem 0.6rem; font-size:0.78rem;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.2rem;">
+                                            <strong style="color:#0f172a;">${r.title}</strong>
+                                            <span style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:0.72rem; padding:1px 6px; border-radius:4px;">${r.salary_lpa}</span>
+                                        </div>
+                                        <div style="color:#64748b; font-size:0.73rem; line-height:1.3; margin-bottom:0.2rem;">${r.description}</div>
+                                        <div style="color:#0284c7; font-size:0.7rem; font-weight:600;">✨ ${r.key_differentiator}</div>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    // Render Certifications Section
+                    const certsHtml = certs.length > 0 ? `
+                        <div class="track-certs-section" style="background:#fefce8; border:1px solid #fef08a; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:1rem;">
+                            <div style="font-size:0.75rem; font-weight:700; color:#854d0e; text-transform:uppercase; margin-bottom:0.35rem; display:flex; align-items:center; gap:0.4rem;">
+                                🏆 Recognized Industry Certifications:
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                                ${certs.map(c => `
+                                    <a href="${c.url}" target="_blank" rel="noopener" style="text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem; background:white; border:1px solid #fde047; padding:3px 9px; border-radius:20px; font-size:0.74rem; color:#713f12; font-weight:600;">
+                                        <span>🎓 ${c.name}</span>
+                                        <span style="background:#fef9c3; color:#a16207; font-size:0.68rem; padding:1px 5px; border-radius:10px;">${c.issuer}</span>
+                                    </a>
+                                `).join("")}
+                            </div>
+                        </div>
+                    ` : '';
+
                     card.innerHTML = `
                         <div class="card-meta">
                             <span class="badge badge-info">Track ${trk.code}</span>
@@ -112,7 +178,11 @@ function loadTracks() {
                             <span class="badge badge-info">${trk.module_count} Modules</span>
                         </div>
                         <h3 class="card-title">${trk.name}</h3>
-                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">${trk.description}</p>
+                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.9rem;">${trk.description}</p>
+                        
+                        ${rolesHtml}
+                        ${certsHtml}
+
                         <div style="margin-top:auto;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
                                 <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--text-light);">
@@ -134,6 +204,8 @@ function loadTracks() {
 function renderModuleAccordion(m) {
     const resourceLinks = Array.isArray(m.resource_links) ? m.resource_links : [];
     const curatedCourses = Array.isArray(m.curated_courses) ? m.curated_courses : [];
+    const roleSkills = Array.isArray(m.role_skills) ? m.role_skills : [];
+    const aiTools = Array.isArray(m.ai_tools) ? m.ai_tools : [];
 
     const myProgress = studentModulesProgressMap[m.id];
     let progressBadge = `<span class="badge badge-info" style="font-size:0.7rem;">🌱 Open &amp; Ready</span>`;
@@ -165,33 +237,70 @@ function renderModuleAccordion(m) {
     const stageColor = stageColors[stage] || "#2563eb";
     const stageIcon = stageIcons[stage] || "⚡";
 
-    // Curated courses section (NPTEL, SWAYAM, Microsoft Learn, etc.)
+    // 1. Role Skills Section
+    const roleSkillsSection = roleSkills.length > 0 ? `
+        <div style="margin-bottom:0.75rem;">
+            <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:0.35rem;">
+                🎯 Industry-Ready Role Skills:
+            </strong>
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                ${roleSkills.map(s => `
+                    <span style="background:#e0e7ff; color:#3730a3; font-size:0.74rem; font-weight:600; padding:2px 8px; border-radius:12px; border:1px solid #c7d2fe;">
+                        ⚡ ${s}
+                    </span>
+                `).join("")}
+            </div>
+        </div>
+    ` : '';
+
+    // 2. Mandatory AI Tools Stack
+    const aiToolsSection = aiTools.length > 0 ? `
+        <div style="margin-bottom:0.75rem; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:6px; padding:0.65rem;">
+            <strong style="color:#5b21b6; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:0.45rem;">
+                🤖 Mandatory AI Tools Stack:
+            </strong>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0.45rem;">
+                ${aiTools.map(t => `
+                    <div style="background:white; border:1px solid #c4b5fd; border-radius:6px; padding:0.45rem 0.6rem; font-size:0.78rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.2rem;">
+                            <a href="${t.url}" target="_blank" rel="noopener" style="color:#6d28d9; font-weight:700; text-decoration:none;">🔗 ${t.name}</a>
+                            <span style="font-size:0.65rem; background:#ede9fe; color:#6d28d9; padding:1px 5px; border-radius:4px; font-weight:600;">${t.tier || 'AI Tool'}</span>
+                        </div>
+                        <div style="color:#64748b; font-size:0.72rem; line-height:1.3;">${t.purpose}</div>
+                    </div>
+                `).join("")}
+            </div>
+        </div>
+    ` : '';
+
+    // 3. Accredited & Curated Courses (NPTEL, SWAYAM, Microsoft Learn, Coursera, etc.)
     const coursesSection = curatedCourses.length > 0 ? `
         <div style="margin-bottom:0.75rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:0.6rem;">
-            <strong style="color:#166534; font-size:0.8rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
-                🏛️ Accredited Courses (NPTEL / SWAYAM / Microsoft Learn):
+            <strong style="color:#166534; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
+                🏛️ Curated Learning Resources (NPTEL, SWAYAM, Microsoft Learn, Docs):
             </strong>
-            <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem;">
+            <ul style="margin:0; padding-left:1.1rem; font-size:0.8rem; line-height:1.5;">
                 ${curatedCourses.map(c => `
                     <li style="margin-bottom:0.25rem;">
                         <a href="${c.url}" target="_blank" rel="noopener" style="color:#15803d; text-decoration:none; font-weight:600;">${c.title}</a>
-                        <span class="badge badge-success" style="font-size:0.68rem; margin-left:0.3rem;">${c.platform}</span>
+                        <span class="badge badge-success" style="font-size:0.65rem; margin-left:0.3rem;">${c.platform}</span>
                     </li>
                 `).join("")}
             </ul>
         </div>
     ` : '';
 
+    // 4. Resource Links
     const resourceSection = resourceLinks.length > 0 ? `
         <div style="margin-bottom:0.75rem; background:#f0f7ff; border:1px solid #c0dbff; border-radius:6px; padding:0.6rem;">
-            <strong style="color:#1a56a0; font-size:0.8rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
-                📚 Free Learning Resources &amp; Docs:
+            <strong style="color:#1a56a0; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:0.4rem;">
+                📚 Reference Documentation &amp; Tutorials:
             </strong>
-            <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem;">
+            <ul style="margin:0; padding-left:1.1rem; font-size:0.8rem;">
                 ${resourceLinks.map(r => `
                     <li style="margin-bottom:0.25rem;">
                         <a href="${r.url}" target="_blank" rel="noopener" style="color:#1a56a0; text-decoration:none; font-weight:500;">${r.title}</a>
-                        <span style="color:#888; font-size:0.75rem;"> — ${r.source}</span>
+                        <span style="color:#888; font-size:0.72rem;"> — ${r.source}</span>
                     </li>
                 `).join("")}
             </ul>
@@ -231,22 +340,25 @@ function renderModuleAccordion(m) {
                     <div><strong>🎯 Stage:</strong> <span style="font-weight:600; color:${stageColor};">${stageIcon} ${stage} Level</span> &middot; <span style="color:#64748b;">Flexible progression (independent of academic semester)</span></div>
                 </div>
 
+                ${roleSkillsSection}
+                ${aiToolsSection}
+
                 <div style="margin-bottom:0.5rem;">
-                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Learning Outcomes:</strong>
+                    <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Learning Outcomes:</strong>
                     <ul style="color:var(--text-muted); padding-left:1.2rem; margin-top:0.25rem;">
                         ${outcomes || `<li>${m.learning_outcomes || 'Competency demonstration through applied evidence.'}</li>`}
                     </ul>
                 </div>
 
                 <div style="margin-bottom:0.5rem;">
-                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Hands-on Exercise Steps:</strong>
+                    <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Hands-on Exercise Steps:</strong>
                     <div style="color:var(--text-muted); background:white; padding:0.6rem; border-radius:4px; border:1px solid var(--border-color); margin-top:4px; line-height:1.6;">
                         ${steps || 'Execute hands-on lab exercise and capture evidence.'}
                     </div>
                 </div>
 
                 <div style="margin-bottom:0.5rem;">
-                    <strong style="color:var(--text-main); font-size:0.8rem; text-transform:uppercase;">Evidence Requirements:</strong>
+                    <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Evidence Requirements:</strong>
                     <div style="color:var(--text-muted); padding:0.4rem 0;">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
                 </div>
 
@@ -270,6 +382,194 @@ function renderModuleAccordion(m) {
             </div>
         </details>
     `;
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// CURRICULUM ADMINISTRATIVE INTERFACE CONTROLLERS
+// ═════════════════════════════════════════════════════════════════════════════
+
+let currentAdminModulesList = [];
+
+function openCurriculumAdminModal() {
+    showModal("curriculumAdminModal");
+    loadAdminTrackModules();
+}
+
+function loadAdminTrackModules() {
+    const trackId = document.getElementById("adminTrackSelect").value;
+    const container = document.getElementById("adminModulesListContainer");
+    container.innerHTML = "Loading modules for selected track...";
+
+    fetch(`/api/v1/tracks/${trackId}`)
+        .then(r => r.json())
+        .then(res => {
+            const track = res.data;
+            currentAdminModulesList = track.modules || [];
+            if (currentAdminModulesList.length === 0) {
+                container.innerHTML = "<p style='color:var(--text-muted);'>No modules found for this track.</p>";
+                return;
+            }
+
+            container.innerHTML = `
+                <table style="width:100%; border-collapse:collapse; font-size:0.83rem; margin-top:0.5rem;">
+                    <thead>
+                        <tr style="background:#f1f5f9; text-align:left; border-bottom:2px solid #cbd5e1;">
+                            <th style="padding:0.5rem;">Order</th>
+                            <th style="padding:0.5rem;">Code</th>
+                            <th style="padding:0.5rem;">Title</th>
+                            <th style="padding:0.5rem;">Stage</th>
+                            <th style="padding:0.5rem;">Duration</th>
+                            <th style="padding:0.5rem;">Skills</th>
+                            <th style="padding:0.5rem;">AI Tools</th>
+                            <th style="padding:0.5rem; text-align:right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${currentAdminModulesList.map(m => `
+                            <tr style="border-bottom:1px solid #e2e8f0;">
+                                <td style="padding:0.5rem; font-weight:600;">${m.display_order}</td>
+                                <td style="padding:0.5rem;"><span class="badge badge-info">${m.code}</span></td>
+                                <td style="padding:0.5rem; font-weight:600; color:#0f172a;">${m.title}</td>
+                                <td style="padding:0.5rem;"><span class="badge badge-success">${m.stage}</span></td>
+                                <td style="padding:0.5rem; color:#64748b;">${m.estimated_duration || '8-12h'}</td>
+                                <td style="padding:0.5rem; color:#4338ca; font-weight:600;">${(m.role_skills || []).length} skills</td>
+                                <td style="padding:0.5rem; color:#6d28d9; font-weight:600;">${(m.ai_tools || []).length} tools</td>
+                                <td style="padding:0.5rem; text-align:right;">
+                                    <button class="btn btn-outline btn-sm" onclick="editAdminModule('${m.id}')" style="padding:2px 8px; font-size:0.75rem;">Edit</button>
+                                    <button class="btn btn-outline btn-sm" onclick="archiveAdminModule('${m.id}')" style="padding:2px 8px; font-size:0.75rem; color:#dc2626; border-color:#fca5a5;">Archive</button>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+        })
+        .catch(err => {
+            container.innerHTML = `<p style="color:#dc2626;">Error loading modules: ${err}</p>`;
+        });
+}
+
+function showAddModuleForm() {
+    document.getElementById("adminModuleFormTitle").textContent = "Add New Module to Track";
+    document.getElementById("adminModId").value = "";
+    document.getElementById("adminModCode").value = "";
+    document.getElementById("adminModTitle").value = "";
+    document.getElementById("adminModStage").value = "Beginner";
+    document.getElementById("adminModDuration").value = "8-12 Hours (Self-paced)";
+    document.getElementById("adminModPrereq").value = "None — Open to all semesters and skill levels";
+    document.getElementById("adminModDesc").value = "";
+    document.getElementById("adminModOutcomes").value = "";
+    document.getElementById("adminModExercise").value = "";
+    document.getElementById("adminModEvidence").value = "";
+    document.getElementById("adminModRoleSkills").value = "";
+    document.getElementById("adminModAiTools").value = "[]";
+    document.getElementById("adminModuleFormContainer").style.display = "block";
+}
+
+function editAdminModule(modId) {
+    const mod = currentAdminModulesList.find(m => m.id === modId);
+    if (!mod) return;
+
+    document.getElementById("adminModuleFormTitle").textContent = `Edit Module: [${mod.code}] ${mod.title}`;
+    document.getElementById("adminModId").value = mod.id;
+    document.getElementById("adminModCode").value = mod.code;
+    document.getElementById("adminModTitle").value = mod.title;
+    document.getElementById("adminModStage").value = mod.stage || "Beginner";
+    document.getElementById("adminModDuration").value = mod.estimated_duration || "8-12 Hours (Self-paced)";
+    document.getElementById("adminModPrereq").value = mod.prerequisites || "None — Open to all semesters and skill levels";
+    document.getElementById("adminModDesc").value = mod.description || "";
+    document.getElementById("adminModOutcomes").value = mod.learning_outcomes || "";
+    document.getElementById("adminModExercise").value = mod.exercise_instructions || "";
+    document.getElementById("adminModEvidence").value = mod.evidence_requirements || "";
+    document.getElementById("adminModRoleSkills").value = (mod.role_skills || []).join(", ");
+    document.getElementById("adminModAiTools").value = JSON.stringify(mod.ai_tools || [], null, 2);
+    document.getElementById("adminModuleFormContainer").style.display = "block";
+}
+
+function hideAdminModuleForm() {
+    document.getElementById("adminModuleFormContainer").style.display = "none";
+}
+
+function saveAdminModule() {
+    const modId = document.getElementById("adminModId").value;
+    const trackId = document.getElementById("adminTrackSelect").value;
+
+    const skillsRaw = document.getElementById("adminModRoleSkills").value.trim();
+    const roleSkills = skillsRaw ? skillsRaw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : [];
+
+    let aiTools = [];
+    try {
+        const toolsRaw = document.getElementById("adminModAiTools").value.trim();
+        if (toolsRaw) aiTools = JSON.parse(toolsRaw);
+    } catch (e) {
+        alert("Invalid JSON format for Mandatory AI Tools: " + e.message);
+        return;
+    }
+
+    const payload = {
+        code: document.getElementById("adminModCode").value.trim(),
+        title: document.getElementById("adminModTitle").value.trim(),
+        stage: document.getElementById("adminModStage").value,
+        estimated_duration: document.getElementById("adminModDuration").value.trim(),
+        prerequisites: document.getElementById("adminModPrereq").value.trim(),
+        description: document.getElementById("adminModDesc").value.trim(),
+        learning_outcomes: document.getElementById("adminModOutcomes").value.trim(),
+        exercise_instructions: document.getElementById("adminModExercise").value.trim(),
+        evidence_requirements: document.getElementById("adminModEvidence").value.trim(),
+        role_skills: roleSkills,
+        ai_tools: aiTools
+    };
+
+    if (!payload.code || !payload.title || !payload.description) {
+        alert("Module Code, Title, and Description are required!");
+        return;
+    }
+
+    const url = modId ? `/api/v1/tracks/modules/${modId}` : `/api/v1/tracks/${trackId}/modules`;
+    const method = modId ? "PUT" : "POST";
+
+    fetch(url, {
+        method: method,
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(r => {
+        if (!r.ok) return r.json().then(j => { throw new Error(j.detail || "Request failed"); });
+        return r.json();
+    })
+    .then(res => {
+        alert(res.message || "Module saved successfully!");
+        hideAdminModuleForm();
+        loadAdminTrackModules();
+        loadTracks();
+    })
+    .catch(err => {
+        alert("Failed to save module: " + err.message);
+    });
+}
+
+function archiveAdminModule(modId) {
+    if (!confirm("Are you sure you want to archive this module?")) return;
+
+    fetch(`/api/v1/tracks/modules/${modId}`, {
+        method: "DELETE",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => {
+        if (!r.ok) return r.json().then(j => { throw new Error(j.detail || "Request failed"); });
+        return r.json();
+    })
+    .then(res => {
+        alert(res.message || "Module archived successfully!");
+        loadAdminTrackModules();
+        loadTracks();
+    })
+    .catch(err => {
+        alert("Failed to archive module: " + err.message);
+    });
 }
 
 function markModuleStatus(modId, modCode, status) {
