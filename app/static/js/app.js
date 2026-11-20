@@ -57,6 +57,8 @@ function switchView(viewId) {
         if (viewId === "view-projects") loadProjects();
         if (viewId === "view-student-workspace") loadStudentWorkspace();
         if (viewId === "view-faculty") loadFacultyReviewQueue();
+        if (viewId === "view-hod-analytics") loadHodAnalytics();
+        if (viewId === "view-coordinator-onboarding") loadCoordinatorOnboarding();
         if (viewId === "view-club") loadClubTasks();
         if (viewId === "view-operations") loadOperationsDashboard();
         if (viewId === "view-accreditation-placement") loadAccreditationAndPlacement();
@@ -372,6 +374,9 @@ function renderModuleAccordion(m) {
                         <button class="btn btn-primary btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'completed')">✓ Mark Completed</button>
                         ${!isInProgress ? `<button class="btn btn-outline btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'in_progress')">⚡ Start Module</button>` : ''}
                     `}
+                    <button class="btn btn-outline btn-sm" style="color:#7c3aed; border-color:#c4b5fd; font-weight:600; background:#fbfaff;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
+                        🎯 Take Competency Quiz (80% to Certify)
+                    </button>
                     <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
                         📝 Submit Practice Evidence
                     </button>
@@ -1123,6 +1128,31 @@ function loadProjectMilestones(projectId) {
         const container = document.getElementById("milestonesProgressList");
         if (!container) return;
         container.innerHTML = "";
+
+        const total = d.milestones.length;
+        const completed = d.milestones.filter(m => m.is_submitted).length;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        
+        const progHeader = document.createElement("div");
+        progHeader.style.marginBottom = "1.25rem";
+        progHeader.style.background = "#f8fafc";
+        progHeader.style.border = "1px solid #e2e8f0";
+        progHeader.style.borderRadius = "8px";
+        progHeader.style.padding = "0.75rem 1rem";
+        progHeader.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem; flex-wrap:wrap; gap:0.4rem;">
+                <span style="font-size:0.85rem; font-weight:700; color:#0f172a;">
+                    🚀 Project Progress: ${completed} of ${total} Milestones Verified (${pct}%)
+                </span>
+                <span class="badge ${pct === 100 ? "badge-success" : pct > 0 ? "badge-info" : "badge-warning"}">
+                    ${pct === 100 ? "Ready for Department Defense" : pct > 0 ? "Milestones in Progress" : "Initiation Stage"}
+                </span>
+            </div>
+            <div style="height:10px; background:#e2e8f0; border-radius:5px; overflow:hidden;">
+                <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, #2563eb, #10b981); transition:width 0.4s ease;"></div>
+            </div>
+        `;
+        container.appendChild(progHeader);
 
         d.milestones.forEach(m => {
             const step = document.createElement("div");
@@ -1974,5 +2004,649 @@ function showPassportModal() {
 }
 
 function printPassport() {
+    window.print();
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 12. FACULTY PROJECT STUDIO CONTROLLER
+// ═════════════════════════════════════════════════════════════════════════════
+
+function openFacultyProjectModal() {
+    showModal("facultyProjectModal");
+}
+
+function saveFacultyProjectKit() {
+    const title = document.getElementById("facProjTitle").value.trim();
+    const code = document.getElementById("facProjCode").value.trim();
+    const trackId = document.getElementById("facProjTrack").value;
+    const domain = document.getElementById("facProjDomain").value;
+    const difficulty = parseInt(document.getElementById("facProjDifficulty").value, 10);
+    const desc = document.getElementById("facProjDesc").value.trim();
+    const tools = document.getElementById("facProjTools").value.trim();
+    const beneficiary = document.getElementById("facProjBeneficiary").value.trim();
+    const successMetric = document.getElementById("facProjSuccessMetric").value.trim();
+    const deliverables = document.getElementById("facProjDeliverables").value.trim();
+
+    if (!title || !code || !desc) {
+        alert("Please fill in the project title, project code, and description.");
+        return;
+    }
+
+    const payload = {
+        code: code,
+        title: title,
+        track_id: trackId,
+        difficulty_level: difficulty,
+        domain: domain,
+        beneficiary: beneficiary || "Campus & Industry Partners",
+        success_metric: successMetric || "Functional production demonstration",
+        rubric_spec: {
+            mandatory_ai_tools: tools.split(",").map(t => t.trim()).filter(Boolean),
+            deliverables_spec: deliverables,
+            overview: desc
+        }
+    };
+
+    fetch("/api/v1/projects", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            alert(`Error creating project: ${res.detail || "Validation failed"}`);
+            return;
+        }
+        alert("Project kit successfully published to JDCOEM Project Bank!");
+        closeModal("facultyProjectModal");
+        loadProjects();
+    })
+    .catch(err => alert("Error: " + err));
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 13. HOD ANALYTICS CONTROLLER
+// ═════════════════════════════════════════════════════════════════════════════
+
+function loadHodAnalytics() {
+    const branch = document.getElementById("hodDeptFilter")?.value || "AIDS";
+    const sem = document.getElementById("hodSemFilter")?.value || "";
+    let url = `/api/v1/hod/analytics?branch=${encodeURIComponent(branch)}`;
+    if (sem) url += `&semester=${encodeURIComponent(sem)}`;
+
+    fetch(url, {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        if (!d) return;
+
+        // Render KPIs
+        const kpiGrid = document.getElementById("hodKpiGrid");
+        if (kpiGrid) {
+            kpiGrid.innerHTML = `
+                <div class="card" style="background:#eff6ff; border-color:#bfdbfe;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; color:#1e40af; font-weight:700;">Total Enrolled Students</div>
+                    <div style="font-size:1.8rem; font-weight:800; color:#1e3a8a; margin:0.3rem 0;">${d.kpis.total_enrolled_students}</div>
+                    <div style="font-size:0.75rem; color:#3b82f6;">Branch: ${d.department.code}</div>
+                </div>
+                <div class="card" style="background:#f0fdf4; border-color:#bbf7d0;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; color:#166534; font-weight:700;">Active Projects</div>
+                    <div style="font-size:1.8rem; font-weight:800; color:#14532d; margin:0.3rem 0;">${d.kpis.total_active_projects}</div>
+                    <div style="font-size:0.75rem; color:#16a34a;">Industry kits in execution</div>
+                </div>
+                <div class="card" style="background:#fefce8; border-color:#fef08a;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; color:#854d0e; font-weight:700;">Milestone Completion</div>
+                    <div style="font-size:1.8rem; font-weight:800; color:#713f12; margin:0.3rem 0;">${d.kpis.milestone_completion_rate}</div>
+                    <div style="font-size:0.75rem; color:#ca8a04;">Passing rubric target &ge; 70%</div>
+                </div>
+                <div class="card" style="background:#faf5ff; border-color:#e9d5ff;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; color:#6b21a8; font-weight:700;">NBA / NAAC Compliance</div>
+                    <div style="font-size:1.8rem; font-weight:800; color:#581c87; margin:0.3rem 0;">100%</div>
+                    <div style="font-size:0.75rem; color:#9333ea;">Tier-II Criteria Attained</div>
+                </div>
+            `;
+        }
+
+        // Render Top AI Tools
+        const toolsContainer = document.getElementById("hodAiToolsList");
+        if (toolsContainer) {
+            toolsContainer.innerHTML = (d.top_ai_tools || []).map(t => `
+                <div style="margin-bottom:0.75rem;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.25rem;">
+                        <strong>${t.name} <span style="font-size:0.72rem; color:var(--text-muted); font-weight:normal;">(${t.category})</span></strong>
+                        <span style="color:#0284c7; font-weight:700;">${t.proficiency} (${t.students_count} students)</span>
+                    </div>
+                    <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+                        <div style="width:${t.proficiency}; height:100%; background:linear-gradient(90deg, #38bdf8, #2563eb);"></div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Render NBA PO Attainment
+        const nbaContainer = document.getElementById("hodNbaList");
+        if (nbaContainer) {
+            nbaContainer.innerHTML = (d.nba_program_outcomes || []).map(p => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:1px solid #f1f5f9; font-size:0.8rem;">
+                    <div>
+                        <strong>${p.po_code}:</strong> <span>${p.title}</span>
+                    </div>
+                    <div style="text-align:right;">
+                        <span class="badge ${p.status === 'Attained' ? 'badge-success' : 'badge-warning'}" style="font-size:0.72rem;">${p.status}</span>
+                        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${p.attainment_level}</div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Render Student Roster
+        const rosterBody = document.getElementById("hodStudentRosterBody");
+        if (rosterBody) {
+            if (!d.student_roster || d.student_roster.length === 0) {
+                rosterBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1rem; color:var(--text-muted);">No students found for current filter.</td></tr>`;
+            } else {
+                rosterBody.innerHTML = d.student_roster.map(s => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:8px 12px; font-weight:600; font-family:monospace;">${s.roll_no}</td>
+                        <td style="padding:8px 12px; font-weight:600;">${s.name}</td>
+                        <td style="padding:8px 12px;">${s.semester} / ${s.branch}</td>
+                        <td style="padding:8px 12px; font-size:0.8rem; color:#2563eb;">${s.active_project}</td>
+                        <td style="padding:8px 12px;">
+                            <span class="badge badge-info" style="font-size:0.7rem;">${s.milestone_progress}</span>
+                        </td>
+                        <td style="padding:8px 12px; font-weight:700; color:#16a34a;">${s.competency_score}%</td>
+                        <td style="padding:8px 12px;">
+                            <button class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:3px 8px;" onclick="openPublicPortfolio('${s.id}')">
+                                🎓 View Portfolio
+                            </button>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+        }
+    })
+    .catch(err => console.error("Error loading HOD analytics:", err));
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 14. COORDINATOR STUDENT ONBOARDING CONTROLLER
+// ═════════════════════════════════════════════════════════════════════════════
+
+function loadCoordinatorOnboarding() {
+    loadCoordinatorStudents();
+}
+
+function loadCoordinatorStudents() {
+    fetch("/api/v1/coordinator/students", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const list = res.data || [];
+        const body = document.getElementById("coordinatorStudentRosterBody");
+        if (!body) return;
+        if (list.length === 0) {
+            body.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No provisioned students found.</td></tr>`;
+            return;
+        }
+        body.innerHTML = list.map(s => `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px 12px; font-family:monospace; font-weight:600;">${s.roll_no}</td>
+                <td style="padding:8px 12px; font-weight:600;">${s.name}</td>
+                <td style="padding:8px 12px; color:#2563eb;">${s.email}</td>
+                <td style="padding:8px 12px; font-size:0.8rem;">${s.department}</td>
+                <td style="padding:8px 12px;"><span class="badge badge-info" style="font-size:0.7rem;">${s.branch}</span></td>
+                <td style="padding:8px 12px;">
+                    <span class="badge badge-success" style="font-size:0.7rem;">✓ Enabled (@jdcoem.ac.in)</span>
+                </td>
+                <td style="padding:8px 12px;">
+                    <button class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:2px 8px;" onclick="openPublicPortfolio('${s.id}')">
+                        Portfolio
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+    })
+    .catch(err => console.error("Error loading coordinator students:", err));
+}
+
+function loadSampleCsv() {
+    const sample = `semester,branch,roll_no,name,email
+Semester 3,AIDS,STU2026101,Neha Deshmukh,neha.deshmukh@jdcoem.ac.in
+Semester 3,AIDS,STU2026102,Kunal Patil,kunal.patil@jdcoem.ac.in
+Semester 3,CSE,STU2026103,Tanvi Kulkarni,tanvi.kulkarni@jdcoem.ac.in
+Semester 3,CSE,STU2026104,Amitabh Sen,amitabh.sen@jdcoem.ac.in
+Semester 5,IT,STU2026105,Sneha Rao,sneha.rao@jdcoem.ac.in`;
+    document.getElementById("onboardCsvInput").value = sample;
+}
+
+function submitBulkStudents() {
+    const raw = document.getElementById("onboardCsvInput").value.trim();
+    const branch = document.getElementById("onboardBranch").value;
+    const semester = document.getElementById("onboardSemester").value;
+    const notice = document.getElementById("onboardResultNotice");
+
+    if (!raw) {
+        alert("Please paste CSV data or click 'Paste Sample Data' first.");
+        return;
+    }
+
+    notice.textContent = "Processing upload...";
+    fetch("/api/v1/coordinator/students/bulk-upload", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            csv_data: raw,
+            branch_default: branch,
+            semester_default: semester
+        })
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            alert(`Error uploading students: ${res.detail || "Validation error"}`);
+            notice.textContent = "";
+            return;
+        }
+        notice.textContent = `✓ ${res.message}`;
+        alert(`Success: ${res.data.created_count} students provisioned, ${res.data.skipped_count} skipped.`);
+        loadCoordinatorStudents();
+    })
+    .catch(err => {
+        alert("Error: " + err);
+        notice.textContent = "";
+    });
+}
+
+function simulateGoogleLogin() {
+    const email = document.getElementById("ssoSimEmail").value.trim();
+    const resultDiv = document.getElementById("ssoSimResult");
+    if (!email) {
+        alert("Enter a student email address.");
+        return;
+    }
+
+    resultDiv.innerHTML = "Authenticating with Google Workspace...";
+    fetch("/api/v1/coordinator/google-sso-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email })
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            resultDiv.innerHTML = `<span style="color:#dc2626;">❌ ${res.detail || "Authentication Failed"}</span>`;
+            return;
+        }
+        resultDiv.innerHTML = `
+            <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:4px; padding:0.5rem; color:#15803d;">
+                <strong>✓ Google SSO Success!</strong><br>
+                Authenticated as: <strong>${res.data.name}</strong> (${res.data.email})<br>
+                Roll: ${res.data.roll_no} &middot; Roles: [${res.data.roles.join(", ")}]<br>
+                <button class="btn btn-primary btn-sm" style="margin-top:0.4rem;" onclick="currentUserId='${res.data.user_id}'; loadProfileAndNavigate(); switchView('view-student-workspace');">
+                    Switch to this Student Session
+                </button>
+            </div>
+        `;
+    })
+    .catch(err => {
+        resultDiv.innerHTML = `<span style="color:#dc2626;">Error: ${err}</span>`;
+    });
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 15. AUTOMATED COMPETENCY QUIZ CONTROLLER
+// ═════════════════════════════════════════════════════════════════════════════
+
+let currentQuizModuleId = null;
+let currentQuizData = null;
+
+function openCompetencyQuiz(moduleId, moduleCode, moduleTitle) {
+    currentQuizModuleId = moduleId;
+    document.getElementById("quizModalTitle").textContent = `🎯 Competency Quiz: ${moduleCode}`;
+    document.getElementById("quizModalSubtitle").textContent = `${moduleTitle || "Applied Module"} — Passing Threshold: 80%`;
+    const container = document.getElementById("quizQuestionsContainer");
+    const resultNotice = document.getElementById("quizResultNotice");
+    resultNotice.style.display = "none";
+    resultNotice.innerHTML = "";
+    document.getElementById("quizSubmitBtn").style.display = "inline-block";
+    container.innerHTML = "Loading questions...";
+    showModal("competencyQuizModal");
+
+    fetch(`/api/v1/assessments/modules/${moduleId}/quiz`)
+    .then(r => r.json())
+    .then(res => {
+        currentQuizData = res.data;
+        if (!currentQuizData || !currentQuizData.questions || currentQuizData.questions.length === 0) {
+            container.innerHTML = `<p style="color:var(--text-muted);">No quiz questions configured for this module.</p>`;
+            return;
+        }
+
+        container.innerHTML = `
+            <div style="background:#f1f5f9; border-radius:6px; padding:0.6rem 0.8rem; margin-bottom:1rem; font-size:0.8rem; color:#334155;">
+                Answer all <strong>${currentQuizData.questions.length}</strong> questions below. Scoring &ge; 80% automatically verifies this module in your Skill Passport and records AI Tool Evidence!
+            </div>
+            ${currentQuizData.questions.map((q, idx) => `
+                <div style="margin-bottom:1.25rem; background:white; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
+                    <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:0.6rem;">
+                        ${idx + 1}. ${q.question}
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                        ${q.options.map(opt => `
+                            <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.83rem; cursor:pointer; color:#334155; padding:4px 6px; border-radius:4px;">
+                                <input type="radio" name="quiz_q_${q.id}" value="${opt.replace(/"/g, '&quot;')}" style="margin-top:2px;">
+                                <span>${opt}</span>
+                            </label>
+                        `).join("")}
+                    </div>
+                </div>
+            `).join("")}
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<p style="color:#dc2626;">Error loading quiz: ${err}</p>`;
+    });
+}
+
+function submitCompetencyQuiz() {
+    if (!currentQuizData || !currentQuizModuleId) return;
+
+    const answers = {};
+    let allAnswered = true;
+    currentQuizData.questions.forEach(q => {
+        const selected = document.querySelector(`input[name="quiz_q_${q.id}"]:checked`);
+        if (selected) {
+            answers[q.id] = selected.value;
+        } else {
+            allAnswered = false;
+        }
+    });
+
+    if (!allAnswered) {
+        if (!confirm("You have unanswered questions. Do you still want to submit?")) return;
+    }
+
+    fetch(`/api/v1/assessments/modules/${currentQuizModuleId}/quiz-submit`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ answers: answers })
+    })
+    .then(async r => {
+        const res = await r.json();
+        const resultNotice = document.getElementById("quizResultNotice");
+        resultNotice.style.display = "block";
+
+        if (res.passed) {
+            resultNotice.style.background = "#f0fdf4";
+            resultNotice.style.borderColor = "#86efac";
+            resultNotice.innerHTML = `
+                <div style="color:#15803d; font-size:0.95rem;">
+                    <strong>🎉 Assessment Passed! Score: ${res.score_percent}% (${res.score}/${res.total_questions})</strong>
+                    <p style="margin:0.25rem 0 0 0; font-size:0.82rem;">${res.feedback}</p>
+                    <div style="margin-top:0.5rem; font-size:0.8rem; font-weight:600;">
+                        ✓ Module verified &middot; Skill Passport updated with verified AI tool evidence.
+                    </div>
+                </div>
+            `;
+            document.getElementById("quizSubmitBtn").style.display = "none";
+            loadTracks();
+        } else {
+            resultNotice.style.background = "#fef2f2";
+            resultNotice.style.borderColor = "#fecaca";
+            resultNotice.innerHTML = `
+                <div style="color:#b91c1c; font-size:0.95rem;">
+                    <strong>❌ Assessment Score: ${res.score_percent}% (${res.score}/${res.total_questions})</strong>
+                    <p style="margin:0.25rem 0 0 0; font-size:0.82rem;">${res.feedback}</p>
+                    <div style="margin-top:0.4rem; font-size:0.8rem;">
+                        Passing requirement is 80%. Review the module exercises and try again.
+                    </div>
+                </div>
+            `;
+        }
+    })
+    .catch(err => alert("Error submitting quiz: " + err));
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 16. PUBLIC PORTFOLIO & ATS RESUME BUILDER
+// ═════════════════════════════════════════════════════════════════════════════
+
+let currentPublicPortfolioData = null;
+
+function openPublicPortfolio(userId) {
+    const uid = userId || currentUserId;
+    showModal("publicPortfolioModal");
+    const container = document.getElementById("publicPortfolioBody");
+    container.innerHTML = "Loading verified public portfolio...";
+
+    fetch(`/api/v1/public/portfolio/${uid}`)
+    .then(r => r.json())
+    .then(res => {
+        currentPublicPortfolioData = res.data;
+        const p = res.data;
+        if (!p) {
+            container.innerHTML = "<p>Portfolio not found.</p>";
+            return;
+        }
+
+        container.innerHTML = `
+            <!-- Top Verified Banner -->
+            <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.5rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <span class="badge badge-success" style="font-size:0.75rem;">Verified Candidate</span>
+                    <h2 style="margin:0.3rem 0; font-size:1.5rem; color:#0f172a;">${p.student_profile.name}</h2>
+                    <div style="color:#64748b; font-size:0.85rem;">
+                        <strong>${p.student_profile.roll_no}</strong> &middot; ${p.student_profile.department} (${p.student_profile.branch}) &middot; ${p.student_profile.semester}
+                    </div>
+                    <div style="color:#0369a1; font-size:0.82rem; margin-top:0.25rem;">
+                        🏛️ ${p.student_profile.institution} &middot; Academic Year: ${p.student_profile.academic_year}
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.75rem; color:#64748b; text-transform:uppercase; font-weight:700;">Competency Rating</div>
+                    <div style="font-size:2rem; font-weight:900; color:#0284c7;">${p.student_profile.competency_score}<span style="font-size:1rem; font-weight:normal; color:#64748b;">/100</span></div>
+                    <div style="font-size:0.75rem; color:#16a34a; font-weight:600;">${p.student_profile.status}</div>
+                </div>
+            </div>
+
+            <!-- Two-Column Grid: AI Tools & Verified Course Outcomes -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
+                <!-- AI Tools Verified Stack -->
+                <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem;">
+                    <h3 style="font-size:0.95rem; text-transform:uppercase; color:#0f172a; margin-top:0; margin-bottom:0.75rem;">🤖 Verified AI Tools Stack:</h3>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        ${(p.ai_tools_verified || []).map(t => `
+                            <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem;">
+                                <div>
+                                    <strong style="color:#4338ca; font-size:0.82rem;">${t.tool_name}</strong>
+                                    <div style="font-size:0.7rem; color:#64748b;">${t.verified_deliverable}</div>
+                                </div>
+                                <span class="badge badge-success" style="font-size:0.68rem;">${t.proficiency_rating}</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+
+                <!-- Verified Course Outcomes (CO-PO) -->
+                <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem;">
+                    <h3 style="font-size:0.95rem; text-transform:uppercase; color:#0f172a; margin-top:0; margin-bottom:0.75rem;">📊 Course Outcome (CO) Attainment:</h3>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        ${(p.course_outcomes || []).map(co => `
+                            <div style="font-size:0.8rem; border-bottom:1px solid #f1f5f9; padding-bottom:0.35rem;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <strong>${co.code}: ${co.title}</strong>
+                                    <span style="color:#16a34a; font-weight:700; font-size:0.75rem;">${co.score}%</span>
+                                </div>
+                                <div style="font-size:0.72rem; color:#64748b;">${co.description}</div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Verified Capstone Industry Projects -->
+            <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem; margin-bottom:1.25rem;">
+                <h3 style="font-size:0.95rem; text-transform:uppercase; color:#0f172a; margin-top:0; margin-bottom:0.75rem;">🚀 Capstone Industry Projects:</h3>
+                ${(p.projects || []).map(proj => `
+                    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:1rem; margin-bottom:0.75rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem;">
+                            <div>
+                                <span class="badge badge-info" style="font-size:0.7rem;">${proj.domain} &middot; Level ${proj.difficulty_level}</span>
+                                <h4 style="margin:0.25rem 0; font-size:1.05rem; color:#0f172a;">${proj.title}</h4>
+                                <p style="font-size:0.82rem; color:#475569; margin:0.25rem 0;">${proj.description}</p>
+                            </div>
+                            <span class="badge badge-success" style="font-size:0.75rem;">${proj.status}</span>
+                        </div>
+                        <div style="display:flex; gap:1.5rem; font-size:0.78rem; color:#64748b; margin-top:0.5rem; flex-wrap:wrap;">
+                            <div><strong>Evaluator:</strong> ${proj.evaluator}</div>
+                            <div><strong>Deliverable:</strong> <a href="${proj.repository_url}" target="_blank" style="color:#2563eb;">${proj.repository_url}</a></div>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>
+
+            <!-- Digital Seal & Cryptographic Provenance -->
+            <div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px; padding:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; font-size:0.78rem;">
+                <div>
+                    <strong>Verification Stamp:</strong><br>
+                    <code style="color:#0369a1;">${p.verification_stamp.verification_hash}</code>
+                </div>
+                <div style="text-align:right;">
+                    <strong>Authority:</strong> ${p.verification_stamp.institutional_seal}<br>
+                    <span style="color:#64748b;">Issued on: ${new Date(p.verification_stamp.issued_at).toLocaleDateString()}</span>
+                </div>
+            </div>
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<p style="color:#dc2626;">Error loading portfolio: ${err}</p>`;
+    });
+}
+
+function copyPortfolioLink() {
+    const url = window.location.origin + `/api/v1/public/portfolio/${currentUserId}`;
+    navigator.clipboard.writeText(url).then(() => {
+        alert("Public portfolio link copied to clipboard:\n" + url);
+    }).catch(() => {
+        prompt("Copy portfolio link:", url);
+    });
+}
+
+function openResumeBuilder(userId) {
+    const uid = userId || currentUserId;
+    showModal("resumeBuilderModal");
+    const container = document.getElementById("resumePrintContainer");
+    container.innerHTML = "Generating ATS-formatted Harvard Tech Resume...";
+
+    fetch(`/api/v1/public/portfolio/${uid}/resume`)
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        if (!d) return;
+
+        container.innerHTML = `
+            <div style="max-width:760px; margin:0 auto; font-family:'Times New Roman', serif; color:#111; line-height:1.35; font-size:10.5pt;">
+                <!-- Header -->
+                <div style="text-align:center; border-bottom:1.5pt solid #111; padding-bottom:6pt; margin-bottom:10pt;">
+                    <div style="font-size:18pt; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase;">${d.header.name}</div>
+                    <div style="font-size:10pt; margin-top:3pt;">
+                        ${d.header.location} &middot; ${d.header.email} &middot; Roll: ${d.header.roll_no}
+                    </div>
+                    <div style="font-size:9pt; margin-top:2pt;">
+                        <a href="https://${d.header.github}" style="color:#111; text-decoration:none;">${d.header.github}</a> &middot;
+                        <a href="https://${d.header.linkedin}" style="color:#111; text-decoration:none;">${d.header.linkedin}</a> &middot;
+                        <a href="${d.header.portfolio_url}" style="color:#111; text-decoration:none;">Verified Institutional Portfolio</a>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div style="margin-bottom:10pt;">
+                    <div style="font-size:11pt; font-weight:bold; text-transform:uppercase; border-bottom:0.5pt solid #555; padding-bottom:1pt; margin-bottom:3pt;">
+                        Professional Summary
+                    </div>
+                    <div style="text-align:justify; font-size:9.5pt;">${d.summary}</div>
+                </div>
+
+                <!-- Education -->
+                <div style="margin-bottom:10pt;">
+                    <div style="font-size:11pt; font-weight:bold; text-transform:uppercase; border-bottom:0.5pt solid #555; padding-bottom:1pt; margin-bottom:3pt;">
+                        Education
+                    </div>
+                    ${d.education.map(e => `
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:10pt;">
+                            <span>${e.institution}</span>
+                            <span>${e.graduation_year}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:9.5pt; font-style:italic;">
+                            <span>${e.degree} &middot; Grade: ${e.grade}</span>
+                            <span>${e.location}</span>
+                        </div>
+                    `).join("")}
+                </div>
+
+                <!-- Technical Skills & AI Tool Stack -->
+                <div style="margin-bottom:10pt;">
+                    <div style="font-size:11pt; font-weight:bold; text-transform:uppercase; border-bottom:0.5pt solid #555; padding-bottom:1pt; margin-bottom:3pt;">
+                        Technical Skills &amp; AI Toolchain
+                    </div>
+                    <div style="font-size:9.5pt; line-height:1.4;">
+                        <div><strong>Programming Languages:</strong> ${d.technical_skills.programming_languages.join(", ")}</div>
+                        <div><strong>Frameworks &amp; Systems:</strong> ${d.technical_skills.frameworks_and_libraries.join(", ")}</div>
+                        <div><strong>Frontier AI Coding Agents:</strong> ${d.technical_skills.frontier_ai_tools.join(", ")}</div>
+                        <div><strong>Cloud &amp; DevOps:</strong> ${d.technical_skills.cloud_and_devops.join(", ")}</div>
+                    </div>
+                </div>
+
+                <!-- Projects -->
+                <div style="margin-bottom:10pt;">
+                    <div style="font-size:11pt; font-weight:bold; text-transform:uppercase; border-bottom:0.5pt solid #555; padding-bottom:1pt; margin-bottom:3pt;">
+                        Industry Projects &amp; Capstones
+                    </div>
+                    ${d.projects.map(p => `
+                        <div style="margin-bottom:6pt;">
+                            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:10pt;">
+                                <span>${p.title} | <span style="font-weight:normal; font-style:italic; font-size:9pt;">${p.role}</span></span>
+                                <span style="font-size:9pt; font-weight:normal;">${p.date_range}</span>
+                            </div>
+                            <div style="font-size:8.5pt; color:#444; margin-bottom:2pt;">
+                                <strong>Stack &amp; Tools:</strong> ${p.tools_used.join(", ")}
+                            </div>
+                            <ul style="margin:2pt 0; padding-left:14pt; font-size:9pt;">
+                                ${p.highlights.map(h => `<li>${h}</li>`).join("")}
+                            </ul>
+                        </div>
+                    `).join("")}
+                </div>
+
+                <!-- Certifications -->
+                <div>
+                    <div style="font-size:11pt; font-weight:bold; text-transform:uppercase; border-bottom:0.5pt solid #555; padding-bottom:1pt; margin-bottom:3pt;">
+                        Honors &amp; Institutional Certifications
+                    </div>
+                    <ul style="margin:2pt 0; padding-left:14pt; font-size:9pt;">
+                        ${d.certifications.map(c => `<li>${c}</li>`).join("")}
+                    </ul>
+                </div>
+            </div>
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<p style="color:#dc2626;">Error generating resume: ${err}</p>`;
+    });
+}
+
+function printResume() {
     window.print();
 }

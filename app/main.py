@@ -14,7 +14,8 @@ from app.seed_data import seed_database
 from app.routers import (
     auth, tracks, tools, foundation, projects, student_projects,
     milestones, submissions, reviews, hackathons, passports,
-    learning_plans, club, operations, integrations, support
+    learning_plans, club, operations, integrations, support,
+    coordinator, hod, assessments, portfolio
 )
 
 # Initialize database schema and seed data
@@ -66,6 +67,10 @@ app.include_router(club.router)
 app.include_router(operations.router)
 app.include_router(integrations.router)
 app.include_router(support.router)
+app.include_router(coordinator.router)
+app.include_router(hod.router)
+app.include_router(assessments.router)
+app.include_router(portfolio.router)
 
 @app.get("/")
 def serve_home_ui(request: Request):

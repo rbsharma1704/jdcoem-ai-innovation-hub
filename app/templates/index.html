@@ -27,11 +27,11 @@
             <div class="role-switcher-container">
                 <label for="roleSelect">Switch Persona (JDCOEM):</label>
                 <select id="roleSelect" aria-label="Role Switcher">
-                    <option value="usr-std-01">Student: Arun Kumar (AI/DS)</option>
-                    <option value="usr-clb-01">Club Member: Vikram Patel</option>
-                    <option value="usr-fac-01">Faculty Assessor: Dr. Suresh Sharma</option>
-                    <option value="usr-val-01">Dept Validator: Prof. Meera Nair</option>
-                    <option value="usr-til-01">TIL Admin: Rohit Sharma</option>
+                    <option value="usr-std-01">Student: Arun Kumar (AI/DS - B.Tech)</option>
+                    <option value="usr-fac-01">Faculty Assessor: Dr. Suresh Sharma (Project Studio)</option>
+                    <option value="usr-val-01">HOD / Dept Head: Prof. Meera Nair (AIDS &amp; CSE)</option>
+                    <option value="usr-clb-01">Student Club Lead: Vikram Patel (Peer Mentoring)</option>
+                    <option value="usr-til-01">TIL Coordinator &amp; Super Admin: Rohit Sharma</option>
                 </select>
             </div>
         </div>
@@ -44,10 +44,12 @@
             <button class="nav-tab" data-view="view-projects">Project Bank</button>
             <button class="nav-tab" data-view="view-tracks">Six Fixed Tracks</button>
             <button class="nav-tab" data-view="view-tools">AI Tool Library</button>
-            <button class="nav-tab" data-view="view-faculty">Faculty Review</button>
+            <button class="nav-tab" data-view="view-faculty">Faculty Studio &amp; Review</button>
+            <button class="nav-tab" data-view="view-hod-analytics">HOD Analytics</button>
+            <button class="nav-tab" data-view="view-coordinator-onboarding">Student Onboarding</button>
             <button class="nav-tab" data-view="view-club">Club Operations</button>
-            <button class="nav-tab" data-view="view-operations">TIL Analytics</button>
-            <button class="nav-tab" data-view="view-accreditation-placement">Accreditation & Placements</button>
+            <button class="nav-tab" data-view="view-operations">TIL Governance</button>
+            <button class="nav-tab" data-view="view-accreditation-placement">Accreditation &amp; Placements</button>
         </div>
     </nav>
 
@@ -68,8 +70,20 @@
         <!-- VIEW 1: Student Workspace -->
         <section id="view-student-workspace" class="section-view active">
             <div class="section-header">
-                <h2>JDCOEM Student Project Workspace</h2>
-                <p>Track your semester AI foundation, primary track enrollment, milestone progress, and verified Skill/Tool Passport.</p>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h2>JDCOEM Student Project Workspace</h2>
+                        <p>Track your semester AI foundation, primary track enrollment, milestone progress, and verified Skill/Tool Passport.</p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn btn-primary btn-sm" onclick="openPublicPortfolio(currentUserId)">
+                            🎓 View Public Portfolio
+                        </button>
+                        <button class="btn btn-outline btn-sm" style="color:#0369a1; border-color:#7dd3fc; font-weight:600; background:white;" onclick="openResumeBuilder(currentUserId)">
+                            📄 AI Resume Builder (Harvard ATS)
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Foundation Status Card -->
@@ -222,20 +236,259 @@
             </div>
         </section>
 
-        <!-- VIEW 5: Faculty Review Queue -->
+        <!-- VIEW 5: Faculty Review Queue & Project Studio -->
         <section id="view-faculty" class="section-view">
             <div class="section-header">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                     <div>
-                        <h2>JDCOEM Faculty Assessment & Review Queue</h2>
-                        <p>Authorized review of flagged cases, 5–10% random quality audit samples, and competency verification sign-off.</p>
+                        <h2>JDCOEM Faculty Studio &amp; Assessment Queue</h2>
+                        <p>Authorized faculty controls: create industry project kits mapped to tracks and mandatory AI tools, review flagged cases, and sign off on competency.</p>
                     </div>
-                    <button class="btn btn-outline btn-sm" onclick="triggerAuditSample()">Trigger 10% Audit Sample</button>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn btn-primary btn-sm" onclick="openFacultyProjectModal()">
+                            ➕ Create Project Kit (Map Track &amp; AI Tools)
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="triggerAuditSample()">Trigger 10% Audit Sample</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Faculty Project Studio Quick Banner -->
+            <div class="card" style="background:#f8fafc; border:1px solid #cbd5e1; margin-bottom:1.5rem; padding:1rem 1.25rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                    <div>
+                        <strong style="color:#0f172a; font-size:0.95rem;">🎯 Faculty Curriculum &amp; Project Authoring:</strong>
+                        <p style="color:var(--text-muted); font-size:0.83rem; margin:0.25rem 0 0 0;">
+                            As an authorized JDCOEM Faculty Assessor, you can propose project kits tied to any of the 6 institutional tracks, specify minimum difficulty levels (1–4), enforce mandatory AI tools stack (e.g. GitHub Copilot, Cursor, LangChain), and define milestone rubrics.
+                        </p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="openFacultyProjectModal()">Open Project Studio</button>
                 </div>
             </div>
 
             <div id="facultyQueueContainer">
                 Loading review queue...
+            </div>
+        </section>
+
+        <!-- VIEW 5B: HOD Analytics Dashboard -->
+        <section id="view-hod-analytics" class="section-view">
+            <div class="section-header">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h2>JDCOEM Head of Department (HOD) Analytics</h2>
+                        <p>Departmental governance, semester-wise student tracking, mandatory AI tool adoption matrices, and automated NBA/NAAC Course Outcome (CO-PO) compliance.</p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; align-items:center;">
+                        <span class="badge badge-success" style="padding:6px 12px; font-size:0.8rem;">Tier-II Accredited Hub</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters Bar -->
+            <div class="card" style="margin-bottom:1.5rem; padding:1rem; background:#f8fafc;">
+                <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+                    <div style="flex:1; min-width:200px;">
+                        <label style="font-size:0.8rem; font-weight:700; color:var(--text-main); display:block; margin-bottom:0.25rem;">Select Department / Branch:</label>
+                        <select id="hodDeptFilter" class="form-control" onchange="loadHodAnalytics()">
+                            <option value="AIDS">Artificial Intelligence &amp; Data Science (AIDS)</option>
+                            <option value="CSE">Computer Science &amp; Engineering (CSE)</option>
+                            <option value="IT">Information Technology (IT)</option>
+                            <option value="MECH">Mechanical Engineering (MECH)</option>
+                            <option value="CIVIL">Civil Engineering (CIVIL)</option>
+                            <option value="EE">Electrical Engineering (EE)</option>
+                            <option value="EXTC">Electronics &amp; Telecommunication (EXTC)</option>
+                            <option value="MBA">Management Studies (MBA)</option>
+                        </select>
+                    </div>
+
+                    <div style="flex:1; min-width:180px;">
+                        <label style="font-size:0.8rem; font-weight:700; color:var(--text-main); display:block; margin-bottom:0.25rem;">Filter by Semester:</label>
+                        <select id="hodSemFilter" class="form-control" onchange="loadHodAnalytics()">
+                            <option value="">All Semesters (Sem 1 to 8)</option>
+                            <option value="1">Semester 1</option>
+                            <option value="2">Semester 2</option>
+                            <option value="3">Semester 3 (Active Cohort)</option>
+                            <option value="4">Semester 4</option>
+                            <option value="5">Semester 5</option>
+                            <option value="6">Semester 6</option>
+                            <option value="7">Semester 7</option>
+                            <option value="8">Semester 8 (Internship Exempt)</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-top:auto;">
+                        <button class="btn btn-primary" onclick="loadHodAnalytics()">🔄 Refresh Analytics</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Cards Grid -->
+            <div id="hodKpiGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+                Loading KPIs...
+            </div>
+
+            <!-- Two-Column Breakdown: AI Tool Adoption & NBA Attainment -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+                <!-- Card 1: Mandatory AI Tools Adoption -->
+                <div class="card">
+                    <h3 style="font-size:1.05rem; margin-top:0; margin-bottom:0.75rem; color:#0f172a;">🤖 Top AI Tools Adoption (Department-wide)</h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">Verified tool use occurrences in student repositories, verified with cryptographic provenance.</p>
+                    <div id="hodAiToolsList">Loading tools...</div>
+                </div>
+
+                <!-- Card 2: NBA / NAAC Attainment -->
+                <div class="card">
+                    <h3 style="font-size:1.05rem; margin-top:0; margin-bottom:0.75rem; color:#0f172a;">📊 NBA Program Outcome (PO/CO) Attainment</h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">Direct attainment metrics mapped to autonomous criteria (Threshold &ge; 70%).</p>
+                    <div id="hodNbaList">Loading attainment...</div>
+                </div>
+            </div>
+
+            <!-- Department Student Roster Table -->
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="font-size:1.05rem; margin:0; color:#0f172a;">Department Student Performance &amp; Portfolio Directory</h3>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Live roster of enrolled candidates, active project progress, and verified Skill Passports.</div>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table" style="width:100%; font-size:0.85rem;">
+                        <thead>
+                            <tr style="background:#f1f5f9; text-align:left;">
+                                <th style="padding:8px 12px;">Roll No</th>
+                                <th style="padding:8px 12px;">Student Name</th>
+                                <th style="padding:8px 12px;">Semester / Branch</th>
+                                <th style="padding:8px 12px;">Active Project</th>
+                                <th style="padding:8px 12px;">Milestones</th>
+                                <th style="padding:8px 12px;">Score</th>
+                                <th style="padding:8px 12px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hodStudentRosterBody">
+                            <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading student roster...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5C: Coordinator Student Onboarding -->
+        <section id="view-coordinator-onboarding" class="section-view">
+            <div class="section-header">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h2>JDCOEM Central Student Onboarding &amp; Bulk Upload</h2>
+                        <p>Upload institutional student spreadsheets branch-wise and semester-wise to auto-provision accounts, initialize Skill Passports, and enable instant Google SSO (@jdcoem.ac.in).</p>
+                    </div>
+                    <span class="badge badge-info" style="font-size:0.8rem; padding:6px 12px;">Hub Coordinator Portal</span>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:1.5rem; margin-bottom:1.5rem;">
+                <!-- Upload Box -->
+                <div class="card">
+                    <h3 style="font-size:1.05rem; margin-top:0; color:#0f172a;">📁 Upload Student Excel / CSV Dataset</h3>
+                    <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem;">
+                        Paste or upload raw CSV/Excel data containing columns: <code>semester, branch, roll_no, name, email</code>. Accounts are instantly linked with <code>ROLE_STUDENT</code> and mapped to their department cohort.
+                    </p>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Default Branch:</label>
+                            <select id="onboardBranch" class="form-control">
+                                <option value="AIDS">Artificial Intelligence &amp; Data Science (AIDS)</option>
+                                <option value="CSE">Computer Science &amp; Engineering (CSE)</option>
+                                <option value="IT">Information Technology (IT)</option>
+                                <option value="MECH">Mechanical Engineering (MECH)</option>
+                                <option value="CIVIL">Civil Engineering (CIVIL)</option>
+                                <option value="EE">Electrical Engineering (EE)</option>
+                                <option value="EXTC">Electronics &amp; Telecommunication (EXTC)</option>
+                                <option value="MBA">Management Studies (MBA)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Default Semester:</label>
+                            <select id="onboardSemester" class="form-control">
+                                <option value="Semester 3">Semester 3</option>
+                                <option value="Semester 1">Semester 1</option>
+                                <option value="Semester 2">Semester 2</option>
+                                <option value="Semester 4">Semester 4</option>
+                                <option value="Semester 5">Semester 5</option>
+                                <option value="Semester 6">Semester 6</option>
+                                <option value="Semester 7">Semester 7</option>
+                                <option value="Semester 8">Semester 8</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-size:0.8rem; font-weight:600;">CSV / Tab-Delimited Data (or Sample):</label>
+                            <button class="btn btn-outline btn-sm" style="font-size:0.7rem; padding:2px 8px;" onclick="loadSampleCsv()">Paste Sample Data</button>
+                        </div>
+                        <textarea id="onboardCsvInput" class="form-control" rows="6" placeholder="semester,branch,roll_no,name,email&#10;Semester 3,AIDS,STU2026101,Neha Deshmukh,neha.deshmukh@jdcoem.ac.in&#10;Semester 3,AIDS,STU2026102,Kunal Patil,kunal.patil@jdcoem.ac.in" style="font-family:monospace; font-size:0.8rem;"></textarea>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span id="onboardResultNotice" style="font-size:0.82rem; font-weight:600; color:#16a34a;"></span>
+                        <button class="btn btn-primary" onclick="submitBulkStudents()">🚀 Import Students &amp; Provision Google SSO</button>
+                    </div>
+                </div>
+
+                <!-- Google SSO Authentication Flow Info -->
+                <div class="card" style="background:#f0f9ff; border-color:#bae6fd;">
+                    <h3 style="font-size:1.05rem; margin-top:0; color:#0369a1;">🔐 Google Workspace SSO Provisioning</h3>
+                    <div style="font-size:0.82rem; color:#0369a1; line-height:1.5;">
+                        <p style="margin-top:0;">
+                            JDCOEM students authenticate seamlessly using their official Google Workspace ID (<code>@jdcoem.ac.in</code>).
+                        </p>
+                        <ul style="padding-left:1.2rem; margin-bottom:1rem;">
+                            <li>No manual passwords required; authenticated via institutional OAuth2.</li>
+                            <li>Automatically enrolls students in their primary academic cohort.</li>
+                            <li>Creates an initialized, digitally verifiable Skill Passport.</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="background:white; border:1px solid #7dd3fc; border-radius:6px; padding:0.75rem;">
+                        <div style="font-weight:700; font-size:0.8rem; color:#0f172a; margin-bottom:0.35rem;">Simulate Student Google SSO Login:</div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <input type="email" id="ssoSimEmail" class="form-control" placeholder="student@jdcoem.ac.in" style="font-size:0.8rem;" value="neha.deshmukh@jdcoem.ac.in">
+                            <button class="btn btn-primary btn-sm" onclick="simulateGoogleLogin()">Login</button>
+                        </div>
+                        <div id="ssoSimResult" style="margin-top:0.5rem; font-size:0.78rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Existing Provisioned Students Table -->
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="font-size:1.05rem; margin:0; color:#0f172a;">Active Provisioned Student Registry</h3>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Students currently active on the AI Innovation Hub.</div>
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="loadCoordinatorStudents()">🔄 Refresh Registry</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table" style="width:100%; font-size:0.85rem;">
+                        <thead>
+                            <tr style="background:#f1f5f9; text-align:left;">
+                                <th style="padding:8px 12px;">Roll Number</th>
+                                <th style="padding:8px 12px;">Full Name</th>
+                                <th style="padding:8px 12px;">Institutional Email</th>
+                                <th style="padding:8px 12px;">Department</th>
+                                <th style="padding:8px 12px;">Branch</th>
+                                <th style="padding:8px 12px;">Google SSO</th>
+                                <th style="padding:8px 12px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coordinatorStudentRosterBody">
+                            <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading provisioned students...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -479,6 +732,178 @@
             </div>
             <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
                 <button class="btn btn-outline btn-sm" onclick="closeModal('curriculumAdminModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: Faculty Project Kit Studio -->
+    <div id="facultyProjectModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:800px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:#0f172a; color:white; padding:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="margin:0; font-size:1.15rem; color:white;">➕ Faculty Project Studio</h3>
+                    <div style="font-size:0.8rem; color:#94a3b8; margin-top:2px;">Author industry-aligned project kits, map them to fixed tracks, and enforce mandatory AI tools.</div>
+                </div>
+                <button onclick="closeModal('facultyProjectModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+                <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Project Title:</label>
+                        <input type="text" id="facProjTitle" class="form-control" placeholder="e.g. Distributed RAG System with Semantic Caching">
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Project Code:</label>
+                        <input type="text" id="facProjCode" class="form-control" placeholder="e.g. PRJ-SWE-2026">
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Target Track:</label>
+                        <select id="facProjTrack" class="form-control">
+                            <option value="trk-01">Track 1: Software Development</option>
+                            <option value="trk-02">Track 2: Data Analytics &amp; ML</option>
+                            <option value="trk-03">Track 3: Automation &amp; AI Agents</option>
+                            <option value="trk-04">Track 4: Engineering &amp; Applied Innovation</option>
+                            <option value="trk-05">Track 5: Entrepreneurship &amp; Business</option>
+                            <option value="trk-06">Track 6: Creative Design &amp; Media</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Domain:</label>
+                        <select id="facProjDomain" class="form-control">
+                            <option value="Software">Software Engineering</option>
+                            <option value="Data">Data Analytics &amp; ML</option>
+                            <option value="Automation">Automation &amp; Agents</option>
+                            <option value="Engineering">Engineering Innovation</option>
+                            <option value="Business">Entrepreneurship &amp; Business</option>
+                            <option value="Creative">Creative Design &amp; Media</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Difficulty Level:</label>
+                        <select id="facProjDifficulty" class="form-control">
+                            <option value="1">Level 1 (Foundational)</option>
+                            <option value="2">Level 2 (Applied)</option>
+                            <option value="3" selected>Level 3 (Advanced Production)</option>
+                            <option value="4">Level 4 (Capstone / Job-Ready)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:0.75rem;">
+                    <label style="font-size:0.8rem; font-weight:600;">Project Problem Statement &amp; Architecture Description:</label>
+                    <textarea id="facProjDesc" class="form-control" rows="3" placeholder="Explain the real-world problem, system architecture, and client requirements."></textarea>
+                </div>
+
+                <div style="margin-bottom:0.75rem;">
+                    <label style="font-size:0.8rem; font-weight:600;">Mandatory AI Tools Required (e.g. GitHub Copilot, Cursor, LangChain, Claude Sonnet):</label>
+                    <input type="text" id="facProjTools" class="form-control" placeholder="GitHub Copilot, Cursor IDE, LangChain, Qdrant Vector DB">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Industry Beneficiary / Client:</label>
+                        <input type="text" id="facProjBeneficiary" class="form-control" placeholder="e.g. Local Healthcare Hospital / Fintech Client">
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Success Metric:</label>
+                        <input type="text" id="facProjSuccessMetric" class="form-control" placeholder="e.g. &lt;100ms Query Latency, 95% Precision">
+                    </div>
+                </div>
+
+                <div style="margin-bottom:0.75rem;">
+                    <label style="font-size:0.8rem; font-weight:600;">Required Milestone Deliverables &amp; Artifacts:</label>
+                    <textarea id="facProjDeliverables" class="form-control" rows="2" placeholder="Milestone 1: Architectural spec; Milestone 2: Backend API; Milestone 3: AI Prompts provenance &amp; test suite; Milestone 4: Final deployment."></textarea>
+                </div>
+            </div>
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('facultyProjectModal')">Cancel</button>
+                <button class="btn btn-primary btn-sm" onclick="saveFacultyProjectKit()">💾 Publish Project to Bank</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: Interactive Competency Assessment Quiz -->
+    <div id="competencyQuizModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:760px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; padding:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 id="quizModalTitle" style="margin:0; font-size:1.15rem; color:white;">🎯 Automated Competency Assessment</h3>
+                    <div id="quizModalSubtitle" style="font-size:0.8rem; color:#e0e7ff; margin-top:2px;">Score &ge; 80% to earn verified skill competency in your JDCOEM Skill Passport.</div>
+                </div>
+                <button onclick="closeModal('competencyQuizModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div id="quizQuestionsContainer" style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+                Loading assessment questions...
+            </div>
+
+            <div id="quizResultNotice" style="display:none; padding:1rem 1.5rem; background:#f0fdf4; border-top:1px solid #bbf7d0;"></div>
+
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Passing threshold: 80% (Instant AI-assisted auto-grading)</span>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="btn btn-outline btn-sm" onclick="closeModal('competencyQuizModal')">Close</button>
+                    <button id="quizSubmitBtn" class="btn btn-primary btn-sm" onclick="submitCompetencyQuiz()">Submit Assessment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: Public Student Portfolio Showcase (@roll) -->
+    <div id="publicPortfolioModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:920px; width:100%; border-radius:12px; box-shadow:0 25px 50px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:94vh;">
+            <div style="background:#0f172a; color:white; padding:1.25rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <img src="/static/images/jdcoem_logo.jpg" alt="Logo" style="height:36px; border-radius:4px; background:white; padding:2px;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.1rem; color:white;">JDCOEM Student Verified Public Portfolio</h3>
+                        <div style="font-size:0.78rem; color:#94a3b8;">Digitally Signed Institutional Portfolio &middot; Autonomously Verified</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button class="btn btn-outline btn-sm" style="color:white; border-color:#475569; font-size:0.75rem;" onclick="copyPortfolioLink()">🔗 Shareable Link</button>
+                    <button onclick="closeModal('publicPortfolioModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                </div>
+            </div>
+
+            <div id="publicPortfolioBody" style="padding:1.5rem; overflow-y:auto; font-size:0.88rem; background:#f8fafc;">
+                Loading public portfolio...
+            </div>
+
+            <div style="background:white; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.75rem; color:#64748b;">🔒 SHA-256 Verifiable Credential issued by JD College of Engineering and Management (Autonomous)</span>
+                <button class="btn btn-primary btn-sm" onclick="closeModal('publicPortfolioModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 8: AI ATS Resume Builder (Harvard Format) -->
+    <div id="resumeBuilderModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:850px; width:100%; border-radius:12px; box-shadow:0 25px 50px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:94vh;">
+            <div style="background:#0f172a; color:white; padding:1.25rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="margin:0; font-size:1.15rem; color:white;">📄 AI Resume Builder (Harvard ATS Format)</h3>
+                    <div style="font-size:0.78rem; color:#94a3b8;">1-Click ATS-optimized tech resume populated from your verified AI Hub projects and competencies.</div>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button class="btn btn-primary btn-sm" onclick="printResume()">🖨️ Print / Save as PDF</button>
+                    <button onclick="closeModal('resumeBuilderModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                </div>
+            </div>
+
+            <div id="resumePrintContainer" style="padding:2rem; overflow-y:auto; background:white; font-family:'Times New Roman', Times, serif; color:#111; line-height:1.4;">
+                Loading ATS resume...
+            </div>
+
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Format: Harvard Tech Standard (100% ATS Readable &amp; Verified)</span>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="btn btn-outline btn-sm" onclick="closeModal('resumeBuilderModal')">Close</button>
+                    <button class="btn btn-primary btn-sm" onclick="printResume()">🖨️ Print / Save as PDF</button>
+                </div>
             </div>
         </div>
     </div>
