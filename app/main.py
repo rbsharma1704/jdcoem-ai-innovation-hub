@@ -4,12 +4,15 @@ Integrates all routers, mounts static assets and secure uploads,
 and provides the unified responsive web application.
 """
 import os
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import engine, Base
+from app.routers.portfolio import render_public_portfolio_page, render_public_resume_page
+from app.database import engine, Base, get_db
+from sqlalchemy.orm import Session
 from app.seed_data import seed_database
 from app.routers import (
     auth, tracks, tools, foundation, projects, student_projects,
@@ -78,6 +81,16 @@ app.include_router(verification.router)
 def serve_home_ui(request: Request):
     """Serves the unified, mobile-first responsive web UI for all roles."""
     return templates.TemplateResponse("index.html", {"request": request, "app_name": settings.APP_NAME})
+
+@app.get("/portfolio/{user_id}", response_class=HTMLResponse)
+def serve_public_student_portfolio(user_id: str, db: Session = Depends(get_db)):
+    """Serves the publicly shareable, verifiable student talent portfolio."""
+    return render_public_portfolio_page(user_id, db)
+
+@app.get("/portfolio/{user_id}/resume", response_class=HTMLResponse)
+def serve_public_student_resume(user_id: str, db: Session = Depends(get_db)):
+    """Serves the printable Harvard ATS-format resume for the student."""
+    return render_public_resume_page(user_id, db)
 
 @app.get("/health")
 def health_check():

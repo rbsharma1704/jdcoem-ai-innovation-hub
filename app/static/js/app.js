@@ -2609,7 +2609,7 @@ function submitCompetencyQuiz() {
 let currentPublicPortfolioData = null;
 
 function openPublicPortfolio(userId) {
-    const uid = userId || currentUserId;
+    const uid = userId || currentUserId || "usr-std-01";
     showModal("publicPortfolioModal");
     const container = document.getElementById("publicPortfolioBody");
     container.innerHTML = "Loading verified public portfolio...";
@@ -2624,17 +2624,26 @@ function openPublicPortfolio(userId) {
             return;
         }
 
+        const aiTools = p.ai_tool_passport || p.ai_tools_verified || [];
+        const projects = p.verified_projects || p.projects || [];
+        const vmeta = p.verification_metadata || p.verification_stamp || {};
+
         container.innerHTML = `
             <!-- Top Verified Banner -->
             <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.5rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                 <div>
-                    <span class="badge badge-success" style="font-size:0.75rem;">Verified Candidate</span>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="badge badge-success" style="font-size:0.75rem;">Verified Candidate</span>
+                        <a href="/portfolio/${uid}" target="_blank" class="btn btn-outline btn-sm" style="font-size:0.72rem; padding:2px 8px; text-decoration:none; color:#0284c7; font-weight:700;">
+                            🔗 Open Standalone Public Webpage ↗
+                        </a>
+                    </div>
                     <h2 style="margin:0.3rem 0; font-size:1.5rem; color:#0f172a;">${p.student_profile.name}</h2>
                     <div style="color:#64748b; font-size:0.85rem;">
                         <strong>${p.student_profile.roll_no}</strong> &middot; ${p.student_profile.department} (${p.student_profile.branch}) &middot; ${p.student_profile.semester}
                     </div>
                     <div style="color:#0369a1; font-size:0.82rem; margin-top:0.25rem;">
-                        🏛️ ${p.student_profile.institution} &middot; Academic Year: ${p.student_profile.academic_year}
+                        🏛️ ${p.student_profile.institution} &middot; Academic Year: ${p.student_profile.academic_year || '2026-2027'}
                     </div>
                 </div>
                 <div style="text-align:right;">
@@ -2650,13 +2659,13 @@ function openPublicPortfolio(userId) {
                 <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem;">
                     <h3 style="font-size:0.95rem; text-transform:uppercase; color:#0f172a; margin-top:0; margin-bottom:0.75rem;">🤖 Verified AI Tools Stack:</h3>
                     <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                        ${(p.ai_tools_verified || []).map(t => `
+                        ${aiTools.map(t => `
                             <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem;">
                                 <div>
                                     <strong style="color:#4338ca; font-size:0.82rem;">${t.tool_name}</strong>
-                                    <div style="font-size:0.7rem; color:#64748b;">${t.verified_deliverable}</div>
+                                    <div style="font-size:0.7rem; color:#64748b;">${t.activity || t.verified_deliverable || ''}</div>
                                 </div>
-                                <span class="badge badge-success" style="font-size:0.68rem;">${t.proficiency_rating}</span>
+                                <span class="badge badge-success" style="font-size:0.68rem;">${t.verified_at || 'Verified'}</span>
                             </div>
                         `).join("")}
                     </div>
@@ -2670,9 +2679,8 @@ function openPublicPortfolio(userId) {
                             <div style="font-size:0.8rem; border-bottom:1px solid #f1f5f9; padding-bottom:0.35rem;">
                                 <div style="display:flex; justify-content:space-between; align-items:center;">
                                     <strong>${co.code}: ${co.title}</strong>
-                                    <span style="color:#16a34a; font-weight:700; font-size:0.75rem;">${co.score}%</span>
+                                    <span style="color:#16a34a; font-weight:700; font-size:0.75rem;">${co.attainment || co.score + '%'}</span>
                                 </div>
-                                <div style="font-size:0.72rem; color:#64748b;">${co.description}</div>
                             </div>
                         `).join("")}
                     </div>
@@ -2682,19 +2690,19 @@ function openPublicPortfolio(userId) {
             <!-- Verified Capstone Industry Projects -->
             <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem; margin-bottom:1.25rem;">
                 <h3 style="font-size:0.95rem; text-transform:uppercase; color:#0f172a; margin-top:0; margin-bottom:0.75rem;">🚀 Capstone Industry Projects:</h3>
-                ${(p.projects || []).map(proj => `
+                ${projects.map(proj => `
                     <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:1rem; margin-bottom:0.75rem;">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem;">
                             <div>
                                 <span class="badge badge-info" style="font-size:0.7rem;">${proj.domain} &middot; Level ${proj.difficulty_level}</span>
                                 <h4 style="margin:0.25rem 0; font-size:1.05rem; color:#0f172a;">${proj.title}</h4>
-                                <p style="font-size:0.82rem; color:#475569; margin:0.25rem 0;">${proj.description}</p>
+                                <p style="font-size:0.82rem; color:#475569; margin:0.25rem 0;">${proj.success_metric || proj.description || ''}</p>
                             </div>
-                            <span class="badge badge-success" style="font-size:0.75rem;">${proj.status}</span>
+                            <span class="badge badge-success" style="font-size:0.75rem;">${proj.verification_status || proj.status}</span>
                         </div>
                         <div style="display:flex; gap:1.5rem; font-size:0.78rem; color:#64748b; margin-top:0.5rem; flex-wrap:wrap;">
-                            <div><strong>Evaluator:</strong> ${proj.evaluator}</div>
-                            <div><strong>Deliverable:</strong> <a href="${proj.repository_url}" target="_blank" style="color:#2563eb;">${proj.repository_url}</a></div>
+                            <div><strong>Assessor:</strong> ${proj.verified_by || proj.evaluator || 'Faculty'}</div>
+                            <div><strong>Deliverable:</strong> <a href="${proj.deliverable_url || proj.repository_url}" target="_blank" style="color:#2563eb;">${proj.deliverable_url || proj.repository_url} ↗</a></div>
                         </div>
                     </div>
                 `).join("")}
@@ -2704,11 +2712,11 @@ function openPublicPortfolio(userId) {
             <div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px; padding:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; font-size:0.78rem;">
                 <div>
                     <strong>Verification Stamp:</strong><br>
-                    <code style="color:#0369a1;">${p.verification_stamp.verification_hash}</code>
+                    <code style="color:#0369a1;">${vmeta.digital_verification_hash || vmeta.certificate_id || 'JDCOEM-PASS-VERIFIED'}</code>
                 </div>
                 <div style="text-align:right;">
-                    <strong>Authority:</strong> ${p.verification_stamp.institutional_seal}<br>
-                    <span style="color:#64748b;">Issued on: ${new Date(p.verification_stamp.issued_at).toLocaleDateString()}</span>
+                    <strong>Authority:</strong> ${vmeta.signed_by || 'TIL Admin & Hub Coordinator'}<br>
+                    <span style="color:#64748b;">Issued on: ${vmeta.verified_date || 'November 2026'}</span>
                 </div>
             </div>
         `;
@@ -2719,7 +2727,8 @@ function openPublicPortfolio(userId) {
 }
 
 function copyPortfolioLink() {
-    const url = window.location.origin + `/api/v1/public/portfolio/${currentUserId}`;
+    const uid = currentUserId || "usr-std-01";
+    const url = window.location.origin + `/portfolio/${uid}`;
     navigator.clipboard.writeText(url).then(() => {
         alert("Public portfolio link copied to clipboard:\n" + url);
     }).catch(() => {

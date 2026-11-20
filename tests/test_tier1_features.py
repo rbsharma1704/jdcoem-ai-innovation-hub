@@ -100,3 +100,28 @@ def test_hod_nba_naac_report_endpoints():
     assert "NBA TIER-II & NAAC" in resp_html.text
     assert "JD College of Engineering and Management" in resp_html.text
 
+
+def test_public_portfolio_standalone_html_pages():
+    """Verify public standalone HTML portfolio and resume pages load with full metadata."""
+    # 1. Public Portfolio Webpage by user_id
+    resp = client.get("/portfolio/usr-std-01")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "Arun Kumar" in resp.text
+    assert "JD College of Engineering and Management" in resp.text
+    assert "Cryptographic Provenance Stamp" in resp.text
+    assert "Verified Industry Capstone Projects" in resp.text
+
+    # 2. Public Portfolio Webpage by Roll Number
+    resp_roll = client.get("/portfolio/STU2026001")
+    assert resp_roll.status_code == 200
+    assert "Arun Kumar" in resp_roll.text
+
+    # 3. Public Harvard ATS Resume Webpage
+    resp_resume = client.get("/portfolio/usr-std-01/resume")
+    assert resp_resume.status_code == 200
+    assert "text/html" in resp_resume.headers["content-type"]
+    assert "Harvard ATS Resume" in resp_resume.text
+    assert "Technical Skills &amp; AI Stack" in resp_resume.text
+
+
