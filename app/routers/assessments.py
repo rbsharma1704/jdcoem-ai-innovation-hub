@@ -92,6 +92,158 @@ DEFAULT_QUESTIONS_BY_STAGE = {
             "explanation": "Context Precision and Context Recall evaluate the quality of the retriever before text generation occurs."
         }
     ],
+    "AGENTS": [
+        {
+            "id": "q1",
+            "question": "In multi-agent frameworks like CrewAI or AutoGen, what is the primary role of the 'Router/Manager' agent pattern?",
+            "options": [
+                "It delegates user requests to specialized sub-agents based on their personas and aggregates their intermediate outputs.",
+                "It compiles Python source code into native machine assembly.",
+                "It deletes all execution logs after every turn to save memory.",
+                "It prevents agents from executing external API calls."
+            ],
+            "correct_index": 0,
+            "explanation": "Router/Manager agents orchestrate multi-agent workflows by breaking broad goals into specialized sub-tasks and delegating them to expert personas."
+        },
+        {
+            "id": "q2",
+            "question": "Which mechanism ensures deterministic, schema-safe tool calling in LLM agent workflows?",
+            "options": [
+                "Structured function calling with strict Pydantic / JSON Schema validation.",
+                "Prompting the model in freeform conversational text without typing.",
+                "Increasing the temperature parameter to 1.5.",
+                "Disabling HTTP response validation."
+            ],
+            "correct_index": 0,
+            "explanation": "Structured tool calling backed by JSON schema/Pydantic validation guarantees that parameters conform to expected types before execution."
+        },
+        {
+            "id": "q3",
+            "question": "In production agent observability (e.g. LangSmith, LangFuse), what distinguishes a 'Trace' from a 'Span'?",
+            "options": [
+                "A Trace represents the end-to-end request lifecycle, while a Span represents an individual sub-step or tool call within it.",
+                "A Trace is an image and a Span is a text document.",
+                "A Trace only runs on CPU while a Span executes on GPU.",
+                "There is no architectural difference between them."
+            ],
+            "correct_index": 0,
+            "explanation": "OpenTelemetry standards define a Trace as the entire invocation journey, composed of child Spans representing discrete operations."
+        }
+    ],
+    "ENG": [
+        {
+            "id": "q1",
+            "question": "When optimizing a deep learning model for microcontroller deployment (TinyML) using TensorFlow Lite Micro, which technique converts 32-bit floating point weights into 8-bit integers?",
+            "options": [
+                "Post-Training Quantization (PTQ) or Quantization-Aware Training (QAT).",
+                "Overclocking the microcontroller clock frequency.",
+                "Increasing the hidden layer dimensions by 4x.",
+                "Converting the weights into an audio stream."
+            ],
+            "correct_index": 0,
+            "explanation": "INT8 quantization compresses neural network models by up to 75% and accelerates integer arithmetic on low-power edge microcontrollers."
+        },
+        {
+            "id": "q2",
+            "question": "In generative design and topology optimization for mechanical components, what is the primary computational objective?",
+            "options": [
+                "Maximizing structural stiffness while minimizing material mass and volume under given boundary load constraints.",
+                "Maximizing the raw physical weight of the manufactured part.",
+                "Removing all CAD constraints and safety factors.",
+                "Converting the 3D model into an MP3 audio file."
+            ],
+            "correct_index": 0,
+            "explanation": "Topology optimization algorithms iteratively redistribute material within a design space to achieve maximum stiffness under load."
+        },
+        {
+            "id": "q3",
+            "question": "When deploying computer vision models (e.g. YOLOv8) on edge gateways for real-time manufacturing defect inspection, which metric measures throughput?",
+            "options": [
+                "Frames Per Second (FPS) and end-to-end inference latency in milliseconds.",
+                "The RGB color code of the gateway aluminum enclosure.",
+                "The number of pixels in the camera brand logo.",
+                "The filesystem cluster block size."
+            ],
+            "correct_index": 0,
+            "explanation": "Automated visual inspection requires high FPS (>30-60 FPS) and sub-50ms latency to detect and divert defective units on high-speed industrial assembly lines."
+        }
+    ],
+    "BIZ": [
+        {
+            "id": "q1",
+            "question": "When conducting AI-assisted market sizing for an early-stage venture, what do the acronyms TAM, SAM, and SOM represent?",
+            "options": [
+                "Total Addressable Market, Serviceable Addressable Market, and Serviceable Obtainable Market.",
+                "Technical Architecture Metric, Software Automation Module, and System Output Model.",
+                "Time-Averaged Measurement, Serial Access Memory, and Synchronous Operation Mode.",
+                "Tax Assessment Method, Standard Accounting Metric, and Sales Order Management."
+            ],
+            "correct_index": 0,
+            "explanation": "TAM represents global market demand, SAM is the target segment within reach, and SOM is the realistic share captured by the business."
+        },
+        {
+            "id": "q2",
+            "question": "In unit economics analysis for AI SaaS products, what ratio of Customer Lifetime Value (LTV) to Customer Acquisition Cost (CAC) is considered healthy for sustainable scale?",
+            "options": [
+                "LTV : CAC >= 3 : 1 with a CAC payback period under 12 months.",
+                "LTV : CAC <= 0.5 : 1 (spending twice what customers pay over their lifetime).",
+                "LTV must always equal zero.",
+                "CAC should be 100 times greater than LTV."
+            ],
+            "correct_index": 0,
+            "explanation": "An LTV:CAC ratio of 3:1 or higher ensures that customer revenue comfortably amortizes acquisition, cloud infrastructure, and operational costs."
+        },
+        {
+            "id": "q3",
+            "question": "In AI-driven dynamic pricing algorithms, what economic principle measures the percentage change in quantity demanded resulting from a percentage change in price?",
+            "options": [
+                "Price Elasticity of Demand.",
+                "Marginal Cloud Compute Cost.",
+                "Gross Domestic Product (GDP).",
+                "Compound Annual Growth Rate (CAGR)."
+            ],
+            "correct_index": 0,
+            "explanation": "Price elasticity of demand determines whether raising or lowering pricing optimizes overall gross revenue based on consumer price sensitivity."
+        }
+    ],
+    "MEDIA": [
+        {
+            "id": "q1",
+            "question": "In generative UI/UX workflows, what is the role of 'Design Tokens' when translating AI-synthesized wireframes into production web code?",
+            "options": [
+                "They define atomic design variables (colors, typography, spacing, border radii) that maintain brand consistency across platforms.",
+                "They act as cryptocurrency tokens for purchasing graphics.",
+                "They compress video files into ZIP archives.",
+                "They replace all CSS stylesheets with raw pixel bitmaps."
+            ],
+            "correct_index": 0,
+            "explanation": "Design tokens are platform-agnostic design decisions (e.g., --color-primary, --space-4) that sync design tools (Figma) with frontend codebases."
+        },
+        {
+            "id": "q2",
+            "question": "When generating cinematic video with diffusion-based AI video generators (e.g. Runway, Sora, Luma), what technique maintains consistent subject identity across shots?",
+            "options": [
+                "Conditioning on reference image embeddings (IP-Adapter) and keyframe motion control.",
+                "Generating completely random seeds for every single frame.",
+                "Increasing the frame rate to 1000 FPS without conditioning.",
+                "Lowering the resolution to 16x16 pixels."
+            ],
+            "correct_index": 0,
+            "explanation": "IP-Adapters and reference-conditioned embeddings preserve character facial features, styling, and clothing across varied camera angles and movements."
+        },
+        {
+            "id": "q3",
+            "question": "Under commercial copyright regulations for AI-generated visual media, what is a crucial requirement for institutional and enterprise campaigns?",
+            "options": [
+                "Verifying that commercial generation models were trained on licensed datasets and documenting significant human creative authorship.",
+                "Assuming all internet images are in the public domain without licensing.",
+                "Watermarking the image with competitor logos.",
+                "Removing all artist attribution from the contract."
+            ],
+            "correct_index": 0,
+            "explanation": "Commercial copyright protection and legal indemnity require models trained on lawful assets and substantial human editorial intervention."
+        }
+    ],
     "GENERIC": [
         {
             "id": "q1",
@@ -137,6 +289,26 @@ class QuizSubmission(BaseModel):
     answers: Dict[str, Any]  # question_id -> selected_index or option string
 
 
+def _get_track_category(mod: Module) -> str:
+    """Resolves module to its designated track question bank category."""
+    code = (mod.code or "").upper()
+    track_id = (mod.track_id or "").lower()
+
+    if "SWE" in code or "trk-01" in track_id:
+        return "SWE"
+    elif "DA" in code or "DAML" in code or "trk-02" in track_id:
+        return "DAML"
+    elif "AGN" in code or "AGENT" in code or "trk-03" in track_id:
+        return "AGENTS"
+    elif "ENG" in code or "trk-04" in track_id:
+        return "ENG"
+    elif "BIZ" in code or "trk-05" in track_id:
+        return "BIZ"
+    elif "MED" in code or "MEDIA" in code or "trk-06" in track_id:
+        return "MEDIA"
+    return "GENERIC"
+
+
 @router.get("/modules/{module_id}/quiz")
 def get_module_quiz(module_id: str, db: Session = Depends(get_db)):
     """Returns the competency quiz questions for the specified module (without correct answers)."""
@@ -144,12 +316,7 @@ def get_module_quiz(module_id: str, db: Session = Depends(get_db)):
     if not mod:
         raise HTTPException(status_code=404, detail="Module not found")
 
-    category = "GENERIC"
-    if "SWE" in mod.code or "trk-01" in mod.track_id:
-        category = "SWE"
-    elif "DA" in mod.code or "DAML" in mod.code or "trk-02" in mod.track_id:
-        category = "DAML"
-
+    category = _get_track_category(mod)
     raw_questions = DEFAULT_QUESTIONS_BY_STAGE.get(category, DEFAULT_QUESTIONS_BY_STAGE["GENERIC"])
 
     # Return questions sanitized of correct_index
@@ -187,12 +354,7 @@ def submit_module_quiz(
     if not mod:
         raise HTTPException(status_code=404, detail="Module not found")
 
-    category = "GENERIC"
-    if "SWE" in mod.code or "trk-01" in mod.track_id:
-        category = "SWE"
-    elif "DA" in mod.code or "DAML" in mod.code or "trk-02" in mod.track_id:
-        category = "DAML"
-
+    category = _get_track_category(mod)
     master_questions = DEFAULT_QUESTIONS_BY_STAGE.get(category, DEFAULT_QUESTIONS_BY_STAGE["GENERIC"])
 
     total = len(master_questions)
