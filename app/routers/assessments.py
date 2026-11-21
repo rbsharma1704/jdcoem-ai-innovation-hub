@@ -261,6 +261,14 @@ def submit_module_quiz(
         db.add(evidence)
         db.commit()
 
+    next_mod = None
+    if passed:
+        next_mod = db.query(Module).filter(
+            Module.track_id == mod.track_id,
+            Module.display_order > mod.display_order,
+            Module.status == "published"
+        ).order_by(Module.display_order).first()
+
     return {
         "message": f"Quiz Completed! Score: {score_percent}% ({'PASSED & VERIFIED' if passed else 'NEEDS RETAKE - Pass mark is 80%'})",
         "data": {
@@ -268,6 +276,11 @@ def submit_module_quiz(
             "correct_count": correct_count,
             "total_questions": total,
             "passed": passed,
-            "feedback": feedback
+            "feedback": feedback,
+            "next_milestone_unlocked": {
+                "module_id": next_mod.id,
+                "code": next_mod.code,
+                "title": next_mod.title
+            } if next_mod else None
         }
     }

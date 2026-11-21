@@ -8,11 +8,16 @@ tracks and modules, and self-paced student progress tracking.
 """
 import json
 from datetime import datetime
+import re
 from typing import Optional, List
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Track, Module, User, StudentModuleProgress, ToolUseEvidence
+from app.models import (
+    Track, Module, User, StudentModuleProgress, ToolUseEvidence,
+    StudentTrackSelection, Cohort
+)
 from app.schemas import ModuleCreate, ModuleUpdate, ModuleProgressUpdate
 from app.security import (
     get_current_user, require_role,
@@ -20,6 +25,11 @@ from app.security import (
 )
 
 router = APIRouter(prefix="/api/v1/tracks", tags=["Learning Tracks & Modules"])
+
+
+class TrackEnrollRequest(BaseModel):
+    track_id: str
+    cohort_id: Optional[str] = None
 
 
 def _module_dict(m: Module) -> dict:
@@ -145,6 +155,195 @@ def get_my_module_progress(
         for r in records
     }
     return {"data": progress_map, "meta": {"total": len(records)}}
+
+
+def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
+    """Computes assessment-gated milestone roadmap for a student in a track."""
+    track = db.query(Track).filter(Track.id == track_id).first()
+    if not track:
+        return {"has_active_track": False, "track": None, "milestones": []}
+
+    modules = db.query(Module).filter(
+        Module.track_id == track.id,
+        Module.status == "published"
+    ).order_by(Module.display_order).all()
+
+    progress_records = db.query(StudentModuleProgress).filter(
+        StudentModuleProgress.student_id == student_id,
+        StudentModuleProgress.module_id.in_([m.id for m in modules])
+    ).all()
+    progress_by_mod = {p.module_id: p for p in progress_records}
+
+    milestones = []
+    completed_count = 0
+    previous_completed = True  # Milestone 1 is always unlocked
+
+    for idx, mod in enumerate(modules, start=1):
+        prog = progress_by_mod.get(mod.id)
+        is_completed = (prog is not None and prog.status == "completed")
+
+        score_percent = None
+        if is_completed:
+            completed_count += 1
+            if prog and prog.evidence_notes and "%" in prog.evidence_notes:
+                try:
+                    match = re.search(r"(\d+)%", prog.evidence_notes)
+                    score_percent = int(match.group(1)) if match else 100
+                except Exception:
+                    score_percent = 100
+            else:
+                score_percent = 100
+            m_status = "completed"
+            is_unlocked = True
+        elif previous_completed:
+            m_status = "active"
+            is_unlocked = True
+        else:
+            m_status = "locked"
+            is_unlocked = False
+
+        previous_completed = is_completed
+
+        ai_tools = []
+        if mod.ai_tools:
+            try:
+                ai_tools = json.loads(mod.ai_tools)
+            except Exception:
+                ai_tools = []
+
+        curated_courses = []
+        if mod.curated_courses:
+            try:
+                curated_courses = json.loads(mod.curated_courses)
+            except Exception:
+                curated_courses = []
+
+        milestones.append({
+            "milestone_number": idx,
+            "module_id": mod.id,
+            "code": mod.code,
+            "title": mod.title,
+            "description": mod.description,
+            "stage": getattr(mod, "stage", "Beginner") or "Beginner",
+            "estimated_duration": getattr(mod, "estimated_duration", "8-12 Hours (Self-paced)"),
+            "prerequisites": getattr(mod, "prerequisites", "None"),
+            "learning_outcomes": mod.learning_outcomes,
+            "exercise_instructions": mod.exercise_instructions,
+            "ai_tools": ai_tools,
+            "curated_courses": curated_courses,
+            "status": m_status,
+            "is_unlocked": is_unlocked,
+            "score_percent": score_percent,
+            "completed_at": prog.completed_at.isoformat() if (prog and prog.completed_at) else None
+        })
+
+    total_count = len(modules)
+    progress_percent = round((completed_count / max(total_count, 1)) * 100, 1)
+
+    active_num = 1
+    for m in milestones:
+        if m["status"] == "active":
+            active_num = m["milestone_number"]
+            break
+        elif m["status"] == "completed":
+            active_num = min(m["milestone_number"] + 1, total_count)
+
+    track_enrich = _track_dict(track)
+
+    return {
+        "has_active_track": True,
+        "track": track_enrich,
+        "progress_summary": {
+            "completed_milestones": completed_count,
+            "total_milestones": total_count,
+            "progress_percent": progress_percent,
+            "current_milestone_number": active_num,
+            "is_track_completed": (completed_count == total_count and total_count > 0),
+            "status": "Completed" if (completed_count == total_count and total_count > 0) else ("In Progress" if completed_count > 0 else "Ready to Begin")
+        },
+        "milestones": milestones
+    }
+
+
+@router.get("/my-journey")
+def get_my_track_journey(
+    track_id: Optional[str] = Query(None, description="Optional track ID to inspect or preview"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Returns student's active track roadmap with 6 assessment-gated milestones,
+    completion states, unlocking gates, and overall track progress.
+    """
+    target_track_id = track_id
+
+    if not target_track_id:
+        active_sel = db.query(StudentTrackSelection).filter(
+            StudentTrackSelection.student_id == current_user.id,
+            StudentTrackSelection.status == "active"
+        ).order_by(StudentTrackSelection.selected_at.desc()).first()
+
+        if active_sel:
+            target_track_id = active_sel.track_id
+        else:
+            if current_user.id == "usr-std-01":
+                target_track_id = "trk-01"
+            else:
+                return {
+                    "data": {
+                        "has_active_track": False,
+                        "track": None,
+                        "progress_summary": None,
+                        "milestones": []
+                    }
+                }
+
+    journey = _compute_track_journey(current_user.id, target_track_id, db)
+    return {"data": journey}
+
+
+@router.post("/enroll")
+def enroll_in_track(
+    payload: TrackEnrollRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Enrolls the student in one of the 6 fixed tracks, launches their sequential
+    milestone roadmap, and unlocks Milestone 1.
+    """
+    track = db.query(Track).filter(Track.id == payload.track_id).first()
+    if not track:
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    cohort = None
+    if payload.cohort_id:
+        cohort = db.query(Cohort).filter(Cohort.id == payload.cohort_id).first()
+    if not cohort:
+        cohort = db.query(Cohort).filter(Cohort.status == "active").first()
+    cohort_id = cohort.id if cohort else "cohort-sem3-pilot"
+
+    # Mark prior active selection as superseded
+    db.query(StudentTrackSelection).filter(
+        StudentTrackSelection.student_id == current_user.id,
+        StudentTrackSelection.cohort_id == cohort_id,
+        StudentTrackSelection.status == "active"
+    ).update({"status": "superseded"})
+
+    selection = StudentTrackSelection(
+        student_id=current_user.id,
+        cohort_id=cohort_id,
+        track_id=payload.track_id,
+        status="active"
+    )
+    db.add(selection)
+    db.commit()
+
+    journey = _compute_track_journey(current_user.id, payload.track_id, db)
+    return {
+        "message": f"Successfully enrolled in {track.name}. Your milestone journey is live!",
+        "data": journey
+    }
 
 
 @router.get("/{track_id}")

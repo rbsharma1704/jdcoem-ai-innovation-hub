@@ -357,10 +357,15 @@ function loadTracks() {
                     ` : '';
 
                     card.innerHTML = `
-                        <div class="card-meta">
-                            <span class="badge badge-info">Track ${trk.code}</span>
-                            <span class="badge badge-success">v${trk.version} Published</span>
-                            <span class="badge badge-info">${trk.module_count} Modules</span>
+                        <div class="card-meta" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                            <div style="display:flex; gap:0.4rem; align-items:center;">
+                                <span class="badge badge-info">Track ${trk.code}</span>
+                                <span class="badge badge-success">v${trk.version} Published</span>
+                                <span class="badge badge-info">${trk.module_count} Modules</span>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="enrollInTrack('${trk.id}', '${trk.name}')" style="font-size:0.75rem; padding:4px 12px; font-weight:700;">
+                                🚀 Enroll &amp; Launch Milestones
+                            </button>
                         </div>
                         <h3 class="card-title">${trk.name}</h3>
                         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.9rem;">${trk.description}</p>
@@ -1186,8 +1191,248 @@ function selectStudentProject(projectKitId) {
 // 4. Student Workspace View
 function loadStudentWorkspace() {
     loadFoundationStatus();
+    loadTrackJourney();
     loadCurrentStudentProject();
     loadSkillPassport();
+}
+
+function enrollInTrack(trackId, trackName) {
+    fetch("/api/v1/tracks/enroll", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ track_id: trackId })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(res.message || `Successfully enrolled in ${trackName}!`);
+        loadStudentWorkspace();
+        switchView("view-student-workspace");
+    })
+    .catch(err => alert("Error enrolling in track: " + err));
+}
+
+function loadTrackJourney() {
+    const container = document.getElementById("trackJourneyContainer");
+    if (!container) return;
+
+    fetch("/api/v1/tracks/my-journey", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        const d = res.data;
+        if (!d || !d.has_active_track || !d.track) {
+            container.innerHTML = `
+                <div class="card" style="border: 2px dashed #38bdf8; background: #f0f9ff; text-align: center; padding: 2rem;">
+                    <span style="font-size: 2.2rem;">🚀</span>
+                    <h3 style="margin: 0.5rem 0; color: #0369a1;">Select Your Primary Learning Track</h3>
+                    <p style="font-size: 0.85rem; color: #64748b; max-width: 580px; margin: 0 auto 1.5rem auto;">
+                        Choose 1 of the 6 centrally curated industry tracks to launch your 6 assessment-gated milestones roadmap. Every milestone unlocks upon scoring &ge;80% in its practical competency assessment.
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; text-align: left;">
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-01', 'AI-assisted Software Development')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">💻 Software Development</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">Copilot, Cursor IDE, TDD &amp; REST APIs</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 1</button>
+                        </div>
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-02', 'Data Analytics & Machine Learning')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">📊 Data Analytics &amp; ML</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">AutoML, RAG, XAI &amp; Fine-tuning</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 2</button>
+                        </div>
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-03', 'Automation & AI Agents')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">🤖 Automation &amp; AI Agents</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">LangChain, Tool Calling &amp; Swarms</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 3</button>
+                        </div>
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-04', 'Engineering & Applied Innovation')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">⚙️ Applied Innovation</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">TinyML, Edge AI, Generative CAD</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 4</button>
+                        </div>
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-05', 'AI for Entrepreneurship & Business')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">💼 AI for Business</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">Market Sizing &amp; Venture Pitching</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 5</button>
+                        </div>
+                        <div class="card" style="margin:0; padding:1rem; cursor:pointer; border:1px solid #bae6fd; background:white;" onclick="enrollInTrack('trk-06', 'AI for Creative Design & Digital Media')">
+                            <strong style="color:#0284c7; font-size:0.88rem;">🎨 Creative Design &amp; Media</strong>
+                            <p style="font-size:0.75rem; color:#64748b; margin:4px 0 8px 0;">Design Systems &amp; AI Video</p>
+                            <button class="btn btn-primary btn-sm" style="width:100%;">Select Track 6</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const t = d.track;
+        const p = d.progress_summary;
+        const milestones = d.milestones || [];
+        const activeM = milestones.find(m => m.status === "active") || milestones[milestones.length - 1];
+
+        // Milestone Stepper HTML
+        const stepperHtml = milestones.map(m => {
+            const isComp = m.status === "completed";
+            const isAct = m.status === "active";
+            const bg = isComp ? "#16a34a" : (isAct ? "#0284c7" : "#cbd5e1");
+            const color = (isComp || isAct) ? "#ffffff" : "#475569";
+            const icon = isComp ? "✓" : (isAct ? `M${m.milestone_number}` : "🔒");
+            const shadow = isAct ? "box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.25);" : "";
+
+            return `
+                <div style="display:flex; flex-direction:column; align-items:center; text-align:center; min-width:85px; position:relative;">
+                    <div style="width:36px; height:36px; border-radius:50%; background:${bg}; color:${color}; font-weight:700; font-size:0.8rem; display:flex; align-items:center; justify-content:center; margin-bottom:4px; ${shadow} transition:all 0.3s ease;">
+                        ${icon}
+                    </div>
+                    <div style="font-size:0.75rem; font-weight:700; color:#0f172a;">${m.code}</div>
+                    <div style="font-size:0.68rem; color:${isComp ? '#16a34a' : (isAct ? '#0284c7' : '#64748b')}; font-weight:600;">
+                        ${isComp ? `Cleared (${m.score_percent || 100}%)` : (isAct ? 'In Progress' : 'Locked')}
+                    </div>
+                </div>
+            `;
+        }).join(`
+            <div style="flex:1; height:3px; background:#e2e8f0; margin-top:18px; min-width:20px;"></div>
+        `);
+
+        // Target roles string
+        const rolesList = Array.isArray(t.target_roles) ? t.target_roles.map(r => r.title || r).slice(0, 3) : [];
+
+        container.innerHTML = `
+            <div class="card" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:12px; padding:1.25rem; margin-bottom:1.5rem; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
+                <!-- Top Track Roadmap Header -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span class="badge badge-success" style="font-size:0.72rem; padding:3px 8px;">Active Learning Roadmap</span>
+                            <span class="badge badge-info" style="font-size:0.72rem; padding:3px 8px;">Track ${t.code}</span>
+                        </div>
+                        <h3 style="margin:0.35rem 0 0.2rem 0; font-size:1.25rem; color:#0f172a;">${t.name}</h3>
+                        <p style="font-size:0.82rem; color:#64748b; margin:0;">
+                            ${rolesList.length ? `Target Roles: <strong>${rolesList.join(", ")}</strong> &middot; ` : ""}
+                            6 Assessment-Gated Progression Milestones
+                        </p>
+                    </div>
+                    <div style="text-align:right;">
+                        <button class="btn btn-outline btn-sm" onclick="switchView('view-tracks')" style="font-size:0.75rem; padding:4px 10px;">
+                            🔄 Change Track
+                        </button>
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">
+                            ${p.completed_milestones} of ${p.total_milestones} Cleared (${p.progress_percent}%)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Animated Track Progress Bar -->
+                <div style="background:#e2e8f0; border-radius:999px; height:8px; overflow:hidden; margin-bottom:1.5rem;">
+                    <div style="background:linear-gradient(90deg, #0284c7 0%, #16a34a 100%); height:100%; width:${p.progress_percent}%; transition:width 0.5s ease;"></div>
+                </div>
+
+                <!-- Milestone Stepper -->
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1rem 0.5rem; margin-bottom:1.25rem; overflow-x:auto;">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; min-width:540px; padding:0 0.5rem;">
+                        ${stepperHtml}
+                    </div>
+                </div>
+
+                <!-- Active Milestone Focus Card -->
+                ${activeM && activeM.status !== "completed" ? `
+                    <div style="background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #7dd3fc; border-radius:10px; padding:1.25rem; margin-bottom:1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
+                            <div>
+                                <span class="badge badge-info" style="font-size:0.7rem;">Milestone ${activeM.milestone_number} Focus &middot; ${activeM.stage}</span>
+                                <h4 style="margin:0.25rem 0; font-size:1.1rem; color:#0369a1;">
+                                    ${activeM.code}: ${activeM.title}
+                                </h4>
+                                <div style="font-size:0.8rem; color:#475569;">
+                                    ⏱️ Estimated Effort: ${activeM.estimated_duration}
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" onclick="openCompetencyQuiz('${activeM.module_id}', '${activeM.code}', '${activeM.title.replace(/'/g, "\\'")}')" style="box-shadow:0 4px 6px -1px rgba(2, 132, 199, 0.4); font-weight:700;">
+                                🎯 Take Milestone Assessment (80% to Clear)
+                            </button>
+                        </div>
+
+                        <p style="font-size:0.84rem; color:#334155; line-height:1.45; margin-bottom:0.75rem;">
+                            ${activeM.description}
+                        </p>
+
+                        <!-- AI Tools for this milestone -->
+                        ${activeM.ai_tools && activeM.ai_tools.length ? `
+                            <div style="margin-bottom:0.6rem; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <span style="font-size:0.75rem; font-weight:700; color:#0369a1;">Required AI Tools:</span>
+                                ${activeM.ai_tools.map(tool => `
+                                    <span style="background:white; border:1px solid #7dd3fc; color:#0369a1; padding:2px 8px; border-radius:4px; font-size:0.72rem; font-weight:600;">
+                                        🤖 ${tool}
+                                    </span>
+                                `).join("")}
+                            </div>
+                        ` : ''}
+
+                        <!-- Exercise instructions -->
+                        ${activeM.exercise_instructions ? `
+                            <div style="background:white; border:1px solid #bae6fd; border-radius:6px; padding:0.65rem 0.85rem; font-size:0.78rem; color:#1e293b;">
+                                <strong>📋 Practical Exercise:</strong> ${activeM.exercise_instructions}
+                            </div>
+                        ` : ''}
+                    </div>
+                ` : `
+                    <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:1.25rem; text-align:center; margin-bottom:1rem;">
+                        <span style="font-size:2rem;">🏆</span>
+                        <h4 style="margin:0.25rem 0; font-size:1.15rem; color:#15803d;">Track Mastery Achieved!</h4>
+                        <p style="font-size:0.85rem; color:#166534; margin:0 0 1rem 0;">
+                            You have successfully completed all 6 assessment-gated milestones in <strong>${t.name}</strong>. Your verifiable Track Honor Certificate is active in your public portfolio.
+                        </p>
+                        <div style="display:flex; justify-content:center; gap:0.5rem;">
+                            <button class="btn btn-primary btn-sm" onclick="openPublicPortfolio(currentUserId)">🎓 View in Public Portfolio</button>
+                            <button class="btn btn-outline btn-sm" onclick="openResumeBuilder(currentUserId)">📄 View ATS Resume</button>
+                        </div>
+                    </div>
+                `}
+
+                <!-- All 6 Milestones Accordion Details -->
+                <details style="font-size:0.82rem; color:#475569;">
+                    <summary style="cursor:pointer; font-weight:700; color:#0284c7; padding:0.35rem 0;">
+                        📋 View All 6 Milestones in this Roadmap (Click to Expand)
+                    </summary>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+                        ${milestones.map(m => `
+                            <div style="background:${m.status === 'completed' ? '#f0fdf4' : (m.status === 'active' ? '#f0f9ff' : '#f8fafc')}; border:1px solid ${m.status === 'completed' ? '#bbf7d0' : (m.status === 'active' ? '#bae6fd' : '#e2e8f0')}; border-radius:6px; padding:0.65rem 0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                                <div>
+                                    <div style="display:flex; align-items:center; gap:6px;">
+                                        <span class="badge ${m.status === 'completed' ? 'badge-success' : (m.status === 'active' ? 'badge-info' : 'badge-warning')}" style="font-size:0.68rem;">
+                                            Milestone ${m.milestone_number}
+                                        </span>
+                                        <strong style="color:#0f172a;">${m.code}: ${m.title}</strong>
+                                    </div>
+                                    <div style="font-size:0.73rem; color:#64748b; margin-top:2px;">
+                                        Stage: ${m.stage} &middot; Duration: ${m.estimated_duration}
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:0.5rem;">
+                                    ${m.status === 'completed' ? `
+                                        <span style="color:#16a34a; font-weight:700; font-size:0.75rem;">✓ Cleared (${m.score_percent}%)</span>
+                                    ` : (m.status === 'active' ? `
+                                        <button class="btn btn-primary btn-sm" style="font-size:0.72rem; padding:3px 8px;" onclick="openCompetencyQuiz('${m.module_id}', '${m.code}', '${m.title.replace(/'/g, "\\'")}')">
+                                            🎯 Take Assessment
+                                        </button>
+                                    ` : `
+                                        <span style="color:#94a3b8; font-size:0.75rem;">🔒 Complete M${m.milestone_number - 1} first</span>
+                                    `)}
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </details>
+            </div>
+        `;
+    })
+    .catch(err => {
+        container.innerHTML = `<div style="color:#dc2626; padding:1rem;">Error loading track milestone roadmap: ${err}</div>`;
+    });
 }
 
 function loadFoundationStatus() {
@@ -2568,32 +2813,48 @@ function submitCompetencyQuiz() {
     })
     .then(async r => {
         const res = await r.json();
+        const resData = res.data || res;
         const resultNotice = document.getElementById("quizResultNotice");
         resultNotice.style.display = "block";
 
-        if (res.passed) {
+        const passed = Boolean(resData.passed);
+        const scorePct = resData.score_percent !== undefined ? resData.score_percent : res.score_percent;
+        const correctCount = resData.correct_count !== undefined ? resData.correct_count : res.score;
+        const totalQ = resData.total_questions || (currentQuizData?.questions?.length || 3);
+
+        if (passed) {
             resultNotice.style.background = "#f0fdf4";
             resultNotice.style.borderColor = "#86efac";
             resultNotice.innerHTML = `
                 <div style="color:#15803d; font-size:0.95rem;">
-                    <strong>🎉 Assessment Passed! Score: ${res.score_percent}% (${res.score}/${res.total_questions})</strong>
-                    <p style="margin:0.25rem 0 0 0; font-size:0.82rem;">${res.feedback}</p>
-                    <div style="margin-top:0.5rem; font-size:0.8rem; font-weight:600;">
-                        ✓ Module verified &middot; Skill Passport updated with verified AI tool evidence.
+                    <strong>🎉 Milestone Assessment Passed! Score: ${scorePct}% (${correctCount}/${totalQ})</strong>
+                    <div style="margin-top:0.4rem; font-size:0.84rem; font-weight:600;">
+                        ✓ Milestone Cleared &middot; Skill Passport Updated.
                     </div>
+                    ${resData.next_milestone_unlocked ? `
+                        <div style="margin-top:0.4rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
+                            🔓 <strong>Next Milestone Unlocked:</strong> ${resData.next_milestone_unlocked.code}: ${resData.next_milestone_unlocked.title}
+                        </div>
+                    ` : `
+                        <div style="margin-top:0.4rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
+                            🏆 <strong>Track Completed!</strong> All milestones cleared in this track.
+                        </div>
+                    `}
                 </div>
             `;
             document.getElementById("quizSubmitBtn").style.display = "none";
+            loadTrackJourney();
             loadTracks();
+            loadFoundationStatus();
+            loadSkillPassport();
         } else {
             resultNotice.style.background = "#fef2f2";
             resultNotice.style.borderColor = "#fecaca";
             resultNotice.innerHTML = `
                 <div style="color:#b91c1c; font-size:0.95rem;">
-                    <strong>❌ Assessment Score: ${res.score_percent}% (${res.score}/${res.total_questions})</strong>
-                    <p style="margin:0.25rem 0 0 0; font-size:0.82rem;">${res.feedback}</p>
+                    <strong>❌ Assessment Score: ${scorePct}% (${correctCount}/${totalQ})</strong>
                     <div style="margin-top:0.4rem; font-size:0.8rem;">
-                        Passing requirement is 80%. Review the module exercises and try again.
+                        Passing requirement is 80%. Review the module exercises and try again to unlock the next milestone.
                     </div>
                 </div>
             `;
