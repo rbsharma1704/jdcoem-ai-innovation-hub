@@ -1843,9 +1843,12 @@ function loadFacultyReviewQueue() {
                 <p style="font-size:0.85rem; color:var(--text-muted); margin:0.35rem 0;"><strong>Submission Summary:</strong> ${c.submission?.summary}</p>
                 <p style="font-size:0.85rem; color:var(--danger-color);"><strong>Review Note / Flag:</strong> ${c.submission?.flag_reason || "Sampled for quality audit"}</p>
                 
-                <div style="display:flex; gap:0.5rem; margin-top:1rem;">
-                    <button class="btn btn-primary btn-sm" onclick="signOffCompetency('${c.student_project?.id}', 'competent')">Sign-Off Competent</button>
-                    <button class="btn btn-outline btn-sm" onclick="signOffCompetency('${c.student_project?.id}', 'needs_improvement')">Needs Improvement (14-day Window)</button>
+                <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" style="background:#4f46e5; border-color:#4f46e5;" onclick="openAiRubricEvaluator('${c.case_id}')">
+                        ✨ 1-Click AI Rubric Evaluator
+                    </button>
+                    <button class="btn btn-outline btn-sm" onclick="signOffCompetency('${c.student_project?.id}', 'competent')">Sign-Off Competent</button>
+                    <button class="btn btn-outline btn-sm" style="color:var(--danger-color); border-color:var(--danger-color);" onclick="signOffCompetency('${c.student_project?.id}', 'needs_improvement')">Needs Improvement (14-day Window)</button>
                 </div>
             `;
             container.appendChild(card);
@@ -2301,52 +2304,195 @@ function copyScaffoldContent() {
     }
 }
 
-let pendingMilestoneSubmission = null;
+// ----------------------------------------------------
+// HIGH-IMPACT FEATURES: AI Rubric, Preflight Audit & CIE
+// ----------------------------------------------------
 
+let pendingMilestoneSubmission = null;
+let currentRubricDraft = null;
+
+// 1. Export Autonomous Continuous Internal Evaluation (CIE) Marksheet
+function exportCieMarksheet() {
+    const deptSelect = document.getElementById("hodDeptFilter");
+    const semSelect = document.getElementById("hodSemFilter");
+    const dept = deptSelect ? deptSelect.value : "AIDS";
+    const sem = semSelect && semSelect.value ? semSelect.value : "3";
+    const url = `/api/v1/hod/reports/cie-marksheet?format=csv&department_id=${encodeURIComponent(dept)}&semester=${encodeURIComponent(sem)}`;
+    window.open(url, "_blank");
+}
+
+// 2. Interactive Pre-Submission AI Code Auditor
 function showPreflightModal(milestoneId, milestoneTitle) {
     pendingMilestoneSubmission = { milestoneId, milestoneTitle };
-    const checkCompile = document.getElementById("checkCompile");
-    const checkTests = document.getElementById("checkTests");
-    const checkAILogs = document.getElementById("checkAILogs");
-    const checkSecurity = document.getElementById("checkSecurity");
-    const checkLiveDemo = document.getElementById("checkLiveDemo");
+    const label = document.getElementById("preflightMilestoneLabel");
+    if (label) {
+        label.textContent = `Preflight Verification for: ${milestoneTitle}`;
+    }
+    const urlInput = document.getElementById("preflightUrl");
+    const sumInput = document.getElementById("preflightSummary");
+    const toolsInput = document.getElementById("preflightTools");
+    const outBox = document.getElementById("preflightAuditOutput");
+    const btnSubmit = document.getElementById("btnFinalSubmit");
 
-    if (checkCompile) checkCompile.checked = false;
-    if (checkTests) checkTests.checked = false;
-    if (checkAILogs) checkAILogs.checked = false;
-    if (checkSecurity) checkSecurity.checked = false;
-    if (checkLiveDemo) checkLiveDemo.checked = false;
+    if (urlInput) urlInput.value = "https://github.com/jdcoem-student/autonomous-ai-system";
+    if (sumInput) sumInput.value = "Implemented modular FastAPI backend with LangChain agent orchestration, automated pytest test suite, and Docker containerization.";
+    if (toolsInput) toolsInput.value = "GitHub Copilot, Cursor IDE, LangChain";
+    if (outBox) {
+        outBox.style.display = "none";
+        outBox.innerHTML = "";
+    }
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = "🚀 Submit Milestone to Faculty";
+    }
 
     showModal("preflightModal");
 }
 
-function proceedToSubmission() {
-    const checks = [
-        document.getElementById("checkCompile")?.checked,
-        document.getElementById("checkTests")?.checked,
-        document.getElementById("checkAILogs")?.checked,
-        document.getElementById("checkSecurity")?.checked,
-        document.getElementById("checkLiveDemo")?.checked
-    ];
+function executePreflightAudit() {
+    const url = document.getElementById("preflightUrl")?.value.trim();
+    const summary = document.getElementById("preflightSummary")?.value.trim();
+    const tools = document.getElementById("preflightTools")?.value.trim();
+    const outBox = document.getElementById("preflightAuditOutput");
+    const btnAudit = document.getElementById("btnRunAudit");
+    const btnSubmit = document.getElementById("btnFinalSubmit");
 
-    if (!checks.every(Boolean)) {
-        alert("Please complete and verify all 5 pre-flight checks before submitting your milestone deliverable.");
+    if (!url) {
+        alert("Please provide your deliverable repository or deployment URL.");
+        return;
+    }
+    if (!summary || summary.split(/\s+/).length < 15) {
+        alert("Please provide at least 15 words describing your milestone implementation.");
         return;
     }
 
-    closeModal("preflightModal");
+    if (btnAudit) {
+        btnAudit.disabled = true;
+        btnAudit.innerHTML = "⏳ Auditing Deliverables with AI Rules Engine...";
+    }
 
+    fetch("/api/v1/submissions/pre-flight-check", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            milestone_number: 1,
+            deliverable_url: url,
+            summary: summary,
+            ai_tools_used: tools
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (btnAudit) {
+            btnAudit.disabled = false;
+            btnAudit.innerHTML = "⚡ Run Automated AI Preflight Audit";
+        }
+        if (!res || !res.data) {
+            alert("Preflight audit failed: unexpected server response.");
+            return;
+        }
+
+        const data = res.data;
+        if (outBox) {
+            outBox.style.display = "block";
+            const scoreColor = data.readiness_score >= 80 ? "#16a34a" : (data.readiness_score >= 60 ? "#d97706" : "#dc2626");
+            const scoreBg = data.readiness_score >= 80 ? "#dcfce7" : (data.readiness_score >= 60 ? "#fef3c7" : "#fee2e2");
+
+            let checksHtml = data.checks.map(c => {
+                let badgeClass = c.status === "pass" ? "badge-success" : (c.status === "warn" ? "badge-warning" : "badge-danger");
+                let icon = c.status === "pass" ? "✅" : (c.status === "warn" ? "⚠️" : "❌");
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:0.4rem 0; border-bottom:1px solid #f1f5f9; gap:0.5rem;">
+                        <div>
+                            <strong>${icon} ${c.name}:</strong>
+                            <div style="color:#64748b; font-size:0.8rem; margin-top:2px;">${c.details}</div>
+                        </div>
+                        <span class="badge ${badgeClass}" style="text-transform:uppercase; font-size:0.7rem;">${c.status}</span>
+                    </div>
+                `;
+            }).join("");
+
+            let tipsHtml = (data.actionable_tips || []).map(t => `<li style="margin-bottom:0.25rem;">${t}</li>`).join("");
+
+            let vivaHtml = (data.mock_viva_questions || []).map((q, idx) => `
+                <div style="background:white; border-left:3px solid #0284c7; padding:0.5rem 0.75rem; border-radius:4px; margin-bottom:0.4rem; font-size:0.82rem; color:#0f172a;">
+                    <strong>Q${idx+1}:</strong> ${q}
+                </div>
+            `).join("");
+
+            outBox.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#64748b; font-weight:700;">Audit Verdict</span>
+                        <h4 style="margin:2px 0 0 0; color:#0f172a;">${data.readiness_level}</h4>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="background:${scoreBg}; color:${scoreColor}; font-size:1.1rem; font-weight:800; padding:4px 12px; border-radius:6px; border:1px solid ${scoreColor}33;">
+                            ${data.readiness_score} / 100
+                        </span>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.4rem;">Rubric Pre-Check Results</div>
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem;">
+                        ${checksHtml}
+                    </div>
+                </div>
+
+                ${tipsHtml ? `
+                <div style="margin-bottom:1rem; background:#fffbeb; border:1px solid #fef3c7; border-radius:6px; padding:0.6rem 0.85rem;">
+                    <strong style="color:#92400e; font-size:0.8rem; display:block; margin-bottom:0.25rem;">💡 Actionable Remediation Tips:</strong>
+                    <ul style="margin:0; padding-left:1.2rem; color:#78350f; font-size:0.8rem;">
+                        ${tipsHtml}
+                    </ul>
+                </div>
+                ` : ''}
+
+                <div>
+                    <strong style="color:#0369a1; font-size:0.8rem; display:block; margin-bottom:0.35rem;">🎓 Recommended Mock Viva Voce Questions:</strong>
+                    ${vivaHtml}
+                </div>
+            `;
+
+            if (btnSubmit) {
+                btnSubmit.disabled = !data.passed_preflight;
+                if (data.passed_preflight) {
+                    btnSubmit.innerHTML = "🚀 Submit Milestone Deliverables to Faculty";
+                } else {
+                    btnSubmit.innerHTML = "⚠️ Address Security / Critical Errors Above";
+                }
+            }
+        }
+    })
+    .catch(err => {
+        if (btnAudit) {
+            btnAudit.disabled = false;
+            btnAudit.innerHTML = "⚡ Run Automated AI Preflight Audit";
+        }
+        alert("Preflight audit error: " + err);
+    });
+}
+
+function submitMilestoneFromPreflight() {
     if (!pendingMilestoneSubmission) return;
     const { milestoneId, milestoneTitle } = pendingMilestoneSubmission;
+    const url = document.getElementById("preflightUrl")?.value.trim();
+    const summary = document.getElementById("preflightSummary")?.value.trim();
 
-    const summary = prompt(`Verified Pre-Flight Checks Passed!\n\nEnter concise summary of deliverables for ${milestoneTitle} (at least 20 words):`);
-    if (!summary || summary.trim().length < 20) {
-        alert("Summary must be at least 20 words.");
+    if (!url || !summary) {
+        alert("Please complete the repository URL and summary.");
         return;
     }
 
-    const artifactUrl = prompt("Enter verified deliverable repository / artifact URL:", "https://github.com/student/my-ai-project-deliverable");
-    if (!artifactUrl) return;
+    const btnSubmit = document.getElementById("btnFinalSubmit");
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = "⏳ Submitting Milestone...";
+    }
 
     fetch("/api/v1/submissions", {
         method: "POST",
@@ -2358,19 +2504,268 @@ function proceedToSubmission() {
             milestone_id: milestoneId,
             summary: summary,
             artifacts: [{
-                title: `${milestoneTitle} Artifacts`,
+                title: `${milestoneTitle} Deliverables`,
                 artifact_type: "repo_link",
-                storage_url: artifactUrl
+                storage_url: url
             }]
         })
     })
     .then(r => r.json())
     .then(res => {
-        const d = res.data;
-        alert(`Milestone submission recorded successfully!\nAutomated Objective Score: ${d.objective_score}/70.0\nStatus: ${d.status}`);
-        loadStudentWorkspace();
+        closeModal("preflightModal");
+        if (res.data) {
+            const d = res.data;
+            alert(`🎉 Milestone Deliverable Submitted Successfully!\nAutomated Objective Score: ${d.objective_score}/70.0\nStatus: ${d.status}\n\nYour deliverable is queued for faculty review!`);
+            loadStudentWorkspace();
+        } else {
+            alert("Submission error: " + (res.detail || "Unknown error"));
+        }
     })
-    .catch(err => alert("Submission failed: " + err));
+    .catch(err => {
+        alert("Submission failed: " + err);
+        if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = "🚀 Submit Milestone Deliverables to Faculty";
+        }
+    });
+}
+
+// 3. Faculty 1-Click AI Rubric Evaluator
+function openAiRubricEvaluator(caseId) {
+    const modal = document.getElementById("aiRubricModal");
+    const body = document.getElementById("aiRubricModalBody");
+    if (!modal || !body) return;
+
+    body.innerHTML = `
+        <div style="text-align:center; padding:2rem 1rem;">
+            <div style="font-size:2.5rem; margin-bottom:0.5rem;">🤖</div>
+            <h4 style="color:#0f172a; margin:0 0 0.5rem 0;">Evaluating Rubric with AI Engine...</h4>
+            <p style="color:#64748b; font-size:0.85rem;">Analyzing deliverable code artifacts, prompt traces, secrets hygiene, and architecture against NBA rubrics.</p>
+        </div>
+    `;
+    showModal("aiRubricModal");
+
+    fetch(`/api/v1/reviews/${caseId}/ai-draft-rubric`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        }
+    })
+    .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    })
+    .then(res => {
+        const d = res.data;
+        currentRubricDraft = d;
+
+        const crit = d.criteria_breakdown;
+        body.innerHTML = `
+            <!-- Top Summary Card -->
+            <div style="background:#f1f5f9; border-radius:8px; padding:1rem 1.25rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#64748b; font-weight:700;">Student Candidate</span>
+                    <h3 style="margin:2px 0 0 0; font-size:1.1rem; color:#0f172a;">${d.student_name} <span style="font-size:0.85rem; color:#64748b; font-weight:normal;">(${d.roll_no})</span></h3>
+                    <div style="font-size:0.82rem; color:#0284c7; margin-top:2px;">Project: ${d.project_title}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#64748b; font-weight:700;">Recommended Mark</div>
+                    <div style="display:flex; align-items:baseline; gap:0.4rem; justify-content:flex-end;">
+                        <span id="rubricScoreDisplay" style="font-size:1.6rem; font-weight:800; color:#1e3a8a;">${d.total_marks_25}</span>
+                        <span style="font-size:0.85rem; color:#64748b;">/ 25 (${d.total_marks_100}/100)</span>
+                        <span class="badge badge-success" id="rubricGradeBadge" style="margin-left:0.3rem;">Grade ${d.grade_estimate}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5 NBA/NAAC Criteria Assessment Sliders -->
+            <div style="margin-bottom:1.25rem;">
+                <h4 style="font-size:0.92rem; color:#0f172a; margin:0 0 0.75rem 0; display:flex; justify-content:space-between; align-items:center;">
+                    <span>📊 Calibrated NBA / NAAC Rubric Criteria (1 to 5)</span>
+                    <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">Drag to adjust score with 100% faculty oversight</span>
+                </h4>
+
+                <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                    <!-- Criterion 1 -->
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-weight:700; font-size:0.82rem; color:#0f172a;">1. Functionality &amp; Working Code (Weight: 20%)</label>
+                            <span id="scoreVal_func" style="font-weight:800; color:#0284c7; font-size:0.95rem;">${crit.functionality.score} / 5</span>
+                        </div>
+                        <input type="range" min="1" max="5" value="${crit.functionality.score}" id="slider_func" style="width:100%;" oninput="updateRubricTotal()">
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${crit.functionality.comment}</div>
+                    </div>
+
+                    <!-- Criterion 2 -->
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-weight:700; font-size:0.82rem; color:#0f172a;">2. Code Quality &amp; Architecture (Weight: 20%)</label>
+                            <span id="scoreVal_qual" style="font-weight:800; color:#0284c7; font-size:0.95rem;">${crit.code_quality.score} / 5</span>
+                        </div>
+                        <input type="range" min="1" max="5" value="${crit.code_quality.score}" id="slider_qual" style="width:100%;" oninput="updateRubricTotal()">
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${crit.code_quality.comment}</div>
+                    </div>
+
+                    <!-- Criterion 3 -->
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-weight:700; font-size:0.82rem; color:#0f172a;">3. AI Tool Application &amp; Prompt Provenance (Weight: 20%)</label>
+                            <span id="scoreVal_ai" style="font-weight:800; color:#0284c7; font-size:0.95rem;">${crit.ai_tool_usage.score} / 5</span>
+                        </div>
+                        <input type="range" min="1" max="5" value="${crit.ai_tool_usage.score}" id="slider_ai" style="width:100%;" oninput="updateRubricTotal()">
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${crit.ai_tool_usage.comment}</div>
+                    </div>
+
+                    <!-- Criterion 4 -->
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-weight:700; font-size:0.82rem; color:#0f172a;">4. Security &amp; Best Practices (Weight: 20%)</label>
+                            <span id="scoreVal_sec" style="font-weight:800; color:#0284c7; font-size:0.95rem;">${crit.security.score} / 5</span>
+                        </div>
+                        <input type="range" min="1" max="5" value="${crit.security.score}" id="slider_sec" style="width:100%;" oninput="updateRubricTotal()">
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${crit.security.comment}</div>
+                    </div>
+
+                    <!-- Criterion 5 -->
+                    <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                            <label style="font-weight:700; font-size:0.82rem; color:#0f172a;">5. Documentation &amp; Viva Readiness (Weight: 20%)</label>
+                            <span id="scoreVal_doc" style="font-weight:800; color:#0284c7; font-size:0.95rem;">${crit.documentation.score} / 5</span>
+                        </div>
+                        <input type="range" min="1" max="5" value="${crit.documentation.score}" id="slider_doc" style="width:100%;" oninput="updateRubricTotal()">
+                        <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${crit.documentation.comment}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Constructive Academic Feedback -->
+            <div style="margin-bottom:1.25rem;">
+                <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                    📝 Faculty Constructive Academic Feedback (Editable):
+                </label>
+                <textarea id="rubricFeedbackText" class="form-control" rows="3" style="width:100%; font-size:0.83rem;">${d.draft_feedback}</textarea>
+            </div>
+
+            <!-- Decision & Official Competency Statement -->
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1rem; display:flex; flex-direction:column; gap:0.75rem;">
+                <div>
+                    <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                        Academic Decision:
+                    </label>
+                    <div style="display:flex; gap:1.5rem;">
+                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                            <input type="radio" name="facultyDecisionRadio" value="competent" ${d.recommended_decision === 'competent' ? 'checked' : ''}>
+                            <span style="font-weight:600; color:#16a34a;">✅ Sign-Off Competent</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                            <input type="radio" name="facultyDecisionRadio" value="needs_improvement" ${d.recommended_decision !== 'competent' ? 'checked' : ''}>
+                            <span style="font-weight:600; color:#dc2626;">⚠️ Needs Improvement (14-Day Resubmission Window)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                        Official Competency Statement for Institutional Academic Record:
+                    </label>
+                    <input type="text" id="rubricStatementInput" class="form-control" value="${d.suggested_competency_statement}" style="width:100%; font-size:0.82rem;">
+                </div>
+            </div>
+        `;
+    })
+    .catch(err => {
+        body.innerHTML = `
+            <div style="padding:1.5rem; color:#dc2626;">
+                <strong>Error generating rubric draft:</strong> ${err.message}.
+                <div style="margin-top:0.75rem;">
+                    <button class="btn btn-outline btn-sm" onclick="closeModal('aiRubricModal')">Close</button>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function updateRubricTotal() {
+    const s1 = parseInt(document.getElementById("slider_func")?.value || 4);
+    const s2 = parseInt(document.getElementById("slider_qual")?.value || 4);
+    const s3 = parseInt(document.getElementById("slider_ai")?.value || 4);
+    const s4 = parseInt(document.getElementById("slider_sec")?.value || 4);
+    const s5 = parseInt(document.getElementById("slider_doc")?.value || 4);
+
+    if (document.getElementById("scoreVal_func")) document.getElementById("scoreVal_func").textContent = `${s1} / 5`;
+    if (document.getElementById("scoreVal_qual")) document.getElementById("scoreVal_qual").textContent = `${s2} / 5`;
+    if (document.getElementById("scoreVal_ai")) document.getElementById("scoreVal_ai").textContent = `${s3} / 5`;
+    if (document.getElementById("scoreVal_sec")) document.getElementById("scoreVal_sec").textContent = `${s4} / 5`;
+    if (document.getElementById("scoreVal_doc")) document.getElementById("scoreVal_doc").textContent = `${s5} / 5`;
+
+    const total25 = s1 + s2 + s3 + s4 + s5;
+    const total100 = Math.round((total25 / 25.0) * 100);
+
+    const disp = document.getElementById("rubricScoreDisplay");
+    if (disp) disp.textContent = total25;
+
+    let grade = "F";
+    if (total100 >= 90) grade = "O";
+    else if (total100 >= 80) grade = "A+";
+    else if (total100 >= 70) grade = "A";
+    else if (total100 >= 60) grade = "B+";
+    else if (total100 >= 50) grade = "C";
+
+    const badge = document.getElementById("rubricGradeBadge");
+    if (badge) {
+        badge.textContent = `Grade ${grade}`;
+        badge.className = total100 >= 60 ? "badge badge-success" : "badge badge-danger";
+    }
+}
+
+function submitFacultyDecisionFromRubric() {
+    if (!currentRubricDraft) return;
+    const statement = document.getElementById("rubricStatementInput")?.value.trim();
+    const feedback = document.getElementById("rubricFeedbackText")?.value.trim();
+    const decisionRadio = document.querySelector('input[name="facultyDecisionRadio"]:checked');
+    const decision = decisionRadio ? decisionRadio.value : "competent";
+
+    if (!statement) {
+        alert("Please enter a competency statement.");
+        return;
+    }
+
+    const s1 = parseInt(document.getElementById("slider_func")?.value || 4);
+    const s2 = parseInt(document.getElementById("slider_qual")?.value || 4);
+    const s3 = parseInt(document.getElementById("slider_ai")?.value || 4);
+    const s4 = parseInt(document.getElementById("slider_sec")?.value || 4);
+    const s5 = parseInt(document.getElementById("slider_doc")?.value || 4);
+    const total25 = s1 + s2 + s3 + s4 + s5;
+
+    const snapshot = JSON.stringify({
+        evaluated_by: currentUserId,
+        rubric_scores: { functionality: s1, code_quality: s2, ai_tool_usage: s3, security: s4, documentation: s5 },
+        total_25: total25,
+        total_100: Math.round((total25 / 25.0) * 100),
+        feedback: feedback
+    });
+
+    fetch(`/api/v1/competency-decisions?project_id=${currentRubricDraft.project_id}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({
+            decision: decision,
+            competency_statement: statement,
+            rubric_version: 1,
+            evidence_snapshot: snapshot
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        closeModal("aiRubricModal");
+        alert(`✅ Decision successfully recorded: ${decision.toUpperCase()}\n\nOfficial record created and synchronized with JDCOEM Autonomous Academic Office.`);
+        loadFacultyReviewQueue();
+    })
+    .catch(err => alert("Failed to record decision: " + err));
 }
 
 function showPassportModal() {

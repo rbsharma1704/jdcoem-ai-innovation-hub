@@ -187,6 +187,13 @@ class SubmissionCreate(BaseModel):
     summary: str = Field(..., min_length=10)
     artifacts: List[ArtifactIn] = []
 
+class PreflightCheckRequest(BaseModel):
+    project_id: Optional[str] = None
+    milestone_number: Optional[int] = 1
+    deliverable_url: str = Field(..., min_length=4)
+    summary: str = Field(..., min_length=10)
+    ai_tools_used: Optional[str] = None
+
 # Review & Competency
 class CompetencyDecisionCreate(BaseModel):
     decision: str # "competent", "needs_improvement", "faculty_review_required"

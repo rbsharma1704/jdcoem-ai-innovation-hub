@@ -270,6 +270,9 @@
                             ➕ Create Project Kit (Map Track &amp; AI Tools)
                         </button>
                         <button class="btn btn-outline btn-sm" onclick="triggerAuditSample()">Trigger 10% Audit Sample</button>
+                        <button class="btn btn-outline btn-sm" style="border-color:#4f46e5; color:#4f46e5; background:white; font-weight:600;" onclick="exportCieMarksheet()">
+                            📥 Export Exam Cell Marksheet (CIE CSV)
+                        </button>
                     </div>
                 </div>
             </div>
@@ -341,6 +344,7 @@
                     <div style="margin-top:auto; display:flex; gap:0.5rem; flex-wrap:wrap;">
                         <button class="btn btn-primary" onclick="loadHodAnalytics()">🔄 Refresh Analytics</button>
                         <button class="btn btn-outline" style="border-color:#1e3a8a; color:#1e3a8a; background:white; font-weight:700;" onclick="openNbaReportModal()">📑 1-Click NBA / NAAC Report (Print/PDF)</button>
+                        <button class="btn btn-outline" style="border-color:#16a34a; color:#16a34a; background:white; font-weight:700;" onclick="exportCieMarksheet()">📥 Export Exam Cell Marksheet (CIE CSV)</button>
                     </div>
                 </div>
             </div>
@@ -616,41 +620,91 @@
         </div>
     </div>
 
-    <!-- MODAL 3: Pre-Flight Milestone Submission Rubric Checklist -->
+    <!-- MODAL 3: Interactive Student Pre-Submission AI Code Auditor -->
     <div id="preflightModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
-        <div style="background:white; max-width:620px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
-            <div style="background:#0284c7; color:white; padding:1.2rem; display:flex; justify-content:space-between; align-items:center;">
-                <h3 style="margin:0; font-size:1.05rem; color:white;">✅ Milestone Pre-Flight Self-Audit Checklist</h3>
+        <div style="background:white; max-width:680px; width:100%; border-radius:12px; box-shadow:0 20px 45px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:linear-gradient(135deg, #0284c7, #0369a1); color:white; padding:1.2rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="margin:0; font-size:1.1rem; color:white; display:flex; align-items:center; gap:0.5rem;">
+                        🔍 Pre-Submission AI Code Auditor &amp; Viva Preflight
+                    </h3>
+                    <p style="margin:0.25rem 0 0 0; font-size:0.8rem; color:#e0f2fe;" id="preflightMilestoneLabel">
+                        Audit deliverables before official faculty evaluation.
+                    </p>
+                </div>
                 <button onclick="closeModal('preflightModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
             </div>
+            
             <div style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
-                <p style="color:var(--text-muted); margin-bottom:1rem;">Complete all 5 self-audit quality checks before submitting to avoid faculty revision requests:</p>
-                <div style="display:flex; flex-direction:column; gap:0.75rem;">
-                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
-                        <input type="checkbox" id="checkCompile" style="margin-top:3px;">
-                        <span><strong>1. Clean Compilation / Execution:</strong> Code runs with zero runtime crashes or unhandled exceptions.</span>
-                    </label>
-                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
-                        <input type="checkbox" id="checkTests" style="margin-top:3px;">
-                        <span><strong>2. Automated Testing Suite:</strong> Unit / integration tests provided with branch coverage &gt; 80%.</span>
-                    </label>
-                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
-                        <input type="checkbox" id="checkAILogs" style="margin-top:3px;">
-                        <span><strong>3. AI Tool Prompts & Provenance:</strong> Prompts used with Copilot/Cursor/Claude documented in README.</span>
-                    </label>
-                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
-                        <input type="checkbox" id="checkSecurity" style="margin-top:3px;">
-                        <span><strong>4. Security & Privacy:</strong> Zero hardcoded API keys, passwords, or personal test data in git history.</span>
-                    </label>
-                    <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
-                        <input type="checkbox" id="checkLiveDemo" style="margin-top:3px;">
-                        <span><strong>5. Live Demo or Architectural Diagram:</strong> Deployed URL, video recording, or architecture schema attached.</span>
-                    </label>
+                <!-- Deliverable Input Form -->
+                <div style="display:flex; flex-direction:column; gap:0.85rem; margin-bottom:1.25rem;">
+                    <div>
+                        <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                            Deliverable Repository / Deployment URL <span style="color:#ef4444;">*</span>
+                        </label>
+                        <input type="url" id="preflightUrl" class="form-control" placeholder="https://github.com/username/project-repository" style="width:100%; font-size:0.85rem;">
+                    </div>
+                    <div>
+                        <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                            Milestone Implementation Summary (min 20 words) <span style="color:#ef4444;">*</span>
+                        </label>
+                        <textarea id="preflightSummary" class="form-control" rows="3" placeholder="Describe architecture, implemented features, testing suites, and AI tools used..." style="width:100%; font-size:0.85rem;"></textarea>
+                    </div>
+                    <div>
+                        <label style="font-weight:700; color:#0f172a; font-size:0.82rem; display:block; margin-bottom:0.3rem;">
+                            AI Developer Tools &amp; Foundation Models Used
+                        </label>
+                        <input type="text" id="preflightTools" class="form-control" placeholder="e.g. GitHub Copilot, Cursor IDE, LangChain, Gemini API" style="width:100%; font-size:0.85rem;">
+                    </div>
+
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-primary btn-sm" id="btnRunAudit" onclick="executePreflightAudit()" style="width:100%; justify-content:center; padding:0.6rem;">
+                            ⚡ Run Automated AI Preflight Audit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Audit Output Card -->
+                <div id="preflightAuditOutput" style="display:none; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1.2rem; margin-top:0.5rem;">
+                    <!-- Injected by JS -->
                 </div>
             </div>
-            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:0.5rem;">
+
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
                 <button class="btn btn-outline btn-sm" onclick="closeModal('preflightModal')">Cancel</button>
-                <button class="btn btn-primary btn-sm" onclick="proceedToSubmission()">Proceed to Milestone Submission</button>
+                <button class="btn btn-primary btn-sm" id="btnFinalSubmit" onclick="submitMilestoneFromPreflight()" style="background:#16a34a; border-color:#16a34a;" disabled>
+                    🚀 Submit Milestone to Faculty
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3B: Faculty 1-Click AI Rubric Evaluator -->
+    <div id="aiRubricModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:760px; width:100%; border-radius:12px; box-shadow:0 25px 50px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:linear-gradient(135deg, #1e3a8a, #3b82f6); color:white; padding:1.2rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="margin:0; font-size:1.15rem; color:white; display:flex; align-items:center; gap:0.5rem;">
+                        ✨ JDCOEM Faculty 1-Click AI Rubric Evaluator
+                    </h3>
+                    <p style="margin:0.25rem 0 0 0; font-size:0.8rem; color:#bfdbfe;">
+                        Pre-scoring calibrated against NBA Criterion 3 &amp; NAAC Criterion 2. Faculty retains 100% human-in-the-loop oversight.
+                    </p>
+                </div>
+                <button onclick="closeModal('aiRubricModal')" style="background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div id="aiRubricModalBody" style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+                <p>Loading calibrated rubric assessment...</p>
+            </div>
+
+            <div style="background:#f8fafc; padding:0.85rem 1.5rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('aiRubricModal')">Close</button>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="btn btn-primary btn-sm" onclick="submitFacultyDecisionFromRubric()">
+                        ✅ Sign-Off &amp; Record Decision
+                    </button>
+                </div>
             </div>
         </div>
     </div>

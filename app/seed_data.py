@@ -12,7 +12,7 @@ from app.models import (
 from app.security import (
     ROLE_STUDENT, ROLE_CLUB_MEMBER, ROLE_CLUB_LEAD, ROLE_HUB_COORDINATOR,
     ROLE_PROJECT_EDITOR, ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR,
-    ROLE_TIL_ADMIN, ROLE_IT_SECURITY, ROLE_ACADEMIC_AUTHORITY
+    ROLE_HOD, ROLE_TIL_ADMIN, ROLE_IT_SECURITY, ROLE_ACADEMIC_AUTHORITY
 )
 
 def seed_database(db=None):
@@ -94,6 +94,7 @@ def seed_database(db=None):
         ("usr-edt-01", "EDT2026001", "Dr. Rajesh Iyer", "rajesh.iyer@jdcoem.ac.in", dept_cs.id, [ROLE_PROJECT_EDITOR]),
         ("usr-val-01", "VAL2026001", "Prof. Meera Nair", "meera.nair@jdcoem.ac.in", dept_ai.id, [ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR]),
         ("usr-fac-01", "FAC2026001", "Dr. Suresh Sharma", "suresh.sharma@jdcoem.ac.in", dept_cs.id, [ROLE_FACULTY_ASSESSOR]),
+        ("usr-hod-01", "HOD2026001", "Dr. Amit Verma (HOD AI&DS)", "hod.aids@jdcoem.ac.in", dept_ai.id, [ROLE_HOD, ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR]),
         
         # Administration & Governance
         ("usr-til-01", "TIL2026001", "Rohit Sharma (TIL Admin)", "rohit.sharma@jdcoem.ac.in", None, [ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR]),
