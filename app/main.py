@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers.portfolio import render_public_portfolio_page, render_public_resume_page
-from app.database import engine, Base, get_db
+from app.database import engine, Base, get_db, ensure_schema_columns
 from sqlalchemy.orm import Session
 from app.seed_data import seed_database
 from app.routers import (
@@ -23,6 +23,7 @@ from app.routers import (
 
 # Initialize database schema and seed data
 Base.metadata.create_all(bind=engine)
+ensure_schema_columns()
 try:
     seed_database()
 except Exception as e:

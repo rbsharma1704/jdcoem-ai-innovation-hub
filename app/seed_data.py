@@ -156,6 +156,7 @@ def seed_database(db=None):
     # 5. Fixed Track Modules (End-to-End Beginner to Job-Ready: 36 Modules across 6 Tracks)
     from scripts.seed_comprehensive_curriculum import MODULES, PROJECTS
     from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS as OLD_MODULE_ENRICHMENTS
+    from app.data.module_roadmaps import MODULE_ROADMAPS
 
     for m in MODULES:
         old_enrich = OLD_MODULE_ENRICHMENTS.get(m["id"], {})
@@ -177,6 +178,7 @@ def seed_database(db=None):
             curated_courses=json.dumps(new_enrich.get("curated_courses", old_enrich.get("curated_courses", []))),
             role_skills=json.dumps(new_enrich.get("role_skills", [])),
             ai_tools=json.dumps(new_enrich.get("ai_tools", [])),
+            roadmap_json=json.dumps(MODULE_ROADMAPS.get(m["id"], {})),
             version=1,
             status="published"
         )

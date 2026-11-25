@@ -1,22 +1,36 @@
 """
-Test Suite for Track-Based Milestone & Assessment-Gated Progression.
-Verifies:
-1. Track enrollment and milestone roadmap initialization
-2. Milestone sequential gating: Milestone 1 unlocked, Milestones 2-6 locked
-3. Assessment-gated progression: Scoring >=80% completes milestone and unlocks next milestone
-4. Failing assessment (<80%) prevents advancement and keeps subsequent milestones locked
+Test Suite for Track-Based Milestone & Rigor-Gated Progression.
+Verifies (isolated on test_ai_hub.db):
+1. Track enrollment and comprehensive 4-phase milestone roadmap initialization
+2. Sequential gating: Milestone 1 unlocked, Milestones 2-6 locked
+3. AI Tool Proof-of-Work gate required BEFORE quiz unlocks
+4. Passing Mastery Assessment (>=83%) completes Milestone 1 and unlocks Milestone 2
+5. Failing Mastery Assessment (<83%) prevents milestone advancement and activates retake cooldown
 """
-import pytest
-from fastapi.testclient import TestClient
-from app.main import app
-from app.database import SessionLocal
-from app.models import StudentModuleProgress, StudentTrackSelection
-
-client = TestClient(app)
+from app.data.module_questions import MODULE_QUESTION_BANKS
+from app.models import StudentModuleProgress
 
 
-def test_track_journey_structure():
-    """Verify student track journey returns 6 milestones with proper initial gating."""
+def _submit_lab_proof(client, module_id: str, tool_used: str = "Cursor IDE", user_id: str = "usr-std-01"):
+    resp = client.post(
+        f"/api/v1/assessments/modules/{module_id}/submit-evidence",
+        headers={"X-User-Id": user_id},
+        json={
+            "tool_used": tool_used,
+            "artifact_url": f"https://github.com/jdcoem-std/{module_id}-lab-submission",
+            "prompt_log": f"Iterated with {tool_used} using codebase context schemas and explicit boundary conditions for {module_id}.",
+            "bug_caught_and_fixed": "Caught silent shared mutable fixture bug and missing edge-case test handling; verified fix locally.",
+            "output_snippet": "pytest --cov=app --cov-branch -> 14 passed, 94% branch coverage",
+            "reflection": "Learned systematic boundary testing and static verification instead of trusting initial happy-path AI outputs.",
+            "hours_spent": 2.5
+        }
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+def test_track_journey_structure(client):
+    """Verify student track journey returns 6 milestones with 4-phase roadmaps & initial gating."""
     resp = client.get(
         "/api/v1/tracks/my-journey",
         headers={"X-User-Id": "usr-std-01"}
@@ -33,8 +47,8 @@ def test_track_journey_structure():
     assert len(milestones) == 6
     assert milestones[0]["milestone_number"] == 1
     assert milestones[0]["is_unlocked"] is True
+    assert "phases" in milestones[0]["roadmap"]
 
-    # Milestones after the first non-completed one must be locked
     first_active_found = False
     for m in milestones:
         if m["status"] == "active":
@@ -44,7 +58,7 @@ def test_track_journey_structure():
             assert m["is_unlocked"] is False
 
 
-def test_track_enrollment():
+def test_track_enrollment(client):
     """Verify student can enroll into a new track and launch its roadmap."""
     enroll_resp = client.post(
         "/api/v1/tracks/enroll",
@@ -64,88 +78,109 @@ def test_track_enrollment():
     assert milestones[0]["is_unlocked"] is True
 
 
-def test_assessment_gated_milestone_progression():
+def test_assessment_gated_milestone_progression(client, db_session):
     """
-    Verify assessment gate:
-    Passing Milestone 1 quiz (>=80%) completes Milestone 1 and unlocks Milestone 2.
+    Verify Proof-of-Work + Assessment gate:
+    1) Quiz blocked without lab evidence
+    2) Valid tool proof unlocks Milestone 1 exam
+    3) Passing Milestone 1 mastery exam (>=83%) completes Milestone 1 and unlocks Milestone 2
     """
-    # 1. Enroll back in Track 1 (SWE)
     client.post(
         "/api/v1/tracks/enroll",
         json={"track_id": "trk-01"},
         headers={"X-User-Id": "usr-std-01"}
     )
 
-    # Clean any progress on mod-swe-02 to test unlocking
-    db = SessionLocal()
-    db.query(StudentModuleProgress).filter(
+    # Clean progress for std-01 on trk-01 milestones 1 & 2
+    db_session.query(StudentModuleProgress).filter(
         StudentModuleProgress.student_id == "usr-std-01",
-        StudentModuleProgress.module_id == "mod-swe-02"
-    ).delete()
-    db.commit()
-    db.close()
+        StudentModuleProgress.module_id.in_(["mod-swe-01", "mod-swe-02"])
+    ).delete(synchronize_session=False)
+    db_session.commit()
 
-    # 2. Submit passing quiz for Milestone 1 (mod-swe-01)
-    answers_pass = {
-        "q1": "It enables semantic symbol resolution across imported modules rather than raw keyword matches.",
-        "q2": 1,
-        "q3": "Human-in-the-Loop (HITL) approval gates and strictly typed function parameter schemas."
-    }
+    # 1. Attempting quiz without lab proof fails cleanly (403)
+    gate_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers={"X-User-Id": "usr-std-01"})
+    assert gate_resp.status_code == 403
+
+    # 2. Submit lab proof
+    _submit_lab_proof(client, "mod-swe-01", tool_used="GitHub Copilot")
+
+    # 3. Fetch randomized exam & solve all 6
+    q_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers={"X-User-Id": "usr-std-01"})
+    assert q_resp.status_code == 200, q_resp.text
+    q_data = q_resp.json()["data"]
+
+    key_map = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-01"]}
+    answers_pass = {q["id"]: key_map[q["id"]] for q in q_data["questions"]}
+
     quiz_resp = client.post(
         "/api/v1/assessments/modules/mod-swe-01/quiz-submit",
-        json={"answers": answers_pass},
+        json={"answers": answers_pass, "attempt_token": q_data["attempt_token"]},
         headers={"X-User-Id": "usr-std-01"}
     )
-    assert quiz_resp.status_code == 200
+    assert quiz_resp.status_code == 200, quiz_resp.text
     quiz_res = quiz_resp.json()["data"]
     assert quiz_res["passed"] is True
     assert quiz_res["score_percent"] == 100
 
-    # 3. Check journey: Milestone 1 should be completed, Milestone 2 should be active/unlocked
+    # 4. Check journey: Milestone 1 completed, Milestone 2 active, Milestone 3 locked
     journey_resp = client.get(
         "/api/v1/tracks/my-journey",
         headers={"X-User-Id": "usr-std-01"}
     )
     assert journey_resp.status_code == 200
     j_data = journey_resp.json()["data"]
-    m1 = j_data["milestones"][0]
-    m2 = j_data["milestones"][1]
-    m3 = j_data["milestones"][2]
-
-    assert m1["status"] == "completed"
-    assert m1["is_unlocked"] is True
-    assert m2["status"] == "active"
-    assert m2["is_unlocked"] is True
-    assert m3["status"] == "locked"
-    assert m3["is_unlocked"] is False
+    assert j_data["milestones"][0]["status"] == "completed"
+    assert j_data["milestones"][1]["status"] == "active"
+    assert j_data["milestones"][1]["is_unlocked"] is True
+    assert j_data["milestones"][2]["status"] == "locked"
+    assert j_data["milestones"][2]["is_unlocked"] is False
 
 
-def test_failing_assessment_does_not_unlock_next_milestone():
-    """Verify that failing a milestone quiz (<80%) prevents milestone completion and keeps next milestone locked."""
-    # Submit all wrong answers for Milestone 2 (mod-swe-02)
-    answers_fail = {
-        "q1": "Incorrect Answer 1",
-        "q2": 3,
-        "q3": "Incorrect Answer 3"
-    }
+def test_failing_assessment_does_not_unlock_next_milestone_and_triggers_cooldown(client):
+    """Verify failing Milestone 2 (<83%) prevents completion, activates retake cooldown, and withholds answer keys."""
+    # Submit tool proof for Milestone 2 so quiz opens
+    _submit_lab_proof(client, "mod-swe-02", tool_used="Semgrep")
+
+    q_resp = client.get("/api/v1/assessments/modules/mod-swe-02/quiz", headers={"X-User-Id": "usr-std-01"})
+    assert q_resp.status_code == 200, q_resp.text
+    q_data = q_resp.json()["data"]
+
+    # Pick wrong option text explicitly for every question
+    key_map = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-02"]}
+    answers_fail = {}
+    for q in q_data["questions"]:
+        wrong_opt = next(o for o in q["options"] if o != key_map[q["id"]])
+        answers_fail[q["id"]] = wrong_opt
+
     quiz_resp = client.post(
         "/api/v1/assessments/modules/mod-swe-02/quiz-submit",
-        json={"answers": answers_fail},
+        json={"answers": answers_fail, "attempt_token": q_data["attempt_token"]},
         headers={"X-User-Id": "usr-std-01"}
     )
-    assert quiz_resp.status_code == 200
+    assert quiz_resp.status_code == 200, quiz_resp.text
     res = quiz_resp.json()["data"]
     assert res["passed"] is False
+    assert res["cooldown"] is not None
+    assert res["cooldown"]["cooldown_remaining_seconds"] > 0
 
-    # Check journey: Milestone 2 should still be active (not completed), Milestone 3 must remain locked
+    # Verify failed feedback gives concept_hint WITHOUT full explanation or answer key
+    for item in res["feedback"]:
+        assert item["is_correct"] is False
+        assert item["concept_hint"]
+        assert "explanation" not in item
+
+    # Immediate retry should be blocked by 429 cooldown
+    retry_resp = client.get("/api/v1/assessments/modules/mod-swe-02/quiz", headers={"X-User-Id": "usr-std-01"})
+    assert retry_resp.status_code == 429
+    assert retry_resp.json()["detail"]["code"] == "COOLDOWN_ACTIVE"
+
+    # Journey must still show Milestone 2 active and Milestone 3 locked
     journey_resp = client.get(
         "/api/v1/tracks/my-journey",
         headers={"X-User-Id": "usr-std-01"}
     )
     j_data = journey_resp.json()["data"]
-    m2 = j_data["milestones"][1]
-    m3 = j_data["milestones"][2]
-
-    assert m2["status"] == "active"
-    assert m3["status"] == "locked"
-    assert m3["is_unlocked"] is False
+    assert j_data["milestones"][1]["status"] == "active"
+    assert j_data["milestones"][2]["status"] == "locked"
+    assert j_data["milestones"][2]["is_unlocked"] is False

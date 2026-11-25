@@ -46,6 +46,7 @@ class ModuleOut(BaseModel):
     curated_courses: List[dict] = []
     role_skills: List[str] = []
     ai_tools: List[dict] = []
+    roadmap: Dict[str, Any] = {}
     display_order: int
     version: int
     status: str
@@ -249,3 +250,21 @@ class SupportTicketCreate(BaseModel):
     category: str # technical, academic, access, administrative
     subject: str
     message: str
+
+# Meaningful Module Roadmap, Lab Proof-of-Work & Assessment Rigor
+class ChecklistStepUpdate(BaseModel):
+    phase_key: str # phase_1, phase_2, phase_3, phase_4
+    completed: bool = True
+
+class ModuleEvidenceSubmitRequest(BaseModel):
+    tool_used: str = Field(..., min_length=2)
+    artifact_url: str = Field(..., min_length=10)
+    prompt_log: str = Field(..., min_length=30)
+    bug_caught_and_fixed: str = Field(..., min_length=30)
+    output_snippet: str = Field(..., min_length=15)
+    reflection: str = Field(..., min_length=50)
+    hours_spent: float = Field(default=2.0, ge=0.5, le=200.0)
+
+class FacultyModuleEvidenceReview(BaseModel):
+    decision: str # verify, request_revision
+    feedback: Optional[str] = None

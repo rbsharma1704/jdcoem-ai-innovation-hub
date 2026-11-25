@@ -92,6 +92,7 @@ class Module(Base):
     curated_courses = Column(Text, default="[]")  # JSON array of {title, platform, url, type} e.g. NPTEL, SWAYAM
     role_skills = Column(Text, default="[]")  # JSON array of strings e.g. ["Python fluency", "JWT auth", ...]
     ai_tools = Column(Text, default="[]")  # JSON array of {name, url, purpose, tier}
+    roadmap_json = Column(Text, default="{}")  # Comprehensive 4-phase guided roadmap JSON
     display_order = Column(Integer, default=1)
     version = Column(Integer, default=1)
     status = Column(String(20), default="published")
@@ -104,10 +105,28 @@ class StudentModuleProgress(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     student_id = Column(String(36), ForeignKey("users.id"), nullable=False)
     module_id = Column(String(36), ForeignKey("modules.id"), nullable=False)
-    status = Column(String(30), default="not_started") # not_started, in_progress, completed, verified
+    status = Column(String(30), default="not_started") # not_started, in_progress, evidence_submitted, completed, needs_revision
     progress_percent = Column(Integer, default=0)
     evidence_url = Column(String(255), nullable=True)
     evidence_notes = Column(Text, nullable=True)
+    evidence_tool_used = Column(String(150), nullable=True)
+    evidence_prompt_log = Column(Text, nullable=True)
+    evidence_output_snippet = Column(Text, nullable=True)
+    evidence_reflection = Column(Text, nullable=True)
+    evidence_hours_spent = Column(Float, default=0.0)
+    evidence_score = Column(Integer, nullable=True)
+    evidence_status = Column(String(30), default="pending")  # pending, submitted, needs_revision, faculty_verified
+    evidence_submitted_at = Column(DateTime, nullable=True)
+    checklist_state = Column(Text, default="{}")
+    attempt_count = Column(Integer, default=0)
+    last_attempt_at = Column(DateTime, nullable=True)
+    quiz_score_last = Column(Integer, nullable=True)
+    quiz_started_at = Column(DateTime, nullable=True)
+    quiz_nonce = Column(String(64), nullable=True)
+    quiz_history = Column(Text, default="[]")
+    faculty_feedback = Column(Text, nullable=True)
+    verified_by = Column(String(36), nullable=True)
+    verified_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

@@ -1,10 +1,7 @@
 import pytest
-from fastapi.testclient import TestClient
-from app.main import app
 
-client = TestClient(app)
 
-def test_coordinator_bulk_upload_and_sso():
+def test_coordinator_bulk_upload_and_sso(client):
     # 1. Bulk upload students as Coordinator / TIL Admin
     csv_payload = """semester,branch,roll_no,name,email
 Semester 3,AIDS,STU2026999,Test Student One,test.one@jdcoem.ac.in
@@ -33,7 +30,7 @@ Semester 3,AIDS,STU2026998,Test Student Two,test.two@jdcoem.ac.in"""
     assert sso_data["data"]["email"] == "test.one@jdcoem.ac.in"
     assert "STUDENT" in sso_data["data"]["roles"]
 
-def test_hod_analytics():
+def test_hod_analytics(client):
     # HOD or Admin fetching analytics
     resp = client.get(
         "/api/v1/hod/analytics?branch=AIDS",
@@ -46,34 +43,55 @@ def test_hod_analytics():
     assert "nba_po_attainment" in data
     assert data["department"]["code"] == "AIDS"
 
-def test_competency_assessment_quiz_flow():
-    # 1. Fetch quiz for module
-    resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz")
-    assert resp.status_code == 200
-    quiz = resp.json()["data"]
-    assert len(quiz["questions"]) > 0
-    q1 = quiz["questions"][0]
-    assert "id" in q1
-    assert "question" in q1
-    assert "options" in q1
+def test_competency_assessment_quiz_flow(client):
+    from app.data.module_questions import MODULE_QUESTION_BANKS
+    headers = {"X-User-Id": "usr-std-01"}
 
-    # 2. Submit passing answers
-    answers = {
-        "q1": "It enables semantic symbol resolution across imported modules rather than raw keyword matches.",
-        "q2": 1,
-        "q3": "Human-in-the-Loop (HITL) approval gates and strictly typed function parameter schemas."
-    }
+    # 1. Quiz should be gated before submitting AI Tool Lab Evidence
+    locked_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers=headers)
+    assert locked_resp.status_code == 403
+    assert locked_resp.json()["detail"]["code"] == "EVIDENCE_REQUIRED"
+
+    # 2. Submit valid AI Tool Proof-of-Work Lab
+    ev_resp = client.post(
+        "/api/v1/assessments/modules/mod-swe-01/submit-evidence",
+        headers=headers,
+        json={
+            "tool_used": "Cursor IDE",
+            "artifact_url": "https://github.com/arun-jdcoem/fastapi-rate-limiter-pr/pull/4",
+            "prompt_log": "@workspace trace middleware.py and refactor per-IP sliding window rate limiter enforcing HTTP 429 with Retry-After and Pydantic v2 validation.",
+            "bug_caught_and_fixed": "Cursor initially emitted Pydantic v1 @validator and omitted TTL eviction on old IP keys; switched to @field_validator and bounded cache eviction.",
+            "output_snippet": "pytest tests/test_ratelimit.py -v -> 8 passed, Branch Coverage 94%",
+            "reflection": "Learned how AST codebase mapping locates callers across routers and why TTL memory eviction prevents slow DoS exhaustion leaks on sliding-window middleware.",
+            "hours_spent": 3.0
+        }
+    )
+    assert ev_resp.status_code == 200, ev_resp.text
+    assert ev_resp.json()["data"]["quiz_unlocked"] is True
+
+    # 3. Fetch randomized scenario quiz using student auth header
+    resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers=headers)
+    assert resp.status_code == 200, resp.text
+    quiz = resp.json()["data"]
+    assert len(quiz["questions"]) == 6
+    assert quiz["passing_score_percent"] == 83
+    assert quiz["attempt_token"]
+
+    # Build real verified answers dynamically against module bank (options are shuffled!)
+    answer_lookup = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-01"]}
+    answers = {q["id"]: answer_lookup[q["id"]] for q in quiz["questions"]}
+
     sub_resp = client.post(
         "/api/v1/assessments/modules/mod-swe-01/quiz-submit",
-        json={"answers": answers},
-        headers={"X-User-Id": "usr-std-01"}
+        json={"answers": answers, "attempt_token": quiz["attempt_token"]},
+        headers=headers
     )
-    assert sub_resp.status_code == 200
+    assert sub_resp.status_code == 200, sub_resp.text
     res = sub_resp.json()["data"]
     assert res["passed"] is True
     assert res["score_percent"] == 100
 
-def test_public_portfolio_and_resume():
+def test_public_portfolio_and_resume(client):
     # 1. Fetch Public Portfolio
     port_resp = client.get("/api/v1/public/portfolio/usr-std-01")
     assert port_resp.status_code == 200
@@ -90,7 +108,7 @@ def test_public_portfolio_and_resume():
     assert resume_data["technical_skills"]
     assert resume_data["verified_projects"]
 
-def test_institutional_auth_endpoints():
+def test_institutional_auth_endpoints(client):
     # 1. Google Workspace login
     g_resp = client.post(
         "/api/v1/auth/login-google",

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JD College of Engineering and Management — AI Innovation Hub</title>
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="/static/css/styles.css?v=3.0">
 </head>
 <body>
 
@@ -54,12 +54,12 @@
             <button class="nav-tab" data-view="view-projects" data-roles="ALL">Project Bank</button>
             <button class="nav-tab" data-view="view-tracks" data-roles="ALL">Six Fixed Tracks</button>
             <button class="nav-tab" data-view="view-tools" data-roles="ALL">AI Tool Library</button>
-            <button class="nav-tab" data-view="view-faculty" data-roles="ROLE_FACULTY_ASSESSOR,DEPARTMENT_VALIDATOR,HOD,ROLE_TIL_ADMIN">Faculty Studio &amp; Review</button>
-            <button class="nav-tab" data-view="view-hod-analytics" data-roles="DEPARTMENT_VALIDATOR,HOD,ROLE_TIL_ADMIN">HOD Analytics</button>
-            <button class="nav-tab" data-view="view-coordinator-onboarding" data-roles="ROLE_HUB_COORDINATOR,ROLE_TIL_ADMIN">Student Onboarding</button>
-            <button class="nav-tab" data-view="view-club" data-roles="ROLE_CLUB_LEAD,ROLE_CLUB_MEMBER,ROLE_TIL_ADMIN">Club Operations</button>
-            <button class="nav-tab" data-view="view-operations" data-roles="ROLE_TIL_ADMIN">TIL Governance</button>
-            <button class="nav-tab" data-view="view-accreditation-placement" data-roles="HOD,DEPARTMENT_VALIDATOR,ROLE_TIL_ADMIN,ROLE_FACULTY_ASSESSOR">Accreditation &amp; Placements</button>
+            <button class="nav-tab" data-view="view-faculty" data-roles="FACULTY_ASSESSOR,DEPARTMENT_VALIDATOR,HOD,TIL_ADMIN">Faculty Studio &amp; Review</button>
+            <button class="nav-tab" data-view="view-hod-analytics" data-roles="DEPARTMENT_VALIDATOR,HOD,TIL_ADMIN">HOD Analytics</button>
+            <button class="nav-tab" data-view="view-coordinator-onboarding" data-roles="HUB_COORDINATOR,TIL_ADMIN">Student Onboarding</button>
+            <button class="nav-tab" data-view="view-club" data-roles="CLUB_LEAD,CLUB_MEMBER,TIL_ADMIN">Club Operations</button>
+            <button class="nav-tab" data-view="view-operations" data-roles="TIL_ADMIN">TIL Governance</button>
+            <button class="nav-tab" data-view="view-accreditation-placement" data-roles="HOD,DEPARTMENT_VALIDATOR,TIL_ADMIN,FACULTY_ASSESSOR">Accreditation &amp; Placements</button>
         </div>
     </nav>
     <!-- Role Context Banner (shown after login) -->
@@ -292,8 +292,22 @@
                 </div>
             </div>
 
+            <!-- Faculty Studio Subtabs -->
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+                <button id="facTabReviewsBtn" class="btn btn-primary btn-sm" onclick="switchFacultyTab('reviews')">
+                    📁 Project Milestone Review Queue
+                </button>
+                <button id="facTabToolsBtn" class="btn btn-outline btn-sm" onclick="switchFacultyTab('tool-evidence')">
+                    🤖 AI Tool Lab Verification Queue
+                </button>
+            </div>
+
             <div id="facultyQueueContainer">
                 Loading review queue...
+            </div>
+
+            <div id="facultyToolEvidenceContainer" style="display:none;">
+                Loading student AI tool lab submissions...
             </div>
         </section>
 
@@ -903,28 +917,98 @@
         </div>
     </div>
 
-    <!-- MODAL 6: Interactive Competency Assessment Quiz -->
-    <div id="competencyQuizModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
-        <div style="background:white; max-width:760px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
-            <div style="background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; padding:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+    <!-- MODAL 6: Interactive Competency Assessment Quiz (Rigor-Hardened) -->
+    <div id="competencyQuizModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:800px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; padding:1.15rem 1.4rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
                 <div>
-                    <h3 id="quizModalTitle" style="margin:0; font-size:1.15rem; color:white;">🎯 Automated Competency Assessment</h3>
-                    <div id="quizModalSubtitle" style="font-size:0.8rem; color:#e0e7ff; margin-top:2px;">Score &ge; 80% to earn verified skill competency in your JDCOEM Skill Passport.</div>
+                    <h3 id="quizModalTitle" style="margin:0; font-size:1.12rem; color:white;">🎯 Scenario Competency Assessment</h3>
+                    <div id="quizModalSubtitle" style="font-size:0.78rem; color:#e0e7ff; margin-top:2px;">Pass Threshold: 83% (5/6) &middot; Randomized &amp; Option-Shuffled</div>
                 </div>
-                <button onclick="closeModal('competencyQuizModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <span id="quizTimerBadge" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:white; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:20px; display:none;">⏱️ 15:00</span>
+                    <button onclick="closeCompetencyQuizModal()" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                </div>
             </div>
             
-            <div id="quizQuestionsContainer" style="padding:1.5rem; overflow-y:auto; font-size:0.88rem;">
+            <div id="quizQuestionsContainer" style="padding:1.4rem; overflow-y:auto; font-size:0.88rem; user-select:none;">
                 Loading assessment questions...
             </div>
 
-            <div id="quizResultNotice" style="display:none; padding:1rem 1.5rem; background:#f0fdf4; border-top:1px solid #bbf7d0;"></div>
+            <div id="quizResultNotice" style="display:none; padding:1rem 1.4rem; background:#f0fdf4; border-top:1px solid #bbf7d0; max-height:38vh; overflow-y:auto;"></div>
 
-            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.78rem; color:var(--text-muted);">Passing threshold: 80% (Instant AI-assisted auto-grading)</span>
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <span style="font-size:0.76rem; color:var(--text-muted);">Pass Mark: 83% (5/6) &middot; 15-min/2-hr retake cooldown on fail</span>
                 <div style="display:flex; gap:0.5rem;">
-                    <button class="btn btn-outline btn-sm" onclick="closeModal('competencyQuizModal')">Close</button>
+                    <button class="btn btn-outline btn-sm" onclick="closeCompetencyQuizModal()">Close</button>
                     <button id="quizSubmitBtn" class="btn btn-primary btn-sm" onclick="submitCompetencyQuiz()">Submit Assessment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6B: AI Tool Lab Proof-of-Work Submission Gate -->
+    <div id="moduleEvidenceModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(2px);">
+        <div style="background:white; max-width:760px; width:100%; border-radius:14px; box-shadow:0 24px 50px rgba(0,0,0,0.32); overflow:hidden; display:flex; flex-direction:column; max-height:94vh;">
+            <div style="background:linear-gradient(135deg, #0369a1, #1d4ed8); color:white; padding:1.15rem 1.4rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 id="evModalTitle" style="margin:0; font-size:1.1rem; color:white;">🧪 Submit AI Tool Practice &amp; Lab Proof</h3>
+                    <div id="evModalSubtitle" style="font-size:0.78rem; color:#dbeafe; margin-top:2px;">Required Gate: Prove authentic hands-on AI tool work before unlocking the Competency Exam</div>
+                </div>
+                <button onclick="closeModal('moduleEvidenceModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+
+            <div style="padding:1.25rem 1.4rem; overflow-y:auto; display:flex; flex-direction:column; gap:0.9rem; font-size:0.84rem;">
+                <div id="evRecommendedToolsBox" style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:0.65rem 0.85rem; color:#4c1d95;">
+                    Loading recommended tools...
+                </div>
+
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:0.75rem;">
+                    <div>
+                        <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">1. Primary Recommended AI Tool Applied *</label>
+                        <select id="evToolSelect" class="form-control" style="font-size:0.84rem;" onchange="onEvidenceToolSelectChange()"></select>
+                        <input id="evToolCustomInput" type="text" class="form-control" placeholder="Specify AI tool used..." style="display:none; margin-top:6px; font-size:0.84rem;">
+                    </div>
+                    <div>
+                        <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">2. Hands-On Lab Hours *</label>
+                        <input id="evHoursInput" type="number" class="form-control" min="1.5" max="100" step="0.5" value="2.5" style="font-size:0.84rem;">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">3. Real Deliverable URL (GitHub PR/Repo, Colab, Figma, Live Deploy, Loom) *</label>
+                    <input id="evArtifactUrlInput" type="url" class="form-control" placeholder="https://github.com/your-handle/repo-or-pr-link" style="font-size:0.84rem;">
+                    <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">Placeholder links (`example.com`, dummy repos, localhost) are automatically rejected.</div>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">4. Concrete Prompt Recipe / Workflow Used in the AI Tool *</label>
+                    <textarea id="evPromptLogInput" class="form-control" rows="2" placeholder="Paste the specific prompt, constraints, schema context, or workflow nodes you wrote inside the AI tool..." style="font-size:0.84rem;"></textarea>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">5. What AI Error / Hallucination Did You Catch &amp; Fix Manually? *</label>
+                    <textarea id="evBugCaughtInput" class="form-control" rows="2" placeholder="Explain at least one subtle bug, deprecated API, leakage issue, or edge-case failure the AI missed that you caught and corrected..." style="font-size:0.84rem;"></textarea>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">6. Concrete Verification Output / Metrics / Terminal Proof *</label>
+                    <textarea id="evOutputSnippetInput" class="form-control" rows="2" placeholder="Paste real verification proof e.g.: pytest -v (14 passed, 93% branch cov), Ragas faithfulness=0.88, INT8 tflite=34KB, FFmpeg -14.1 LUFS..." style="font-size:0.84rem; font-family:monospace;"></textarea>
+                </div>
+
+                <div>
+                    <label style="font-weight:700; display:block; margin-bottom:4px; color:#0f172a;">7. Technical Reflection &amp; Key Architectural Learnings *</label>
+                    <textarea id="evReflectionInput" class="form-control" rows="2" placeholder="Summarize what you engineered, trade-offs evaluated, and how applying this tool improved or challenged your workflow..." style="font-size:0.84rem;"></textarea>
+                </div>
+
+                <div id="evAuditResultBox" style="display:none; padding:0.85rem; border-radius:8px;"></div>
+            </div>
+
+            <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <span style="font-size:0.75rem; color:#64748b;">Audited automatically (&ge;60/100) + surfaced to Faculty Assessor for Skill Passport verification</span>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="btn btn-outline btn-sm" onclick="closeModal('moduleEvidenceModal')">Cancel</button>
+                    <button id="evSubmitBtn" class="btn btn-primary btn-sm" onclick="submitModuleEvidenceForm()">🧪 Validate &amp; Unlock Exam</button>
                 </div>
             </div>
         </div>
@@ -1206,6 +1290,6 @@
         </div>
     </footer>
 
-     <script src="/static/js/app.js?v=2.0"></script>
+     <script src="/static/js/app.js?v=3.0"></script>
 </body>
 </html>

@@ -37,6 +37,7 @@ def get_public_portfolio(user_id: str, db: Session = Depends(get_db)):
     for sp in student_projects:
         kit = db.query(ProjectKit).filter(ProjectKit.id == sp.project_kit_id).first()
         if kit:
+            completed_ms = sum(1 for sub in (sp.submissions or []) if sub.status in ("evaluated", "completed"))
             projects_list.append({
                 "title": kit.title,
                 "domain": kit.domain,
@@ -44,7 +45,7 @@ def get_public_portfolio(user_id: str, db: Session = Depends(get_db)):
                 "beneficiary": kit.beneficiary,
                 "success_metric": kit.success_metric,
                 "status": sp.status,
-                "milestone_progress": f"{sp.current_milestone_number} of 4 Milestones",
+                "milestone_progress": f"{max(completed_ms, 1)} of 4 Milestones",
                 "deliverable_url": "https://github.com/jdcoem-student/ai-capstone",
                 "verified_by": "Dr. Suresh Sharma (Faculty Assessor)",
                 "verification_status": "Faculty Competent & Signed-Off"

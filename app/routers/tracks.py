@@ -7,21 +7,23 @@ Includes administrative interfaces for TIL Admin / Academic Authorities to manag
 tracks and modules, and self-paced student progress tracking.
 """
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 from typing import Optional, List
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.data.module_roadmaps import MODULE_ROADMAPS
 from app.models import (
     Track, Module, User, StudentModuleProgress, ToolUseEvidence,
     StudentTrackSelection, Cohort
 )
-from app.schemas import ModuleCreate, ModuleUpdate, ModuleProgressUpdate
+from app.schemas import ModuleCreate, ModuleUpdate, ModuleProgressUpdate, ChecklistStepUpdate
 from app.security import (
     get_current_user, require_role,
-    ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR, ROLE_ACADEMIC_AUTHORITY, ROLE_DEPARTMENT_VALIDATOR
+    ROLE_TIL_ADMIN, ROLE_HUB_COORDINATOR, ROLE_ACADEMIC_AUTHORITY,
+    ROLE_DEPARTMENT_VALIDATOR, ROLE_FACULTY_ASSESSOR
 )
 
 router = APIRouter(prefix="/api/v1/tracks", tags=["Learning Tracks & Modules"])
@@ -32,35 +34,51 @@ class TrackEnrollRequest(BaseModel):
     cohort_id: Optional[str] = None
 
 
+def _resolve_roadmap(m: Module) -> dict:
+    """Loads comprehensive 4-phase learning roadmap from DB override or curated data store."""
+    raw = getattr(m, "roadmap_json", None)
+    if raw and raw.strip() not in ("", "{}", "null"):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict) and parsed.get("phases"):
+                return parsed
+        except Exception:
+            pass
+    return MODULE_ROADMAPS.get(m.id, {})
+
+
+def _parse_json_safe(raw: Optional[str], default):
+    if not raw:
+        return default
+    try:
+        val = json.loads(raw)
+        return val if val is not None else default
+    except Exception:
+        return default
+
+
+def _compute_cooldown_info(prog: Optional[StudentModuleProgress]) -> tuple[int, Optional[str]]:
+    """Computes remaining retake cooldown seconds after failed quiz attempt."""
+    if not prog or not prog.last_attempt_at or prog.status == "completed":
+        return 0, None
+    attempts = prog.attempt_count or 0
+    if attempts <= 0:
+        return 0, None
+    cooldown_minutes = 15 if attempts == 1 else 120
+    retry_at = prog.last_attempt_at + timedelta(minutes=cooldown_minutes)
+    now = datetime.utcnow()
+    if retry_at > now:
+        remaining = int((retry_at - now).total_seconds())
+        return remaining, retry_at.isoformat()
+    return 0, None
+
+
 def _module_dict(m: Module) -> dict:
-    """Serialize a Module ORM object including stage, prerequisites, duration, curated resources, role skills, and AI tools."""
-    resource_links = []
-    if hasattr(m, "resource_links") and m.resource_links:
-        try:
-            resource_links = json.loads(m.resource_links)
-        except Exception:
-            resource_links = []
-
-    curated_courses = []
-    if hasattr(m, "curated_courses") and m.curated_courses:
-        try:
-            curated_courses = json.loads(m.curated_courses)
-        except Exception:
-            curated_courses = []
-
-    role_skills = []
-    if hasattr(m, "role_skills") and m.role_skills:
-        try:
-            role_skills = json.loads(m.role_skills)
-        except Exception:
-            role_skills = []
-
-    ai_tools = []
-    if hasattr(m, "ai_tools") and m.ai_tools:
-        try:
-            ai_tools = json.loads(m.ai_tools)
-        except Exception:
-            ai_tools = []
+    """Serialize a Module ORM object including stage, prerequisites, duration, curated resources, role skills, AI tools, and 4-phase roadmap."""
+    resource_links = _parse_json_safe(getattr(m, "resource_links", None), [])
+    curated_courses = _parse_json_safe(getattr(m, "curated_courses", None), [])
+    role_skills = _parse_json_safe(getattr(m, "role_skills", None), [])
+    ai_tools = _parse_json_safe(getattr(m, "ai_tools", None), [])
 
     return {
         "id": m.id,
@@ -78,6 +96,7 @@ def _module_dict(m: Module) -> dict:
         "curated_courses": curated_courses,
         "role_skills": role_skills,
         "ai_tools": ai_tools,
+        "roadmap": _resolve_roadmap(m),
         "display_order": m.display_order,
         "version": m.version,
         "status": m.status
@@ -137,28 +156,40 @@ def get_my_module_progress(
     db: Session = Depends(get_db)
 ):
     """
-    Returns student's self-paced progress across all modules.
-    Independent of semester registration.
+    Returns student's self-paced progress across all modules including
+    roadmap phase checklist, AI tool evidence gate status, and quiz cooldown state.
     """
     records = db.query(StudentModuleProgress).filter(
         StudentModuleProgress.student_id == current_user.id
     ).all()
 
-    progress_map = {
-        r.module_id: {
+    progress_map = {}
+    for r in records:
+        ev_status = getattr(r, "evidence_status", None) or ("submitted" if r.evidence_url else "pending")
+        cooldown_sec, retry_at = _compute_cooldown_info(r)
+        progress_map[r.module_id] = {
             "status": r.status,
             "progress_percent": r.progress_percent,
             "evidence_url": r.evidence_url,
             "evidence_notes": r.evidence_notes,
+            "evidence_tool_used": getattr(r, "evidence_tool_used", None),
+            "evidence_score": getattr(r, "evidence_score", None),
+            "evidence_status": ev_status,
+            "evidence_hours_spent": getattr(r, "evidence_hours_spent", 0.0) or 0.0,
+            "checklist_state": _parse_json_safe(getattr(r, "checklist_state", None), {}),
+            "attempt_count": getattr(r, "attempt_count", 0) or 0,
+            "quiz_score_last": getattr(r, "quiz_score_last", None),
+            "cooldown_remaining_seconds": cooldown_sec,
+            "retry_available_at": retry_at,
+            "faculty_feedback": getattr(r, "faculty_feedback", None),
+            "quiz_unlocked": ev_status in ("submitted", "faculty_verified") or r.status == "completed",
             "completed_at": r.completed_at.isoformat() if r.completed_at else None
         }
-        for r in records
-    }
     return {"data": progress_map, "meta": {"total": len(records)}}
 
 
 def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
-    """Computes assessment-gated milestone roadmap for a student in a track."""
+    """Computes assessment-gated milestone roadmap with comprehensive 4-phase curriculum & tool evidence state."""
     track = db.query(Track).filter(Track.id == track_id).first()
     if not track:
         return {"has_active_track": False, "track": None, "milestones": []}
@@ -185,7 +216,9 @@ def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
         score_percent = None
         if is_completed:
             completed_count += 1
-            if prog and prog.evidence_notes and "%" in prog.evidence_notes:
+            if getattr(prog, "quiz_score_last", None) is not None:
+                score_percent = prog.quiz_score_last
+            elif prog and prog.evidence_notes and "%" in prog.evidence_notes:
                 try:
                     match = re.search(r"(\d+)%", prog.evidence_notes)
                     score_percent = int(match.group(1)) if match else 100
@@ -204,19 +237,15 @@ def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
 
         previous_completed = is_completed
 
-        ai_tools = []
-        if mod.ai_tools:
-            try:
-                ai_tools = json.loads(mod.ai_tools)
-            except Exception:
-                ai_tools = []
+        ai_tools = _parse_json_safe(mod.ai_tools, [])
+        curated_courses = _parse_json_safe(mod.curated_courses, [])
+        role_skills = _parse_json_safe(getattr(mod, "role_skills", None), [])
 
-        curated_courses = []
-        if mod.curated_courses:
-            try:
-                curated_courses = json.loads(mod.curated_courses)
-            except Exception:
-                curated_courses = []
+        ev_status = "pending"
+        if prog:
+            ev_status = getattr(prog, "evidence_status", None) or ("submitted" if prog.evidence_url else "pending")
+        cooldown_sec, retry_at = _compute_cooldown_info(prog)
+        quiz_unlocked = bool(is_unlocked and (ev_status in ("submitted", "faculty_verified") or is_completed))
 
         milestones.append({
             "milestone_number": idx,
@@ -229,9 +258,25 @@ def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
             "prerequisites": getattr(mod, "prerequisites", "None"),
             "learning_outcomes": mod.learning_outcomes,
             "exercise_instructions": mod.exercise_instructions,
+            "evidence_requirements": mod.evidence_requirements,
             "ai_tools": ai_tools,
             "curated_courses": curated_courses,
+            "role_skills": role_skills,
+            "roadmap": _resolve_roadmap(mod),
             "status": m_status,
+            "module_progress_percent": prog.progress_percent if prog else 0,
+            "checklist_state": _parse_json_safe(getattr(prog, "checklist_state", None), {}) if prog else {},
+            "evidence_status": ev_status,
+            "evidence_score": getattr(prog, "evidence_score", None) if prog else None,
+            "evidence_tool_used": getattr(prog, "evidence_tool_used", None) if prog else None,
+            "evidence_url": prog.evidence_url if prog else None,
+            "evidence_hours_spent": getattr(prog, "evidence_hours_spent", 0.0) if prog else 0.0,
+            "faculty_feedback": getattr(prog, "faculty_feedback", None) if prog else None,
+            "attempt_count": getattr(prog, "attempt_count", 0) if prog else 0,
+            "quiz_score_last": getattr(prog, "quiz_score_last", None) if prog else None,
+            "cooldown_remaining_seconds": cooldown_sec,
+            "retry_available_at": retry_at,
+            "quiz_unlocked": quiz_unlocked,
             "is_unlocked": is_unlocked,
             "score_percent": score_percent,
             "completed_at": prog.completed_at.isoformat() if (prog and prog.completed_at) else None
@@ -511,21 +556,24 @@ def update_track_metadata(
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# SELF-PACED STUDENT PROGRESS (Decoupled from Semesters)
+# SELF-PACED STUDENT PROGRESS & GUIDED CHECKLIST (Rigor-Gated)
 # ═════════════════════════════════════════════════════════════════════════════
 
-@router.post("/modules/{module_id}/progress")
-def record_module_progress(
+@router.post("/modules/{module_id}/checklist")
+def update_module_checklist(
     module_id: str,
-    payload: ModuleProgressUpdate,
+    payload: ChecklistStepUpdate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Records student self-paced completion or evidence for any track module.
-    Accessible to any enrolled student regardless of semester.
-    Updates the student's Skill Passport.
+    Saves completion state of interactive roadmap learning phases (phase_1 .. phase_4).
+    Advances module preparation progress smoothly up to 40%; does not bypass lab evidence or exam.
     """
+    valid_phases = {"phase_1", "phase_2", "phase_3", "phase_4"}
+    if payload.phase_key not in valid_phases:
+        raise HTTPException(status_code=400, detail=f"phase_key must be one of {sorted(valid_phases)}")
+
     mod = db.query(Module).filter(Module.id == module_id).first()
     if not mod:
         raise HTTPException(status_code=404, detail="Module not found")
@@ -535,36 +583,105 @@ def record_module_progress(
         StudentModuleProgress.module_id == module_id
     ).first()
 
+    if not prog:
+        prog = StudentModuleProgress(
+            student_id=current_user.id,
+            module_id=module_id,
+            status="in_progress",
+            progress_percent=0,
+            checklist_state="{}"
+        )
+        db.add(prog)
+        db.flush()
+
+    checklist = _parse_json_safe(getattr(prog, "checklist_state", None), {})
+    checklist[payload.phase_key] = bool(payload.completed)
+    prog.checklist_state = json.dumps(checklist)
+
+    done_phases = sum(1 for k in valid_phases if checklist.get(k) is True)
+    phase_pct = done_phases * 10  # Max 40% from study/lab checklist steps
+    if prog.status not in ("completed", "evidence_submitted"):
+        prog.status = "in_progress"
+        prog.progress_percent = max(phase_pct, 5 if done_phases > 0 else 0)
+    elif prog.status == "evidence_submitted":
+        prog.progress_percent = max(prog.progress_percent or 60, 60)
+
+    db.commit()
+    db.refresh(prog)
+
+    return {
+        "message": f"Updated study roadmap checklist ({done_phases}/4 phases checked).",
+        "data": {
+            "module_id": module_id,
+            "checklist_state": checklist,
+            "done_phases": done_phases,
+            "progress_percent": prog.progress_percent,
+            "status": prog.status
+        }
+    }
+
+
+@router.post("/modules/{module_id}/progress")
+def record_module_progress(
+    module_id: str,
+    payload: ModuleProgressUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Records student self-paced progress (`in_progress`).
+    Enforces assessment-gated mastery: students CANNOT self-mark a module `completed`
+    directly without submitting verified AI Tool Lab Evidence and passing the module exam.
+    """
+    mod = db.query(Module).filter(Module.id == module_id).first()
+    if not mod:
+        raise HTTPException(status_code=404, detail="Module not found")
+
+    user_roles = [r.role for r in current_user.roles]
+    is_faculty_or_admin = any(r in (ROLE_FACULTY_ASSESSOR, ROLE_TIL_ADMIN) for r in user_roles)
+
+    prog = db.query(StudentModuleProgress).filter(
+        StudentModuleProgress.student_id == current_user.id,
+        StudentModuleProgress.module_id == module_id
+    ).first()
+
+    if payload.status == "completed" and not is_faculty_or_admin:
+        already_passed = (prog is not None and prog.status == "completed")
+        if not already_passed:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Direct completion bypass is disabled. To complete a module, finish the 4-phase guided lab, "
+                    "submit authentic AI Tool Practice Evidence (unlocks exam), and score >= 83% on the module Competency Assessment."
+                )
+            )
+
     now = datetime.utcnow()
+    target_pct = payload.progress_percent if payload.progress_percent is not None else 25
+    if not is_faculty_or_admin and payload.status != "completed":
+        target_pct = min(target_pct, 40)
+
     if not prog:
         prog = StudentModuleProgress(
             student_id=current_user.id,
             module_id=module_id,
             status=payload.status,
-            progress_percent=payload.progress_percent,
+            progress_percent=target_pct,
             evidence_url=payload.evidence_url,
             evidence_notes=payload.evidence_notes,
             completed_at=now if payload.status == "completed" else None
         )
         db.add(prog)
     else:
-        prog.status = payload.status
-        prog.progress_percent = payload.progress_percent
-        if payload.evidence_url: prog.evidence_url = payload.evidence_url
-        if payload.evidence_notes: prog.evidence_notes = payload.evidence_notes
+        if prog.status != "completed":
+            prog.status = payload.status
+            prog.progress_percent = max(prog.progress_percent or 0, target_pct)
+        if payload.evidence_url:
+            prog.evidence_url = payload.evidence_url
+        if payload.evidence_notes:
+            prog.evidence_notes = payload.evidence_notes
         if payload.status == "completed" and not prog.completed_at:
             prog.completed_at = now
-
-    # Also log to ToolUseEvidence / Passport if evidence_url provided
-    if payload.evidence_url:
-        evidence = ToolUseEvidence(
-            student_id=current_user.id,
-            tool_id="tool-01",  # Reference tool
-            activity_description=f"[{mod.code}: {mod.title}] {payload.evidence_notes or 'Self-paced practical module completion'}",
-            artifact_ref=payload.evidence_url,
-            proficiency_level="demonstrated"
-        )
-        db.add(evidence)
 
     db.commit()
     db.refresh(prog)

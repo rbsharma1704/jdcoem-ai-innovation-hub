@@ -11,27 +11,29 @@ let currentUserProfile = null;
 // Each role lists the data-view values the user is ALLOWED to see.
 // "ALL" in data-roles attribute means everyone sees it.
 const ROLE_NAV_MAP = {
-    "ROLE_STUDENT":              ["view-student-workspace", "view-projects", "view-tracks", "view-tools"],
-    "ROLE_FACULTY_ASSESSOR":     ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-accreditation-placement"],
-    "DEPARTMENT_VALIDATOR":      ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
-    "HOD":                       ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
-    "ROLE_HUB_COORDINATOR":      ["view-student-workspace", "view-projects", "view-coordinator-onboarding"],
-    "ROLE_CLUB_LEAD":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
-    "ROLE_CLUB_MEMBER":          ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
-    "ROLE_TIL_ADMIN":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-coordinator-onboarding", "view-club", "view-operations", "view-accreditation-placement"],
-    "ROLE_ACADEMIC_AUTHORITY":   ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "STUDENT":              ["view-student-workspace", "view-projects", "view-tracks", "view-tools"],
+    "FACULTY_ASSESSOR":     ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-accreditation-placement"],
+    "DEPARTMENT_VALIDATOR": ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "PROJECT_EDITOR":       ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty"],
+    "HOD":                  ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "HUB_COORDINATOR":      ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-coordinator-onboarding"],
+    "CLUB_LEAD":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
+    "CLUB_MEMBER":          ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
+    "TIL_ADMIN":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-coordinator-onboarding", "view-club", "view-operations", "view-accreditation-placement"],
+    "ACADEMIC_AUTHORITY":   ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
 };
 
 const ROLE_LABELS = {
-    "ROLE_STUDENT":            { label: "Student",          color: "#2563eb", bg: "#eff6ff",  icon: "🎓" },
-    "ROLE_FACULTY_ASSESSOR":   { label: "Faculty Assessor", color: "#d97706", bg: "#fffbeb",  icon: "👨‍🏫" },
-    "DEPARTMENT_VALIDATOR":    { label: "HOD / Validator",  color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
-    "HOD":                     { label: "Head of Dept.",    color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
-    "ROLE_HUB_COORDINATOR":    { label: "TIL Coordinator",  color: "#7c3aed", bg: "#faf5ff",  icon: "📋" },
-    "ROLE_CLUB_LEAD":          { label: "Club Lead",        color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
-    "ROLE_CLUB_MEMBER":        { label: "Club Member",      color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
-    "ROLE_TIL_ADMIN":          { label: "Super Admin",      color: "#dc2626", bg: "#fef2f2",  icon: "🛡️" },
-    "ROLE_ACADEMIC_AUTHORITY": { label: "Academic Auth.",   color: "#64748b", bg: "#f8fafc",  icon: "🎓" },
+    "STUDENT":              { label: "Student",          color: "#2563eb", bg: "#eff6ff",  icon: "🎓" },
+    "FACULTY_ASSESSOR":     { label: "Faculty Assessor", color: "#d97706", bg: "#fffbeb",  icon: "👨‍🏫" },
+    "DEPARTMENT_VALIDATOR": { label: "HOD / Validator",  color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
+    "PROJECT_EDITOR":       { label: "Project Editor",   color: "#0284c7", bg: "#f0f9ff",  icon: "📝" },
+    "HOD":                  { label: "Head of Dept.",    color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
+    "HUB_COORDINATOR":      { label: "TIL Coordinator",  color: "#7c3aed", bg: "#faf5ff",  icon: "📋" },
+    "CLUB_LEAD":            { label: "Club Lead",        color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
+    "CLUB_MEMBER":          { label: "Club Member",      color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
+    "TIL_ADMIN":            { label: "Super Admin",      color: "#dc2626", bg: "#fef2f2",  icon: "🛡️" },
+    "ACADEMIC_AUTHORITY":   { label: "Academic Auth.",   color: "#64748b", bg: "#f8fafc",  icon: "🎓" },
 };
 
 /**
@@ -41,11 +43,10 @@ const ROLE_LABELS = {
 function applyRoleNavigation(roles) {
     // Build the set of allowed views from all roles the user holds
     const allowedViews = new Set();
-    let isSuperAdmin = false;
 
     roles.forEach(role => {
-        if (role === "ROLE_TIL_ADMIN") isSuperAdmin = true;
-        const allowed = ROLE_NAV_MAP[role];
+        const cleanRole = role.replace(/^ROLE_/, "");
+        const allowed = ROLE_NAV_MAP[cleanRole];
         if (allowed) allowed.forEach(v => allowedViews.add(v));
     });
 
@@ -70,9 +71,11 @@ function applyRoleNavigation(roles) {
     const banner = document.getElementById("roleContextBanner");
     if (banner) {
         // Pick the most prominent role for display
-        const primaryRole = roles.find(r => ROLE_LABELS[r]) || roles[0] || "ROLE_STUDENT";
+        const normalizedRoles = roles.map(r => r.replace(/^ROLE_/, ""));
+        const priorityOrder = ["TIL_ADMIN", "HOD", "DEPARTMENT_VALIDATOR", "FACULTY_ASSESSOR", "HUB_COORDINATOR", "CLUB_LEAD", "CLUB_MEMBER", "STUDENT"];
+        const primaryRole = priorityOrder.find(p => normalizedRoles.includes(p)) || normalizedRoles[0] || "STUDENT";
         const rl = ROLE_LABELS[primaryRole] || { label: primaryRole, color: "#64748b", bg: "#f8fafc", icon: "👤" };
-        const extraRoles = roles.filter(r => r !== primaryRole && ROLE_LABELS[r]);
+        const extraRoles = normalizedRoles.filter(r => r !== primaryRole && ROLE_LABELS[r]);
         const extraHtml = extraRoles.map(r => `<span style="font-size:0.68rem; background:${ROLE_LABELS[r].bg}; color:${ROLE_LABELS[r].color}; border-radius:3px; padding:1px 5px; font-weight:600; border:1px solid ${ROLE_LABELS[r].color}22;">${ROLE_LABELS[r].icon} ${ROLE_LABELS[r].label}</span>`).join(" ");
 
         banner.style.display = "flex";
@@ -324,23 +327,23 @@ function loadProfileAndNavigate(autoRoute = false, defaultView = null) {
             avatarEl.textContent = initials;
         }
 
-        const roles = currentUserProfile.roles || [];
+        const roles = (currentUserProfile.roles || []).map(r => r.replace(/^ROLE_/, ""));
         let primaryRoleLabel = "Student";
         let defaultTab = "view-student-workspace";
 
-        if (roles.includes("ROLE_TIL_ADMIN")) {
+        if (roles.includes("TIL_ADMIN")) {
             primaryRoleLabel = "Super Admin";
             defaultTab = "view-operations";
         } else if (roles.includes("HOD")) {
             primaryRoleLabel = "HOD";
             defaultTab = "view-hod-analytics";
-        } else if (roles.includes("ROLE_FACULTY_ASSESSOR")) {
+        } else if (roles.includes("FACULTY_ASSESSOR") || roles.includes("DEPARTMENT_VALIDATOR")) {
             primaryRoleLabel = "Faculty";
             defaultTab = "view-faculty";
-        } else if (roles.includes("ROLE_HUB_COORDINATOR")) {
+        } else if (roles.includes("HUB_COORDINATOR")) {
             primaryRoleLabel = "Coordinator";
             defaultTab = "view-coordinator-onboarding";
-        } else if (roles.includes("ROLE_CLUB_LEAD")) {
+        } else if (roles.includes("CLUB_LEAD")) {
             primaryRoleLabel = "Club Lead";
             defaultTab = "view-club";
         }
@@ -353,7 +356,7 @@ function loadProfileAndNavigate(autoRoute = false, defaultView = null) {
 
         // Update curriculum admin button visibility
         const isAdmin = roles.some(r => [
-            "ROLE_TIL_ADMIN", "ROLE_HUB_COORDINATOR", "ROLE_ACADEMIC_AUTHORITY", "ROLE_DEPARTMENT_VALIDATOR"
+            "TIL_ADMIN", "HUB_COORDINATOR", "ACADEMIC_AUTHORITY", "DEPARTMENT_VALIDATOR"
         ].includes(r));
         const adminBtnContainer = document.getElementById("trackAdminControlContainer");
         if (adminBtnContainer) {
@@ -390,10 +393,10 @@ let studentModulesProgressMap = {};
 function loadTracks() {
     // Check admin visibility
     const isAdmin = currentUserProfile && currentUserProfile.roles && (
-        currentUserProfile.roles.includes("ROLE_TIL_ADMIN") ||
-        currentUserProfile.roles.includes("ROLE_HUB_COORDINATOR") ||
-        currentUserProfile.roles.includes("ROLE_ACADEMIC_AUTHORITY") ||
-        currentUserProfile.roles.includes("ROLE_DEPARTMENT_VALIDATOR")
+        currentUserProfile.roles.includes("TIL_ADMIN") ||
+        currentUserProfile.roles.includes("HUB_COORDINATOR") ||
+        currentUserProfile.roles.includes("ACADEMIC_AUTHORITY") ||
+        currentUserProfile.roles.includes("DEPARTMENT_VALIDATOR")
     );
     const adminBtnContainer = document.getElementById("trackAdminControlContainer");
     if (adminBtnContainer) {
@@ -498,22 +501,214 @@ function loadTracks() {
     });
 }
 
+window._moduleCatalogMap = window._moduleCatalogMap || {};
+
+function escHtml(val) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function formatCooldownDuration(seconds) {
+    if (!seconds || seconds <= 0) return "";
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.ceil((seconds % 3600) / 60);
+    if (hrs > 0) return `${hrs}h ${mins}m`;
+    return `${mins} min`;
+}
+
+function copyPromptFromButton(btn) {
+    const promptText = btn.getAttribute("data-prompt-raw") || "";
+    if (!promptText) return;
+    navigator.clipboard.writeText(promptText).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+    }).catch(() => {
+        alert("Copy this prompt:\n\n" + promptText);
+    });
+}
+
+function toggleModulePhaseChecklist(moduleId, phaseKey, isChecked) {
+    fetch(`/api/v1/tracks/modules/${moduleId}/checklist`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ phase_key: phaseKey, completed: Boolean(isChecked) })
+    })
+    .then(r => r.json())
+    .then(() => {
+        loadTrackJourney();
+        if (document.getElementById("view-tracks")?.classList.contains("active")) {
+            loadTracks();
+        }
+    })
+    .catch(err => console.error("Checklist save error:", err));
+}
+
+function renderComprehensiveModuleRoadmap(modObj, progObj) {
+    const rm = modObj?.roadmap;
+    if (!rm || !rm.phases) return "";
+    const phases = rm.phases;
+    const checklist = progObj?.checklist_state || {};
+    const phaseMeta = [
+        { key: "phase_1", num: 1, icon: "📘", color: "#1d4ed8", bg: "#eff6ff", border: "#bfdbfe" },
+        { key: "phase_2", num: 2, icon: "🤖", color: "#6d28d9", bg: "#f5f3ff", border: "#ddd6fe" },
+        { key: "phase_3", num: 3, icon: "🛠️", color: "#0f766e", bg: "#f0fdfa", border: "#99f6e4" },
+        { key: "phase_4", num: 4, icon: "🎓", color: "#b45309", bg: "#fffbeb", border: "#fde68a" },
+    ];
+
+    const doneCount = phaseMeta.filter(pm => checklist[pm.key] === true).length;
+
+    return `
+        <div style="margin:0.85rem 0; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:0.9rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.5rem;">
+                <div>
+                    <strong style="color:#0f172a; font-size:0.86rem;">🧭 Comprehensive 4-Phase Guided Mastery Roadmap</strong>
+                    ${rm.overview_goal ? `<div style="font-size:0.76rem; color:#475569; margin-top:2px;">${escHtml(rm.overview_goal)}</div>` : ""}
+                </div>
+                <span class="badge ${doneCount === 4 ? 'badge-success' : 'badge-info'}" style="font-size:0.72rem;">
+                    ${doneCount}/4 Study Phases Checked
+                </span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:0.6rem;">
+                ${phaseMeta.map(pm => {
+                    const p = phases[pm.key];
+                    if (!p) return "";
+                    const checked = Boolean(checklist[pm.key]);
+                    return `
+                        <details ${pm.num <= 2 || !checked ? "" : ""} style="border:1px solid ${pm.border}; background:${pm.bg}; border-radius:8px; padding:0.55rem 0.75rem;">
+                            <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:700; color:${pm.color};">
+                                <span style="display:flex; align-items:center; gap:0.45rem;">
+                                    <input type="checkbox" ${checked ? "checked" : ""} onclick="event.stopPropagation(); toggleModulePhaseChecklist('${modObj.id || modObj.module_id}', '${pm.key}', this.checked)" title="Mark Phase ${pm.num} Study Completed" style="width:15px; height:15px; cursor:pointer;">
+                                    <span>${pm.icon} Phase ${pm.num}: ${escHtml(p.title)}</span>
+                                </span>
+                                <span style="font-size:0.7rem; background:white; border:1px solid ${pm.border}; padding:1px 7px; border-radius:10px; color:${pm.color}; font-weight:600;">
+                                    ⏱️ ${escHtml(p.duration || "2-3 Hours")}
+                                </span>
+                            </summary>
+                            <div style="margin-top:0.55rem; padding-top:0.55rem; border-top:1px dashed ${pm.border}; font-size:0.79rem; color:#1e293b; line-height:1.5;">
+                                ${Array.isArray(p.concepts) ? `
+                                    <div style="margin-bottom:0.45rem;">
+                                        <strong>Core Concepts to Master:</strong>
+                                        <ul style="margin:0.2rem 0 0 1.2rem;">
+                                            ${p.concepts.map(c => `<li>${escHtml(c)}</li>`).join("")}
+                                        </ul>
+                                    </div>
+                                ` : ""}
+                                ${p.why_it_matters ? `
+                                    <div style="background:white; border-left:3px solid ${pm.color}; padding:0.4rem 0.6rem; border-radius:4px; margin-bottom:0.45rem; font-size:0.76rem; color:#334155;">
+                                        <strong>💡 Why Industry Cares:</strong> ${escHtml(p.why_it_matters)}
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.study_tasks) ? `
+                                    <div style="margin-bottom:0.4rem;">
+                                        <strong>Action Steps:</strong>
+                                        <ul style="margin:0.2rem 0 0 1.2rem;">
+                                            ${p.study_tasks.map(t => `<li>${escHtml(t)}</li>`).join("")}
+                                        </ul>
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.prompt_recipes) ? `
+                                    <div style="margin-bottom:0.5rem;">
+                                        <strong>⚡ Copyable Starter Prompt Recipes:</strong>
+                                        ${p.prompt_recipes.map(pr => `
+                                            <div style="background:white; border:1px solid #ddd6fe; border-radius:6px; padding:0.5rem; margin-top:0.35rem;">
+                                                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                                                    <span style="font-weight:700; color:#5b21b6; font-size:0.76rem;">🤖 ${escHtml(pr.tool)}: ${escHtml(pr.title)}</span>
+                                                    <button type="button" class="btn btn-outline btn-sm" data-prompt-raw="${escHtml(pr.prompt)}" onclick="copyPromptFromButton(this)" style="font-size:0.68rem; padding:1px 7px;">📋 Copy Prompt</button>
+                                                </div>
+                                                <code style="display:block; white-space:pre-wrap; font-size:0.74rem; color:#334155; background:#f8fafc; padding:0.35rem 0.5rem; border-radius:4px;">${escHtml(pr.prompt)}</code>
+                                            </div>
+                                        `).join("")}
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.hallucination_traps) ? `
+                                    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:0.5rem; margin-top:0.4rem; color:#991b1b;">
+                                        <strong style="font-size:0.76rem;">⚠️ AI Hallucination / Failure Traps You Must Catch Manually:</strong>
+                                        <ul style="margin:0.2rem 0 0 1.2rem; font-size:0.75rem;">
+                                            ${p.hallucination_traps.map(ht => `<li>${escHtml(ht)}</li>`).join("")}
+                                        </ul>
+                                    </div>
+                                ` : ""}
+                                ${p.project_brief ? `
+                                    <div style="margin-bottom:0.4rem;">
+                                        <strong>🎯 Lab Deliverable Spec:</strong> ${escHtml(p.project_brief)}
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.definition_of_done) ? `
+                                    <div style="margin-bottom:0.4rem;">
+                                        <strong>✅ Measurable Definition of Done:</strong>
+                                        <ul style="margin:0.2rem 0 0 1.2rem;">
+                                            ${p.definition_of_done.map(d => `<li>${escHtml(d)}</li>`).join("")}
+                                        </ul>
+                                    </div>
+                                ` : ""}
+                                ${p.target_metric ? `
+                                    <div style="display:inline-block; background:white; border:1px solid #99f6e4; color:#0f766e; font-weight:700; font-size:0.73rem; padding:2px 8px; border-radius:4px; margin-bottom:0.35rem;">
+                                        📊 Benchmark Target: ${escHtml(p.target_metric)}
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.evidence_checklist) ? `
+                                    <div style="margin-bottom:0.4rem;">
+                                        <strong>🧾 Proof-of-Work Upload Checklist:</strong>
+                                        <ul style="margin:0.2rem 0 0 1.2rem;">
+                                            ${p.evidence_checklist.map(ec => `<li>${escHtml(ec)}</li>`).join("")}
+                                        </ul>
+                                    </div>
+                                ` : ""}
+                                ${Array.isArray(p.mock_viva_questions) ? `
+                                    <div style="background:white; border:1px solid #fde68a; border-radius:6px; padding:0.5rem; margin-top:0.35rem;">
+                                        <strong style="color:#92400e; font-size:0.76rem;">🎤 Self-Check Technical Viva Questions (Be Ready Before Exam):</strong>
+                                        <ol style="margin:0.2rem 0 0 1.2rem; font-size:0.75rem; color:#451a03;">
+                                            ${p.mock_viva_questions.map(vq => `<li>${escHtml(vq)}</li>`).join("")}
+                                        </ol>
+                                    </div>
+                                ` : ""}
+                            </div>
+                        </details>
+                    `;
+                }).join("")}
+            </div>
+        </div>
+    `;
+}
+
 function renderModuleAccordion(m) {
+    window._moduleCatalogMap[m.id] = m;
     const resourceLinks = Array.isArray(m.resource_links) ? m.resource_links : [];
     const curatedCourses = Array.isArray(m.curated_courses) ? m.curated_courses : [];
     const roleSkills = Array.isArray(m.role_skills) ? m.role_skills : [];
     const aiTools = Array.isArray(m.ai_tools) ? m.ai_tools : [];
 
     const myProgress = studentModulesProgressMap[m.id];
-    let progressBadge = `<span class="badge badge-info" style="font-size:0.7rem;">🌱 Open &amp; Ready</span>`;
+    const evStatus = myProgress?.evidence_status || "pending";
+    const cooldownSec = myProgress?.cooldown_remaining_seconds || 0;
+    const quizUnlocked = Boolean(myProgress?.quiz_unlocked);
+
+    let progressBadge = `<span class="badge badge-info" style="font-size:0.7rem;">🌱 Guided Lab Ready</span>`;
     let isCompleted = false;
     let isInProgress = false;
     if (myProgress) {
         if (myProgress.status === "completed") {
-            progressBadge = `<span class="badge badge-success" style="font-size:0.7rem;">✓ Completed</span>`;
+            const facText = evStatus === "faculty_verified" ? " · Faculty Audited" : " · Pending Faculty Audit";
+            progressBadge = `<span class="badge badge-success" style="font-size:0.7rem;">🏆 Passed (${myProgress.quiz_score_last || 100}%)${facText}</span>`;
             isCompleted = true;
+        } else if (evStatus === "needs_revision") {
+            progressBadge = `<span class="badge badge-danger" style="font-size:0.7rem;">↩ Revision Needed</span>`;
+            isInProgress = true;
+        } else if (evStatus === "submitted" || evStatus === "faculty_verified") {
+            progressBadge = `<span class="badge badge-warning" style="font-size:0.7rem;">🔓 Proof Accepted (${myProgress.evidence_score || 70}/100) · Exam Open</span>`;
+            isInProgress = true;
         } else if (myProgress.status === "in_progress") {
-            progressBadge = `<span class="badge badge-warning" style="font-size:0.7rem;">⚡ In Progress</span>`;
+            progressBadge = `<span class="badge badge-info" style="font-size:0.7rem;">⚡ Studying (${myProgress.progress_percent || 0}%)</span>`;
             isInProgress = true;
         }
     }
@@ -640,44 +835,46 @@ function renderModuleAccordion(m) {
                 ${roleSkillsSection}
                 ${aiToolsSection}
 
-                <div style="margin-bottom:0.5rem;">
-                    <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Learning Outcomes:</strong>
-                    <ul style="color:var(--text-muted); padding-left:1.2rem; margin-top:0.25rem;">
-                        ${outcomes || `<li>${m.learning_outcomes || 'Competency demonstration through applied evidence.'}</li>`}
-                    </ul>
-                </div>
-
-                <div style="margin-bottom:0.5rem;">
-                    <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Hands-on Exercise Steps:</strong>
-                    <div style="color:var(--text-muted); background:white; padding:0.6rem; border-radius:4px; border:1px solid var(--border-color); margin-top:4px; line-height:1.6;">
-                        ${steps || 'Execute hands-on lab exercise and capture evidence.'}
-                    </div>
-                </div>
+                ${renderComprehensiveModuleRoadmap(m, myProgress)}
 
                 <div style="margin-bottom:0.5rem;">
                     <strong style="color:var(--text-main); font-size:0.78rem; text-transform:uppercase;">Evidence Requirements:</strong>
                     <div style="color:var(--text-muted); padding:0.4rem 0;">${m.evidence_requirements || 'Link to repository, dataset, or design artifact.'}</div>
                 </div>
 
+                ${myProgress?.faculty_feedback ? `
+                    <div style="background:${evStatus === 'needs_revision' ? '#fef2f2' : '#f0fdf4'}; border:1px solid ${evStatus === 'needs_revision' ? '#fecaca' : '#86efac'}; border-radius:6px; padding:0.55rem 0.75rem; margin-bottom:0.6rem; font-size:0.8rem;">
+                        <strong>👨‍🏫 Faculty Audit Feedback:</strong> ${escHtml(myProgress.faculty_feedback)}
+                    </div>
+                ` : ""}
+
                 ${coursesSection}
                 ${resourceSection}
 
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem; align-items:center;">
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; align-items:center; padding-top:0.6rem; border-top:1px solid #e2e8f0;">
+                    ${!isInProgress && !isCompleted ? `
+                        <button class="btn btn-outline btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'in_progress')">⚡ Start Learning Lab</button>
+                    ` : ""}
+                    <button class="btn ${quizUnlocked || isCompleted ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="openModuleEvidenceModal('${m.id}')">
+                        🧪 ${evStatus === 'submitted' || evStatus === 'faculty_verified' ? 'Update Tool Proof' : (evStatus === 'needs_revision' ? 'Resubmit Tool Proof (Revision Needed)' : 'Step 2: Submit AI Tool Proof')}
+                    </button>
                     ${isCompleted ? `
-                        <button class="btn btn-outline btn-sm" style="color:#166534; border-color:#86efac;" disabled>✓ Completed &amp; Verified</button>
+                        <button class="btn btn-outline btn-sm" style="color:#166534; border-color:#86efac;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${escHtml(m.title)}')">
+                            🏆 Exam Passed (${myProgress?.quiz_score_last || 100}%) &middot; Retake/Review
+                        </button>
+                    ` : (quizUnlocked ? (cooldownSec > 0 ? `
+                        <button class="btn btn-outline btn-sm" style="color:#b45309; border-color:#fcd34d;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${escHtml(m.title)}')">
+                            ⏳ Retake Cooldown (${formatCooldownDuration(cooldownSec)})
+                        </button>
                     ` : `
-                        <button class="btn btn-primary btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'completed')">✓ Mark Completed</button>
-                        ${!isInProgress ? `<button class="btn btn-outline btn-sm" onclick="markModuleStatus('${m.id}', '${m.code}', 'in_progress')">⚡ Start Module</button>` : ''}
-                    `}
-                    <button class="btn btn-outline btn-sm" style="color:#7c3aed; border-color:#c4b5fd; font-weight:600; background:#fbfaff;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
-                        🎯 Take Competency Quiz (80% to Certify)
-                    </button>
-                    <button class="btn btn-primary btn-sm" onclick="submitModuleEvidence('${m.id}', '${m.code}', '${m.title.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">
-                        📝 Submit Practice Evidence
-                    </button>
-                    <button class="btn btn-outline btn-sm" onclick="showScaffoldModal('${m.code}: ${m.title.replace(/'/g, "\\'")}', 'Module Lab', '${m.code}', '${m.description.replace(/'/g, "\\'")}')">
-                        🚀 Copy AI Prompt &amp; Scaffold
-                    </button>
+                        <button class="btn btn-primary btn-sm" style="background:#7c3aed; border-color:#7c3aed;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${escHtml(m.title)}')">
+                            🎯 Step 3: Take Mastery Exam (&ge;83%)
+                        </button>
+                    `) : `
+                        <button class="btn btn-outline btn-sm" style="color:#64748b; border-color:#cbd5e1;" onclick="openCompetencyQuiz('${m.id}', '${m.code}', '${escHtml(m.title)}')" title="Submit authentic AI tool lab proof first to unlock the exam">
+                            🔒 Exam Locked (Submit Tool Proof First)
+                        </button>
+                    `)}
                 </div>
             </div>
         </details>
@@ -873,6 +1070,10 @@ function archiveAdminModule(modId) {
 }
 
 function markModuleStatus(modId, modCode, status) {
+    if (status === "completed") {
+        alert("Direct one-click completion is disabled. Complete the guided lab phases, submit AI Tool Proof-of-Work, and pass the Competency Exam (>=83%).");
+        return;
+    }
     fetch(`/api/v1/tracks/modules/${modId}/progress`, {
         method: "POST",
         headers: {
@@ -881,45 +1082,170 @@ function markModuleStatus(modId, modCode, status) {
         },
         body: JSON.stringify({
             status: status,
-            progress_percent: status === "completed" ? 100 : 50
+            progress_percent: 15
         })
     })
-    .then(r => r.json())
-    .then(res => {
-        alert(`Module [${modCode}] marked as ${status.replace('_', ' ')}! Your Skill Passport has been updated.`);
-        loadTracks();
-        loadSkillPassport();
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "Unable to update progress");
+        return res;
     })
-    .catch(err => alert("Error updating module progress: " + err));
+    .then(() => {
+        loadTracks();
+        loadTrackJourney();
+    })
+    .catch(err => alert(err.message || "Error updating module progress"));
 }
 
-function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
-    const activity = prompt(`Submit Practice Evidence for [${moduleCode}] ${moduleTitle}:\n\nDescribe what you built or accomplished in this module:`);
-    if (!activity) return;
+let currentEvidenceModuleId = null;
 
-    const artifactUrl = prompt("Enter your evidence URL (GitHub repo, Colab, Figma, or document):", "https://github.com/student/module-practice-evidence");
-    if (!artifactUrl) return;
+function openModuleEvidenceModal(moduleId) {
+    const mod = window._moduleCatalogMap[moduleId];
+    if (!mod) {
+        // Fetch tracks fallback if modal opened directly before tracks view cached it
+        fetch(`/api/v1/tracks`)
+            .then(r => r.json())
+            .then(res => {
+                (res.data || []).forEach(t => (t.modules || []).forEach(m => { window._moduleCatalogMap[m.id] = m; }));
+                if (window._moduleCatalogMap[moduleId]) openModuleEvidenceModal(moduleId);
+            });
+        return;
+    }
+    currentEvidenceModuleId = moduleId;
+    const modCode = mod.code || moduleId;
+    const modTitle = mod.title || "Applied Module";
 
-    fetch(`/api/v1/tracks/modules/${moduleId}/progress`, {
+    document.getElementById("evModalTitle").textContent = `🧪 AI Tool Lab Proof-of-Work: ${modCode}`;
+    document.getElementById("evModalSubtitle").textContent = `${modTitle} — Pass integrity check (>=60/100) to unlock Competency Exam`;
+
+    // Populate recommended AI tools selector
+    const toolsList = Array.isArray(mod.ai_tools) ? mod.ai_tools : [];
+    const toolSelect = document.getElementById("evToolSelect");
+    const customInput = document.getElementById("evToolCustomInput");
+    customInput.style.display = "none";
+    customInput.value = "";
+
+    const recBox = document.getElementById("evRecommendedToolsBox");
+    if (toolsList.length > 0) {
+        recBox.innerHTML = `
+            <strong>🤖 Recommended AI Tools for ${escHtml(modCode)}:</strong>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:4px;">
+                ${toolsList.map(t => `<span style="background:white; border:1px solid #c4b5fd; padding:1px 7px; border-radius:4px; font-size:0.74rem;">${escHtml(t.name)} <span style="color:#6d28d9;">(${escHtml(t.tier || 'AI Tool')})</span></span>`).join("")}
+            </div>
+        `;
+        toolSelect.innerHTML = toolsList.map(t => `<option value="${escHtml(t.name)}">${escHtml(t.name)} — ${escHtml(t.tier || 'Tool')}</option>`).join("")
+            + `<option value="__other__">Other Approved AI Tool...</option>`;
+    } else {
+        recBox.innerHTML = `<strong>🤖 Recommended AI Tool:</strong> Any approved Track tool applied cleanly in your lab.`;
+        toolSelect.innerHTML = `<option value="Cursor / GitHub Copilot">Cursor / GitHub Copilot</option><option value="__other__">Other Approved AI Tool...</option>`;
+    }
+
+    // Clear previous inputs & audit banner
+    const prog = studentModulesProgressMap[moduleId];
+    document.getElementById("evArtifactUrlInput").value = prog?.evidence_url || "";
+    document.getElementById("evPromptLogInput").value = "";
+    document.getElementById("evBugCaughtInput").value = "";
+    document.getElementById("evOutputSnippetInput").value = "";
+    document.getElementById("evReflectionInput").value = "";
+    document.getElementById("evHoursInput").value = prog?.evidence_hours_spent && prog.evidence_hours_spent >= 1.5 ? prog.evidence_hours_spent : "2.5";
+
+    const auditBox = document.getElementById("evAuditResultBox");
+    auditBox.style.display = "none";
+    auditBox.innerHTML = "";
+    document.getElementById("evSubmitBtn").style.display = "inline-block";
+
+    showModal("moduleEvidenceModal");
+}
+
+function onEvidenceToolSelectChange() {
+    const sel = document.getElementById("evToolSelect");
+    const customInput = document.getElementById("evToolCustomInput");
+    customInput.style.display = sel.value === "__other__" ? "block" : "none";
+}
+
+function submitModuleEvidenceForm() {
+    if (!currentEvidenceModuleId) return;
+    const selVal = document.getElementById("evToolSelect").value;
+    const toolUsed = selVal === "__other__" ? document.getElementById("evToolCustomInput").value.trim() : selVal;
+    const artifactUrl = document.getElementById("evArtifactUrlInput").value.trim();
+    const promptLog = document.getElementById("evPromptLogInput").value.trim();
+    const bugCaught = document.getElementById("evBugCaughtInput").value.trim();
+    const outputSnippet = document.getElementById("evOutputSnippetInput").value.trim();
+    const reflection = document.getElementById("evReflectionInput").value.trim();
+    const hoursSpent = parseFloat(document.getElementById("evHoursInput").value) || 0;
+
+    const auditBox = document.getElementById("evAuditResultBox");
+    auditBox.style.display = "block";
+    auditBox.style.background = "#eff6ff";
+    auditBox.style.border = "1px solid #bfdbfe";
+    auditBox.innerHTML = "🔍 Running automated Proof-of-Work & secrets integrity audit...";
+
+    fetch(`/api/v1/assessments/modules/${currentEvidenceModuleId}/submit-evidence`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             "X-User-Id": currentUserId
         },
         body: JSON.stringify({
-            status: "completed",
-            progress_percent: 100,
-            evidence_url: artifactUrl,
-            evidence_notes: `[${moduleCode}: ${moduleTitle}] ${activity}`
+            tool_used: toolUsed,
+            artifact_url: artifactUrl,
+            prompt_log: promptLog,
+            bug_caught_and_fixed: bugCaught,
+            output_snippet: outputSnippet,
+            reflection: reflection,
+            hours_spent: hoursSpent
         })
     })
-    .then(r => r.json())
-    .then(res => {
-        alert(`Practical evidence for ${moduleCode} submitted and verified successfully!\nRecorded in your Skill and Tool Passport.`);
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            const detail = res.detail;
+            const msg = typeof detail === "string" ? detail : (detail?.message || "Submission failed validation");
+            const audit = typeof detail === "object" ? detail?.audit : null;
+            auditBox.style.background = "#fef2f2";
+            auditBox.style.border = "1px solid #fecaca";
+            auditBox.innerHTML = `
+                <strong style="color:#b91c1c;">❌ Proof-of-Work Needs Improvement</strong>
+                <div style="color:#991b1b; margin-top:4px; font-size:0.8rem;">${escHtml(msg)}</div>
+                ${audit?.checks ? `
+                    <div style="margin-top:6px; display:flex; flex-direction:column; gap:3px;">
+                        ${audit.checks.map(c => `<div style="font-size:0.75rem; color:${c.status === 'pass' ? '#166534' : '#991b1b'};">${c.status === 'pass' ? '✓' : '✗'} <strong>${escHtml(c.name)}</strong> (${c.score}/${c.max}): ${escHtml(c.detail)}</div>`).join("")}
+                    </div>
+                ` : ""}
+            `;
+            return;
+        }
+
+        const d = res.data;
+        const mod = window._moduleCatalogMap[currentEvidenceModuleId];
+        auditBox.style.background = "#f0fdf4";
+        auditBox.style.border = "1px solid #86efac";
+        auditBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <strong style="color:#15803d;">✅ Proof-of-Work Accepted (${d.evidence_score}/100)! Exam Unlocked</strong>
+                <button class="btn btn-primary btn-sm" style="background:#7c3aed; border-color:#7c3aed;" onclick="closeModal('moduleEvidenceModal'); openCompetencyQuiz('${d.module_id}', '${escHtml(d.module_code)}', '${escHtml(mod?.title || '')}')">
+                    🎯 Launch Competency Exam Now
+                </button>
+            </div>
+            <div style="color:#166534; font-size:0.78rem; margin-top:4px;">${escHtml(d.faculty_review_note)}</div>
+            <div style="margin-top:6px; display:flex; flex-direction:column; gap:2px;">
+                ${(d.audit?.checks || []).map(c => `<div style="font-size:0.74rem; color:#166534;">✓ <strong>${escHtml(c.name)}</strong> (${c.score}/${c.max}): ${escHtml(c.detail)}</div>`).join("")}
+            </div>
+        `;
+        document.getElementById("evSubmitBtn").style.display = "none";
+        loadTrackJourney();
         loadTracks();
         loadSkillPassport();
     })
-    .catch(err => alert("Error submitting module evidence: " + err));
+    .catch(err => {
+        auditBox.style.background = "#fef2f2";
+        auditBox.style.border = "1px solid #fecaca";
+        auditBox.innerHTML = `<strong style="color:#b91c1c;">Network error submitting evidence:</strong> ${escHtml(err.message || err)}`;
+    });
+}
+
+function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
+    openModuleEvidenceModal(moduleId);
 }
 
 function filterTracks() {
@@ -1379,7 +1705,52 @@ function loadTrackJourney() {
         const t = d.track;
         const p = d.progress_summary;
         const milestones = d.milestones || [];
+        // Cache milestones in global catalog map & studentModulesProgressMap for direct modal launches
+        milestones.forEach(m => {
+            window._moduleCatalogMap[m.module_id] = {
+                id: m.module_id,
+                code: m.code,
+                title: m.title,
+                description: m.description,
+                ai_tools: m.ai_tools || [],
+                roadmap: m.roadmap || {},
+                curated_courses: m.curated_courses || []
+            };
+        });
         const activeM = milestones.find(m => m.status === "active") || milestones[milestones.length - 1];
+
+        // Render tools cleanly (fixes [object Object] bug on structured tool arrays)
+        const renderToolChips = (toolsArr) => {
+            if (!Array.isArray(toolsArr) || !toolsArr.length) return "";
+            return `
+                <div style="margin-bottom:0.75rem;">
+                    <div style="font-size:0.75rem; font-weight:700; color:#4c1d95; margin-bottom:0.35rem;">🤖 Recommended AI Tools Stack for This Milestone:</div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0.4rem;">
+                        ${toolsArr.map(tool => {
+                            const tName = typeof tool === "string" ? tool : (tool.name || "AI Tool");
+                            const tTier = typeof tool === "object" ? (tool.tier || "Tool") : "AI Tool";
+                            const tPurpose = typeof tool === "object" ? (tool.purpose || "") : "";
+                            const tUrl = typeof tool === "object" && tool.url ? tool.url : "#";
+                            return `
+                                <div style="background:white; border:1px solid #c4b5fd; border-radius:6px; padding:0.4rem 0.55rem; font-size:0.75rem;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.3rem;">
+                                        <a href="${escHtml(tUrl)}" target="_blank" rel="noopener" style="font-weight:700; color:#5b21b6; text-decoration:none;">🔗 ${escHtml(tName)}</a>
+                                        <span style="font-size:0.64rem; background:#ede9fe; color:#6d28d9; padding:1px 5px; border-radius:4px;">${escHtml(tTier)}</span>
+                                    </div>
+                                    ${tPurpose ? `<div style="font-size:0.7rem; color:#64748b; margin-top:2px; line-height:1.25;">${escHtml(tPurpose)}</div>` : ""}
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+            `;
+        };
+
+        // Active milestone gating helpers
+        const amEvStatus = activeM?.evidence_status || "pending";
+        const amQuizOpen = Boolean(activeM?.quiz_unlocked);
+        const amCooldown = activeM?.cooldown_remaining_seconds || 0;
+        const amChecklistDone = ["phase_1", "phase_2", "phase_3", "phase_4"].filter(k => activeM?.checklist_state?.[k]).length;
 
         // Milestone Stepper HTML
         const stepperHtml = milestones.map(m => {
@@ -1395,9 +1766,9 @@ function loadTrackJourney() {
                     <div style="width:36px; height:36px; border-radius:50%; background:${bg}; color:${color}; font-weight:700; font-size:0.8rem; display:flex; align-items:center; justify-content:center; margin-bottom:4px; ${shadow} transition:all 0.3s ease;">
                         ${icon}
                     </div>
-                    <div style="font-size:0.75rem; font-weight:700; color:#0f172a;">${m.code}</div>
+                    <div style="font-size:0.75rem; font-weight:700; color:#0f172a;">${escHtml(m.code)}</div>
                     <div style="font-size:0.68rem; color:${isComp ? '#16a34a' : (isAct ? '#0284c7' : '#64748b')}; font-weight:600;">
-                        ${isComp ? `Cleared (${m.score_percent || 100}%)` : (isAct ? 'In Progress' : 'Locked')}
+                        ${isComp ? `Passed (${m.score_percent || 100}%)` : (isAct ? (m.evidence_status === 'submitted' ? 'Exam Unlocked' : 'Doing Lab') : 'Locked')}
                     </div>
                 </div>
             `;
@@ -1415,12 +1786,12 @@ function loadTrackJourney() {
                     <div>
                         <div style="display:flex; align-items:center; gap:8px;">
                             <span class="badge badge-success" style="font-size:0.72rem; padding:3px 8px;">Active Learning Roadmap</span>
-                            <span class="badge badge-info" style="font-size:0.72rem; padding:3px 8px;">Track ${t.code}</span>
+                            <span class="badge badge-info" style="font-size:0.72rem; padding:3px 8px;">Track ${escHtml(t.code)}</span>
                         </div>
-                        <h3 style="margin:0.35rem 0 0.2rem 0; font-size:1.25rem; color:#0f172a;">${t.name}</h3>
+                        <h3 style="margin:0.35rem 0 0.2rem 0; font-size:1.25rem; color:#0f172a;">${escHtml(t.name)}</h3>
                         <p style="font-size:0.82rem; color:#64748b; margin:0;">
-                            ${rolesList.length ? `Target Roles: <strong>${rolesList.join(", ")}</strong> &middot; ` : ""}
-                            6 Assessment-Gated Progression Milestones
+                            ${rolesList.length ? `Target Roles: <strong>${escHtml(rolesList.join(", "))}</strong> &middot; ` : ""}
+                            6 Proof-of-Work &amp; Mastery Exam Gated Milestones
                         </p>
                     </div>
                     <div style="text-align:right;">
@@ -1447,51 +1818,78 @@ function loadTrackJourney() {
 
                 <!-- Active Milestone Focus Card -->
                 ${activeM && activeM.status !== "completed" ? `
-                    <div style="background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #7dd3fc; border-radius:10px; padding:1.25rem; margin-bottom:1rem;">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
+                    <div style="background:linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); border:1px solid #93c5fd; border-radius:10px; padding:1.25rem; margin-bottom:1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
                             <div>
-                                <span class="badge badge-info" style="font-size:0.7rem;">Milestone ${activeM.milestone_number} Focus &middot; ${activeM.stage}</span>
-                                <h4 style="margin:0.25rem 0; font-size:1.1rem; color:#0369a1;">
-                                    ${activeM.code}: ${activeM.title}
+                                <span class="badge badge-info" style="font-size:0.7rem;">Milestone ${activeM.milestone_number} Active &middot; ${escHtml(activeM.stage)}</span>
+                                <h4 style="margin:0.25rem 0; font-size:1.12rem; color:#0369a1;">
+                                    ${escHtml(activeM.code)}: ${escHtml(activeM.title)}
                                 </h4>
-                                <div style="font-size:0.8rem; color:#475569;">
-                                    ⏱️ Estimated Effort: ${activeM.estimated_duration}
+                                <div style="font-size:0.79rem; color:#475569;">
+                                    ⏱️ Estimated Effort: ${escHtml(activeM.estimated_duration)} &middot; Progress: <strong>${activeM.module_progress_percent || 0}%</strong>
                                 </div>
                             </div>
-                            <button class="btn btn-primary" onclick="openCompetencyQuiz('${activeM.module_id}', '${activeM.code}', '${activeM.title.replace(/'/g, "\\'")}')" style="box-shadow:0 4px 6px -1px rgba(2, 132, 199, 0.4); font-weight:700;">
-                                🎯 Take Milestone Assessment (80% to Clear)
-                            </button>
+                            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                <button class="btn ${amQuizOpen ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="openModuleEvidenceModal('${activeM.module_id}')" style="font-weight:700;">
+                                    🧪 ${amQuizOpen ? 'Update AI Tool Proof' : 'Step 2: Submit AI Tool Proof'}
+                                </button>
+                                ${amQuizOpen ? (amCooldown > 0 ? `
+                                    <button class="btn btn-outline btn-sm" style="color:#b45309; border-color:#fcd34d; font-weight:700;" onclick="openCompetencyQuiz('${activeM.module_id}', '${escHtml(activeM.code)}', '${escHtml(activeM.title)}')">
+                                        ⏳ Retake Cooldown (${formatCooldownDuration(amCooldown)})
+                                    </button>
+                                ` : `
+                                    <button class="btn btn-primary btn-sm" style="background:#7c3aed; border-color:#7c3aed; font-weight:700;" onclick="openCompetencyQuiz('${activeM.module_id}', '${escHtml(activeM.code)}', '${escHtml(activeM.title)}')">
+                                        🎯 Step 3: Take Mastery Exam (&ge;83%)
+                                    </button>
+                                `) : `
+                                    <button class="btn btn-outline btn-sm" style="color:#64748b; border-color:#cbd5e1;" onclick="openCompetencyQuiz('${activeM.module_id}', '${escHtml(activeM.code)}', '${escHtml(activeM.title)}')" title="Complete Step 2 AI Tool Lab Proof first">
+                                        🔒 Exam Locked (Needs Proof First)
+                                    </button>
+                                `}
+                            </div>
                         </div>
 
+                        <!-- 3-Step Rigor Gate Bar -->
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.5rem; margin-bottom:0.85rem;">
+                            <div style="background:white; border:1px solid ${amChecklistDone === 4 ? '#86efac' : '#cbd5e1'}; border-radius:7px; padding:0.45rem 0.65rem; font-size:0.75rem;">
+                                <strong style="color:#0f172a;">1. Guided Lab Study</strong>
+                                <div style="color:${amChecklistDone === 4 ? '#15803d' : '#0369a1'}; font-weight:600;">${amChecklistDone}/4 Phases Checked</div>
+                            </div>
+                            <div style="background:white; border:1px solid ${amEvStatus === 'faculty_verified' || amEvStatus === 'submitted' ? '#86efac' : (amEvStatus === 'needs_revision' ? '#fca5a5' : '#cbd5e1')}; border-radius:7px; padding:0.45rem 0.65rem; font-size:0.75rem;">
+                                <strong style="color:#0f172a;">2. AI Tool Lab Proof</strong>
+                                <div style="color:${amEvStatus === 'faculty_verified' ? '#15803d' : (amEvStatus === 'submitted' ? '#0369a1' : (amEvStatus === 'needs_revision' ? '#b91c1c' : '#64748b'))}; font-weight:600;">
+                                    ${amEvStatus === 'faculty_verified' ? '✅ Faculty Verified' : (amEvStatus === 'submitted' ? `✓ Accepted (${activeM.evidence_score || 70}/100 · Pending Audit)` : (amEvStatus === 'needs_revision' ? '↩ Revision Requested' : '⏳ Pending Submission'))}
+                                </div>
+                            </div>
+                            <div style="background:white; border:1px solid ${amCooldown > 0 ? '#fcd34d' : (amQuizOpen ? '#c4b5fd' : '#cbd5e1')}; border-radius:7px; padding:0.45rem 0.65rem; font-size:0.75rem;">
+                                <strong style="color:#0f172a;">3. Mastery Exam (&ge;83%)</strong>
+                                <div style="color:${amCooldown > 0 ? '#b45309' : (amQuizOpen ? '#6d28d9' : '#64748b')}; font-weight:600;">
+                                    ${amCooldown > 0 ? `⏳ Cooldown ${formatCooldownDuration(amCooldown)} (${activeM.attempt_count || 0} tries)` : (amQuizOpen ? '🔓 Ready to Attempt (6 Scenario Qs)' : '🔒 Submit Tool Proof to Unlock')}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${activeM.faculty_feedback ? `
+                            <div style="background:${amEvStatus === 'needs_revision' ? '#fef2f2' : '#f0fdf4'}; border:1px solid ${amEvStatus === 'needs_revision' ? '#fecaca' : '#86efac'}; border-radius:6px; padding:0.55rem 0.75rem; margin-bottom:0.75rem; font-size:0.8rem;">
+                                <strong>👨‍🏫 Faculty Audit Feedback:</strong> ${escHtml(activeM.faculty_feedback)}
+                            </div>
+                        ` : ""}
+
                         <p style="font-size:0.84rem; color:#334155; line-height:1.45; margin-bottom:0.75rem;">
-                            ${activeM.description}
+                            ${escHtml(activeM.description)}
                         </p>
 
-                        <!-- AI Tools for this milestone -->
-                        ${activeM.ai_tools && activeM.ai_tools.length ? `
-                            <div style="margin-bottom:0.6rem; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                                <span style="font-size:0.75rem; font-weight:700; color:#0369a1;">Required AI Tools:</span>
-                                ${activeM.ai_tools.map(tool => `
-                                    <span style="background:white; border:1px solid #7dd3fc; color:#0369a1; padding:2px 8px; border-radius:4px; font-size:0.72rem; font-weight:600;">
-                                        🤖 ${tool}
-                                    </span>
-                                `).join("")}
-                            </div>
-                        ` : ''}
+                        ${renderToolChips(activeM.ai_tools)}
 
-                        <!-- Exercise instructions -->
-                        ${activeM.exercise_instructions ? `
-                            <div style="background:white; border:1px solid #bae6fd; border-radius:6px; padding:0.65rem 0.85rem; font-size:0.78rem; color:#1e293b;">
-                                <strong>📋 Practical Exercise:</strong> ${activeM.exercise_instructions}
-                            </div>
-                        ` : ''}
+                        <!-- Rich 4-Phase Interactive Guided Roadmap -->
+                        ${renderComprehensiveModuleRoadmap({ id: activeM.module_id, roadmap: activeM.roadmap }, activeM)}
                     </div>
                 ` : `
                     <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:1.25rem; text-align:center; margin-bottom:1rem;">
                         <span style="font-size:2rem;">🏆</span>
                         <h4 style="margin:0.25rem 0; font-size:1.15rem; color:#15803d;">Track Mastery Achieved!</h4>
                         <p style="font-size:0.85rem; color:#166534; margin:0 0 1rem 0;">
-                            You have successfully completed all 6 assessment-gated milestones in <strong>${t.name}</strong>. Your verifiable Track Honor Certificate is active in your public portfolio.
+                            You have completed all 6 Proof-of-Work &amp; Exam-gated milestones in <strong>${escHtml(t.name)}</strong>.
                         </p>
                         <div style="display:flex; justify-content:center; gap:0.5rem;">
                             <button class="btn btn-primary btn-sm" onclick="openPublicPortfolio(currentUserId)">🎓 View in Public Portfolio</button>
@@ -1503,34 +1901,35 @@ function loadTrackJourney() {
                 <!-- All 6 Milestones Accordion Details -->
                 <details style="font-size:0.82rem; color:#475569;">
                     <summary style="cursor:pointer; font-weight:700; color:#0284c7; padding:0.35rem 0;">
-                        📋 View All 6 Milestones in this Roadmap (Click to Expand)
+                        📋 View All 6 Milestones &amp; Detailed Roadmaps in this Track (Click to Expand)
                     </summary>
-                    <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+                    <div style="display:flex; flex-direction:column; gap:0.65rem; margin-top:0.75rem;">
                         ${milestones.map(m => `
-                            <div style="background:${m.status === 'completed' ? '#f0fdf4' : (m.status === 'active' ? '#f0f9ff' : '#f8fafc')}; border:1px solid ${m.status === 'completed' ? '#bbf7d0' : (m.status === 'active' ? '#bae6fd' : '#e2e8f0')}; border-radius:6px; padding:0.65rem 0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                                <div>
-                                    <div style="display:flex; align-items:center; gap:6px;">
+                            <details style="background:${m.status === 'completed' ? '#f0fdf4' : (m.status === 'active' ? '#f0f9ff' : '#f8fafc')}; border:1px solid ${m.status === 'completed' ? '#bbf7d0' : (m.status === 'active' ? '#bae6fd' : '#e2e8f0')}; border-radius:8px; padding:0.65rem 0.85rem;">
+                                <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                                    <div>
                                         <span class="badge ${m.status === 'completed' ? 'badge-success' : (m.status === 'active' ? 'badge-info' : 'badge-warning')}" style="font-size:0.68rem;">
                                             Milestone ${m.milestone_number}
                                         </span>
-                                        <strong style="color:#0f172a;">${m.code}: ${m.title}</strong>
+                                        <strong style="color:#0f172a; margin-left:4px;">${escHtml(m.code)}: ${escHtml(m.title)}</strong>
+                                        <span style="font-size:0.72rem; color:#64748b; margin-left:6px;">(${escHtml(m.stage)} &middot; ${escHtml(m.estimated_duration)})</span>
                                     </div>
-                                    <div style="font-size:0.73rem; color:#64748b; margin-top:2px;">
-                                        Stage: ${m.stage} &middot; Duration: ${m.estimated_duration}
+                                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                                        ${m.status === 'completed' ? `
+                                            <span style="color:#16a34a; font-weight:700; font-size:0.74rem;">✓ Cleared (${m.score_percent}%) &middot; ${m.evidence_status === 'faculty_verified' ? 'Faculty Verified' : 'Pending Audit'}</span>
+                                        ` : (m.status === 'active' ? `
+                                            <button type="button" class="btn btn-outline btn-sm" style="font-size:0.71rem; padding:2px 8px;" onclick="event.stopPropagation(); openModuleEvidenceModal('${m.module_id}')">🧪 Tool Proof</button>
+                                            <button type="button" class="btn btn-primary btn-sm" style="font-size:0.71rem; padding:2px 8px;" onclick="event.stopPropagation(); openCompetencyQuiz('${m.module_id}', '${escHtml(m.code)}', '${escHtml(m.title)}')">🎯 Exam</button>
+                                        ` : `
+                                            <span style="color:#94a3b8; font-size:0.74rem;">🔒 Complete M${m.milestone_number - 1} first</span>
+                                        `)}
                                     </div>
+                                </summary>
+                                <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px solid #cbd5e1;">
+                                    ${renderToolChips(m.ai_tools)}
+                                    ${renderComprehensiveModuleRoadmap({ id: m.module_id, roadmap: m.roadmap }, m)}
                                 </div>
-                                <div style="display:flex; align-items:center; gap:0.5rem;">
-                                    ${m.status === 'completed' ? `
-                                        <span style="color:#16a34a; font-weight:700; font-size:0.75rem;">✓ Cleared (${m.score_percent}%)</span>
-                                    ` : (m.status === 'active' ? `
-                                        <button class="btn btn-primary btn-sm" style="font-size:0.72rem; padding:3px 8px;" onclick="openCompetencyQuiz('${m.module_id}', '${m.code}', '${m.title.replace(/'/g, "\\'")}')">
-                                            🎯 Take Assessment
-                                        </button>
-                                    ` : `
-                                        <span style="color:#94a3b8; font-size:0.75rem;">🔒 Complete M${m.milestone_number - 1} first</span>
-                                    `)}
-                                </div>
-                            </div>
+                            </details>
                         `).join("")}
                     </div>
                 </details>
@@ -1843,11 +2242,14 @@ function loadSkillPassport() {
                             <tbody>
                                 ${d.ai_tool_passport.map(t => `
                                     <tr>
-                                        <td><strong>${t.tool_name}</strong></td>
-                                        <td>${t.category}</td>
-                                        <td>${t.activity_description}</td>
-                                        <td><span class="badge ${t.proficiency_level === 'faculty_verified' ? 'badge-success' : 'badge-info'}">${t.proficiency_level}</span></td>
-                                        <td>${t.verified_by ? `Verified by ${t.verified_by}` : 'Pending Verification'}</td>
+                                        <td><strong>${escHtml(t.tool_name)}</strong></td>
+                                        <td>${escHtml(t.category)}</td>
+                                        <td>
+                                            ${escHtml(t.activity_description)}
+                                            ${t.artifact_ref ? `<div><a href="${escHtml(t.artifact_ref)}" target="_blank" rel="noopener" style="font-size:0.74rem; color:#0369a1;">🔗 Artifact Link</a></div>` : ""}
+                                        </td>
+                                        <td><span class="badge ${t.proficiency_level === 'faculty_verified' ? 'badge-success' : (t.proficiency_level === 'demonstrated' ? 'badge-info' : 'badge-warning')}">${escHtml(t.proficiency_level)}</span></td>
+                                        <td>${t.verified_by ? `✅ Verified by ${escHtml(t.verified_by)}` : '⏳ Pending Faculty Audit'}</td>
                                     </tr>
                                 `).join("")}
                             </tbody>
@@ -1888,8 +2290,16 @@ function revokeShareLink() {
 }
 
 function promptToolEvidence(toolId, toolName) {
-    const activity = prompt(`Submit AI Tool Evidence for ${toolName}:\nDescribe the task or project activity where you applied this tool:`);
-    if (!activity) return;
+    const activity = prompt(`Log Claimed Practice with ${toolName}:\nDescribe the real engineering task, prompt workflow, and what you verified manually (min 20 chars):`);
+    if (!activity || activity.trim().length < 20) {
+        if (activity) alert("Please describe your real hands-on task cleanly (>= 20 characters).");
+        return;
+    }
+    const artifactUrl = prompt(`Enter your real deliverable URL for ${toolName} (GitHub repo/PR, Colab notebook, Figma link, etc.):`);
+    if (!artifactUrl || !artifactUrl.trim().startsWith("http") || artifactUrl.includes("example.com") || artifactUrl.includes("student/tool-evidence")) {
+        alert("Please provide a valid non-placeholder https:// URL to verify your tool usage.");
+        return;
+    }
 
     fetch("/api/v1/tools/evidence", {
         method: "POST",
@@ -1899,19 +2309,163 @@ function promptToolEvidence(toolId, toolName) {
         },
         body: JSON.stringify({
             tool_id: toolId,
-            activity_description: activity,
-            artifact_ref: "https://github.com/student/tool-evidence"
+            activity_description: activity.trim(),
+            artifact_ref: artifactUrl.trim()
         })
     })
-    .then(r => r.json())
-    .then(() => {
-        alert("Tool evidence submitted to your Tool Passport!");
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "Unable to save tool evidence");
+        alert("Tool evidence recorded as 'Claimed' in your AI Tool Passport pending Faculty audit!");
         loadSkillPassport();
+    })
+    .catch(err => alert(err.message || err));
+}
+
+// 6. Faculty Review Queue & AI Tool Proof Audit
+function switchFacultyTab(tab) {
+    const revDiv = document.getElementById("facultyQueueContainer");
+    const toolsDiv = document.getElementById("facultyToolEvidenceContainer");
+    const revBtn = document.getElementById("facTabReviewsBtn");
+    const toolsBtn = document.getElementById("facTabToolsBtn");
+    if (!revDiv || !toolsDiv) return;
+
+    if (tab === "tool-evidence") {
+        revDiv.style.display = "none";
+        toolsDiv.style.display = "block";
+        if (revBtn) revBtn.className = "btn btn-outline btn-sm";
+        if (toolsBtn) toolsBtn.className = "btn btn-primary btn-sm";
+        loadFacultyToolEvidenceQueue();
+    } else {
+        revDiv.style.display = "block";
+        toolsDiv.style.display = "none";
+        if (revBtn) revBtn.className = "btn btn-primary btn-sm";
+        if (toolsBtn) toolsBtn.className = "btn btn-outline btn-sm";
+    }
+}
+
+function loadFacultyToolEvidenceQueue() {
+    const container = document.getElementById("facultyToolEvidenceContainer");
+    if (!container) return;
+    container.innerHTML = "Loading student AI tool lab proof-of-work queue...";
+
+    fetch("/api/v1/assessments/faculty/evidence-queue", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(async r => {
+        if (r.status === 403) {
+            container.innerHTML = `<div class="banner-pilot" style="border-left-color:var(--danger-color);">Access denied: Faculty role required.</div>`;
+            return null;
+        }
+        return r.json();
+    })
+    .then(res => {
+        if (!res) return;
+        const items = res.data || [];
+        const pendingCount = res.meta?.pending_count ?? items.filter(i => i.evidence_status === "submitted").length;
+        const tabBtn = document.getElementById("facTabToolsBtn");
+        if (tabBtn) {
+            tabBtn.textContent = `🤖 AI Tool Lab Verification Queue (${pendingCount} Pending)`;
+        }
+        if (items.length === 0) {
+            container.innerHTML = `<div class="card"><p style="color:var(--text-muted); margin:0;">No student AI Tool Lab proof-of-work submissions recorded yet. Students must submit deliverable URL, prompt logs, and bug fixes here before unlocking exams.</p></div>`;
+            return;
+        }
+
+        container.innerHTML = items.map(item => `
+            <div class="card" style="margin-bottom:1rem; border-left:4px solid ${item.evidence_status === 'faculty_verified' ? '#16a34a' : (item.evidence_status === 'needs_revision' ? '#dc2626' : '#0284c7')};">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+                    <div>
+                        <span class="badge ${item.evidence_status === 'faculty_verified' ? 'badge-success' : (item.evidence_status === 'needs_revision' ? 'badge-danger' : 'badge-warning')}">
+                            ${item.evidence_status === 'faculty_verified' ? '✅ Faculty Verified' : (item.evidence_status === 'needs_revision' ? '↩ Revision Requested' : '⏳ Pending Faculty Audit')}
+                        </span>
+                        <span class="badge badge-info">${escHtml(item.module_code)}: ${escHtml(item.module_title)}</span>
+                        ${item.suspiciously_fast_flag ? `<span class="badge badge-danger" title="Student completed exam in under 10 seconds">⚡ Fast Exam Alert</span>` : ""}
+                        ${item.flagged_for_mentor ? `<span class="badge badge-danger">🚨 3+ Failed Attempts — Needs Coaching</span>` : ""}
+                    </div>
+                    <div style="font-size:0.78rem; color:#475569; font-weight:600;">
+                        Auto-Audit Score: <strong>${item.evidence_score || 0}/100</strong> &middot; ${item.hours_spent}h logged
+                        ${item.quiz_score_last !== null ? ` &middot; Exam: <strong>${item.quiz_score_last}%</strong> (${item.attempt_count} tries)` : ""}
+                    </div>
+                </div>
+
+                <h4 style="margin:0.2rem 0;">${escHtml(item.student_name)} <span style="font-weight:400; color:#64748b; font-size:0.84rem;">(${escHtml(item.institutional_id)}) &middot; ${escHtml(item.track_name)}</span></h4>
+                <div style="font-size:0.82rem; margin:0.35rem 0;">
+                    <strong>🤖 AI Tool Used:</strong> <span class="badge badge-info">${escHtml(item.tool_used)}</span>
+                    &nbsp;|&nbsp;
+                    <strong>🔗 Deliverable:</strong> <a href="${escHtml(item.artifact_url)}" target="_blank" rel="noopener">${escHtml(item.artifact_url)}</a>
+                </div>
+
+                <details style="margin-top:0.5rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.55rem 0.75rem; font-size:0.79rem;">
+                    <summary style="cursor:pointer; font-weight:700; color:#0f172a;">Inspect Prompt Log, Bug Caught &amp; Verification Output</summary>
+                    <div style="margin-top:0.5rem; display:flex; flex-direction:column; gap:0.45rem;">
+                        <div><strong>Prompt Recipe Used:</strong><div style="background:white; padding:0.4rem; border:1px solid #cbd5e1; border-radius:4px; white-space:pre-wrap; margin-top:2px;">${escHtml(item.prompt_log)}</div></div>
+                        <div><strong>Bug / Hallucination Caught &amp; Reflection:</strong><div style="background:white; padding:0.4rem; border:1px solid #cbd5e1; border-radius:4px; white-space:pre-wrap; margin-top:2px;">${escHtml(item.reflection_and_bug_fix)}</div></div>
+                        <div><strong>Terminal / Metric Proof:</strong><pre style="background:#0f172a; color:#e2e8f0; padding:0.45rem; border-radius:4px; white-space:pre-wrap; margin:2px 0 0 0; font-size:0.75rem;">${escHtml(item.output_snippet)}</pre></div>
+                    </div>
+                </details>
+
+                <div style="display:flex; gap:0.5rem; margin-top:0.75rem; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="reviewFacultyToolEvidence('${item.progress_id}', 'verify')">
+                        ✅ Verify Tool Proficiency (Skill Passport)
+                    </button>
+                    <button class="btn btn-outline btn-sm" style="color:var(--danger-color); border-color:var(--danger-color);" onclick="reviewFacultyToolEvidence('${item.progress_id}', 'request_revision')">
+                        ↩ Request Revision (Re-open Lab)
+                    </button>
+                    ${item.cooldown_active || item.flagged_for_mentor ? `
+                        <button class="btn btn-outline btn-sm" style="color:#b45309; border-color:#f59e0b;" onclick="resetStudentQuizCooldown('${item.module_id}', '${item.student_id}')">
+                            🔓 Reset Exam Cooldown After Coaching
+                        </button>
+                    ` : ""}
+                </div>
+            </div>
+        `).join("");
+    })
+    .catch(err => {
+        container.innerHTML = `<div style="color:#dc2626;">Error loading AI tool evidence queue: ${escHtml(err.message || err)}</div>`;
     });
 }
 
-// 6. Faculty Review Queue
+function reviewFacultyToolEvidence(progressId, decision) {
+    let feedback = "Verified genuine AI tool prompt workflow, human verification fixes, and working deliverable.";
+    if (decision === "request_revision") {
+        feedback = prompt("Enter constructive revision instructions for the student (required, min 10 chars):", "Please link your specific PR/notebook showing how you caught the AI bug and paste full test coverage output.");
+        if (!feedback || feedback.trim().length < 10) return;
+    }
+
+    fetch(`/api/v1/assessments/faculty/evidence/${progressId}/review`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify({ decision: decision, feedback: feedback })
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "Review failed");
+        alert(res.message || "Audit recorded!");
+        loadFacultyToolEvidenceQueue();
+    })
+    .catch(err => alert("Audit error: " + (err.message || err)));
+}
+
+function resetStudentQuizCooldown(moduleId, studentId) {
+    fetch(`/api/v1/assessments/faculty/modules/${moduleId}/reset-cooldown/${studentId}`, {
+        method: "POST",
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "Reset failed");
+        alert(res.message || "Cooldown reset!");
+        loadFacultyToolEvidenceQueue();
+    })
+    .catch(err => alert("Cooldown reset error: " + (err.message || err)));
+}
+
 function loadFacultyReviewQueue() {
+    loadFacultyToolEvidenceQueue();
     fetch("/api/v1/reviews", {
         headers: { "X-User-Id": currentUserId }
     })
@@ -3234,47 +3788,142 @@ function simulateGoogleLogin() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 15. AUTOMATED COMPETENCY QUIZ CONTROLLER
+// 15. AUTOMATED COMPETENCY QUIZ CONTROLLER (Rigor-Hardened)
 // ═════════════════════════════════════════════════════════════════════════════
 
 let currentQuizModuleId = null;
 let currentQuizData = null;
+let currentQuizAttemptToken = null;
+let quizCountdownInterval = null;
+
+function stopQuizTimer() {
+    if (quizCountdownInterval) {
+        clearInterval(quizCountdownInterval);
+        quizCountdownInterval = null;
+    }
+    const timerBadge = document.getElementById("quizTimerBadge");
+    if (timerBadge) timerBadge.style.display = "none";
+}
+
+function startQuizTimer(minutes) {
+    stopQuizTimer();
+    const timerBadge = document.getElementById("quizTimerBadge");
+    if (!timerBadge) return;
+    let remaining = (minutes || 15) * 60;
+    timerBadge.style.display = "inline-block";
+    const tick = () => {
+        const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const s = String(remaining % 60).padStart(2, "0");
+        timerBadge.textContent = `⏱️ ${m}:${s}`;
+        if (remaining <= 60) {
+            timerBadge.style.background = "rgba(220,38,38,0.85)";
+        } else {
+            timerBadge.style.background = "rgba(255,255,255,0.18)";
+        }
+        if (remaining <= 0) {
+            stopQuizTimer();
+            timerBadge.textContent = "⏱️ Time Expired";
+            timerBadge.style.display = "inline-block";
+            return;
+        }
+        remaining -= 1;
+    };
+    tick();
+    quizCountdownInterval = setInterval(tick, 1000);
+}
+
+function closeCompetencyQuizModal() {
+    stopQuizTimer();
+    closeModal("competencyQuizModal");
+}
 
 function openCompetencyQuiz(moduleId, moduleCode, moduleTitle) {
     currentQuizModuleId = moduleId;
-    document.getElementById("quizModalTitle").textContent = `🎯 Competency Quiz: ${moduleCode}`;
-    document.getElementById("quizModalSubtitle").textContent = `${moduleTitle || "Applied Module"} — Passing Threshold: 80%`;
+    currentQuizData = null;
+    currentQuizAttemptToken = null;
+    stopQuizTimer();
+
+    document.getElementById("quizModalTitle").textContent = `🎯 Mastery Assessment: ${moduleCode}`;
+    document.getElementById("quizModalSubtitle").textContent = `${moduleTitle || "Applied Module"} — Threshold: 83% (5/6)`;
     const container = document.getElementById("quizQuestionsContainer");
     const resultNotice = document.getElementById("quizResultNotice");
     resultNotice.style.display = "none";
     resultNotice.innerHTML = "";
-    document.getElementById("quizSubmitBtn").style.display = "inline-block";
-    container.innerHTML = "Loading questions...";
+    document.getElementById("quizSubmitBtn").style.display = "none";
+    container.innerHTML = "Loading randomized scenario assessment...";
     showModal("competencyQuizModal");
 
-    fetch(`/api/v1/assessments/modules/${moduleId}/quiz`)
-    .then(r => r.json())
-    .then(res => {
+    fetch(`/api/v1/assessments/modules/${moduleId}/quiz`, {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(async r => {
+        const res = await r.json();
+        if (!r.ok) {
+            const det = res.detail || {};
+            const code = typeof det === "object" ? det.code : "";
+            const msg = typeof det === "string" ? det : (det.message || "Assessment locked");
+
+            if (code === "EVIDENCE_REQUIRED") {
+                container.innerHTML = `
+                    <div style="background:#fffbeb; border:2px solid #fcd34d; border-radius:10px; padding:1.25rem; text-align:center;">
+                        <div style="font-size:2rem; margin-bottom:0.4rem;">🧪🔒</div>
+                        <h4 style="margin:0 0 0.4rem 0; color:#92400e;">Practical AI Tool Lab Proof Required First</h4>
+                        <p style="font-size:0.84rem; color:#78350f; margin-bottom:1rem;">${escHtml(msg)}</p>
+                        ${det.faculty_feedback ? `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:0.5rem; margin-bottom:0.9rem; font-size:0.8rem; color:#991b1b;"><strong>Faculty Revision Feedback:</strong> ${escHtml(det.faculty_feedback)}</div>` : ""}
+                        <button class="btn btn-primary btn-sm" onclick="closeCompetencyQuizModal(); openModuleEvidenceModal('${moduleId}')">
+                            🧪 Submit AI Tool Proof-of-Work Now
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            if (code === "COOLDOWN_ACTIVE") {
+                const remStr = formatCooldownDuration(det.cooldown_remaining_seconds || 900);
+                container.innerHTML = `
+                    <div style="background:#fef2f2; border:2px solid #fca5a5; border-radius:10px; padding:1.25rem; text-align:center;">
+                        <div style="font-size:2rem; margin-bottom:0.4rem;">⏳</div>
+                        <h4 style="margin:0 0 0.4rem 0; color:#991b1b;">Retake Cooldown Active (~${remStr} remaining)</h4>
+                        <p style="font-size:0.84rem; color:#7f1d1d; margin-bottom:0.75rem;">${escHtml(msg)}</p>
+                        <p style="font-size:0.78rem; color:#64748b;">
+                            Previous attempts: <strong>${det.attempt_count || 1}</strong>.
+                            ${det.flagged_for_mentor ? "Your faculty mentor can also unlock your attempt after a quick 1-on-1 lab review." : "Use this review window to revisit the 4-Phase Roadmap & hallucination traps."}
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:1rem; color:#b91c1c;"><strong>🔒 Assessment Locked:</strong> ${escHtml(msg)}</div>`;
+            return;
+        }
+
         currentQuizData = res.data;
+        currentQuizAttemptToken = res.data?.attempt_token || null;
         if (!currentQuizData || !currentQuizData.questions || currentQuizData.questions.length === 0) {
             container.innerHTML = `<p style="color:var(--text-muted);">No quiz questions configured for this module.</p>`;
             return;
         }
 
+        document.getElementById("quizSubmitBtn").style.display = "inline-block";
+        startQuizTimer(currentQuizData.time_limit_minutes || 15);
+
         container.innerHTML = `
-            <div style="background:#f1f5f9; border-radius:6px; padding:0.6rem 0.8rem; margin-bottom:1rem; font-size:0.8rem; color:#334155;">
-                Answer all <strong>${currentQuizData.questions.length}</strong> questions below. Scoring &ge; 80% automatically verifies this module in your Skill Passport and records AI Tool Evidence!
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:1rem; font-size:0.8rem; color:#1e3a8a;">
+                <strong>Integrity Mode Active:</strong> <strong>${currentQuizData.questions.length}</strong> module-specific scenario &amp; debugging questions (options shuffled). You need <strong>&ge; ${currentQuizData.passing_score_percent || 83}%</strong> to pass. Failed attempts trigger a review cooldown.
             </div>
             ${currentQuizData.questions.map((q, idx) => `
-                <div style="margin-bottom:1.25rem; background:white; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
-                    <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:0.6rem;">
-                        ${idx + 1}. ${q.question}
+                <div id="quiz_card_${q.id}" style="margin-bottom:1.1rem; background:white; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
+                    <div style="display:flex; gap:0.4rem; margin-bottom:0.45rem; flex-wrap:wrap;">
+                        <span class="badge badge-info" style="font-size:0.68rem; text-transform:capitalize;">${escHtml(q.difficulty || 'applied')}</span>
+                        <span style="font-size:0.68rem; background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe; border-radius:4px; padding:1px 6px; font-weight:600;">🤖 ${escHtml(q.tool_focus || 'Applied Lab')}</span>
+                    </div>
+                    <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:0.6rem; line-height:1.45;">
+                        ${idx + 1}. ${escHtml(q.question)}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:0.4rem;">
                         ${q.options.map(opt => `
-                            <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.83rem; cursor:pointer; color:#334155; padding:4px 6px; border-radius:4px;">
-                                <input type="radio" name="quiz_q_${q.id}" value="${opt.replace(/"/g, '&quot;')}" style="margin-top:2px;">
-                                <span>${opt}</span>
+                            <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.82rem; cursor:pointer; color:#334155; padding:6px 8px; border-radius:6px; border:1px solid #f1f5f9; background:#f8fafc;">
+                                <input type="radio" name="quiz_q_${q.id}" value="${escHtml(opt)}" style="margin-top:3px;">
+                                <span style="line-height:1.35;">${escHtml(opt)}</span>
                             </label>
                         `).join("")}
                     </div>
@@ -3283,7 +3932,7 @@ function openCompetencyQuiz(moduleId, moduleCode, moduleTitle) {
         `;
     })
     .catch(err => {
-        container.innerHTML = `<p style="color:#dc2626;">Error loading quiz: ${err}</p>`;
+        container.innerHTML = `<p style="color:#dc2626;">Error loading quiz: ${escHtml(err.message || err)}</p>`;
     });
 }
 
@@ -3291,19 +3940,25 @@ function submitCompetencyQuiz() {
     if (!currentQuizData || !currentQuizModuleId) return;
 
     const answers = {};
-    let allAnswered = true;
+    const missingIds = [];
     currentQuizData.questions.forEach(q => {
+        const card = document.getElementById(`quiz_card_${q.id}`);
         const selected = document.querySelector(`input[name="quiz_q_${q.id}"]:checked`);
         if (selected) {
             answers[q.id] = selected.value;
+            if (card) card.style.borderColor = "#e2e8f0";
         } else {
-            allAnswered = false;
+            missingIds.push(q.id);
+            if (card) card.style.borderColor = "#dc2626";
         }
     });
 
-    if (!allAnswered) {
-        if (!confirm("You have unanswered questions. Do you still want to submit?")) return;
+    if (missingIds.length > 0) {
+        alert(`Please answer all ${currentQuizData.questions.length} questions before submitting (${missingIds.length} unanswered highlighted in red). This prevents triggering an unnecessary failure cooldown!`);
+        return;
     }
+
+    stopQuizTimer();
 
     fetch(`/api/v1/assessments/modules/${currentQuizModuleId}/quiz-submit`, {
         method: "POST",
@@ -3311,37 +3966,59 @@ function submitCompetencyQuiz() {
             "Content-Type": "application/json",
             "X-User-Id": currentUserId
         },
-        body: JSON.stringify({ answers: answers })
+        body: JSON.stringify({
+            answers: answers,
+            attempt_token: currentQuizAttemptToken
+        })
     })
     .then(async r => {
         const res = await r.json();
-        const resData = res.data || res;
         const resultNotice = document.getElementById("quizResultNotice");
         resultNotice.style.display = "block";
 
+        if (!r.ok) {
+            const det = res.detail || {};
+            resultNotice.style.background = "#fef2f2";
+            resultNotice.style.borderColor = "#fecaca";
+            resultNotice.innerHTML = `<strong style="color:#b91c1c;">❌ Submission Rejected:</strong> ${escHtml(typeof det === 'string' ? det : (det.message || 'Unable to submit'))}`;
+            return;
+        }
+
+        const resData = res.data || res;
         const passed = Boolean(resData.passed);
-        const scorePct = resData.score_percent !== undefined ? resData.score_percent : res.score_percent;
-        const correctCount = resData.correct_count !== undefined ? resData.correct_count : res.score;
-        const totalQ = resData.total_questions || (currentQuizData?.questions?.length || 3);
+        const scorePct = resData.score_percent;
+        const correctCount = resData.correct_count;
+        const totalQ = resData.total_questions || currentQuizData.questions.length;
+        const feedback = resData.feedback || [];
 
         if (passed) {
             resultNotice.style.background = "#f0fdf4";
             resultNotice.style.borderColor = "#86efac";
             resultNotice.innerHTML = `
-                <div style="color:#15803d; font-size:0.95rem;">
-                    <strong>🎉 Milestone Assessment Passed! Score: ${scorePct}% (${correctCount}/${totalQ})</strong>
-                    <div style="margin-top:0.4rem; font-size:0.84rem; font-weight:600;">
-                        ✓ Milestone Cleared &middot; Skill Passport Updated.
+                <div style="color:#15803d; font-size:0.92rem;">
+                    <strong>🎉 Mastery Assessment Passed! Score: ${scorePct}% (${correctCount}/${totalQ})</strong>
+                    <div style="margin-top:0.35rem; font-size:0.82rem;">
+                        ✓ Milestone Cleared · Recorded in Skill &amp; Tool Passport.
                     </div>
                     ${resData.next_milestone_unlocked ? `
-                        <div style="margin-top:0.4rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
-                            🔓 <strong>Next Milestone Unlocked:</strong> ${resData.next_milestone_unlocked.code}: ${resData.next_milestone_unlocked.title}
+                        <div style="margin-top:0.45rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
+                            🔓 <strong>Next Milestone Unlocked:</strong> ${escHtml(resData.next_milestone_unlocked.code)}: ${escHtml(resData.next_milestone_unlocked.title)}
                         </div>
                     ` : `
-                        <div style="margin-top:0.4rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
+                        <div style="margin-top:0.45rem; background:white; border:1px solid #86efac; border-radius:6px; padding:0.45rem 0.65rem; font-size:0.8rem; color:#166534;">
                             🏆 <strong>Track Completed!</strong> All milestones cleared in this track.
                         </div>
                     `}
+                    <details style="margin-top:0.6rem; font-size:0.78rem; color:#1e293b;">
+                        <summary style="cursor:pointer; font-weight:700;">Review Rationales (${feedback.length} items)</summary>
+                        <div style="margin-top:0.4rem; display:flex; flex-direction:column; gap:0.35rem;">
+                            ${feedback.map((f, i) => `
+                                <div style="background:white; padding:0.45rem; border-radius:4px; border:1px solid #dcfce7;">
+                                    <strong>${f.is_correct ? '✓' : '✗'} Q${i + 1}:</strong> ${escHtml(f.explanation)}
+                                </div>
+                            `).join("")}
+                        </div>
+                    </details>
                 </div>
             `;
             document.getElementById("quizSubmitBtn").style.display = "none";
@@ -3350,19 +4027,31 @@ function submitCompetencyQuiz() {
             loadFoundationStatus();
             loadSkillPassport();
         } else {
+            const cd = resData.cooldown;
+            const cdText = cd ? `Retake available in ~${cd.cooldown_minutes} min.` : "Review missed concepts carefully before retrying.";
             resultNotice.style.background = "#fef2f2";
             resultNotice.style.borderColor = "#fecaca";
             resultNotice.innerHTML = `
-                <div style="color:#b91c1c; font-size:0.95rem;">
-                    <strong>❌ Assessment Score: ${scorePct}% (${correctCount}/${totalQ})</strong>
-                    <div style="margin-top:0.4rem; font-size:0.8rem;">
-                        Passing requirement is 80%. Review the module exercises and try again to unlock the next milestone.
+                <div style="color:#b91c1c; font-size:0.92rem;">
+                    <strong>❌ Score: ${scorePct}% (${correctCount}/${totalQ}) — Threshold is ${resData.passing_score_percent || 83}%</strong>
+                    <div style="margin-top:0.3rem; font-size:0.8rem;">
+                        ⏳ ${escHtml(cdText)} ${resData.flagged_for_mentor ? "<strong style='display:block; margin-top:3px;'>🚨 3+ attempts reached — schedule a brief check-in with your Faculty Mentor.</strong>" : ""}
+                    </div>
+                    <div style="margin-top:0.55rem; display:flex; flex-direction:column; gap:0.35rem; font-size:0.78rem; color:#7f1d1d;">
+                        ${feedback.filter(f => !f.is_correct).map(f => `
+                            <div style="background:white; border:1px solid #fecaca; border-radius:4px; padding:0.45rem;">
+                                <strong>💡 Study Hint (${escHtml(f.tool_focus || 'Concept')}):</strong> ${escHtml(f.concept_hint || 'Re-read the module lab phase guide and hallucination traps.')}
+                            </div>
+                        `).join("")}
                     </div>
                 </div>
             `;
+            document.getElementById("quizSubmitBtn").style.display = "none";
+            loadTrackJourney();
+            loadTracks();
         }
     })
-    .catch(err => alert("Error submitting quiz: " + err));
+    .catch(err => alert("Error submitting quiz: " + (err.message || err)));
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
