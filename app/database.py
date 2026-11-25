@@ -28,6 +28,9 @@ def ensure_schema_columns():
         "modules": [
             ("roadmap_json", "TEXT DEFAULT '{}'"),
         ],
+        "student_projects": [
+            ("architecture_spec_json", "TEXT DEFAULT '{}'"),
+        ],
         "student_module_progress": [
             ("evidence_tool_used", "VARCHAR(150)"),
             ("evidence_prompt_log", "TEXT"),

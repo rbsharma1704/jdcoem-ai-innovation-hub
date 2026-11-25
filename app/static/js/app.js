@@ -11,16 +11,16 @@ let currentUserProfile = null;
 // Each role lists the data-view values the user is ALLOWED to see.
 // "ALL" in data-roles attribute means everyone sees it.
 const ROLE_NAV_MAP = {
-    "STUDENT":              ["view-student-workspace", "view-projects", "view-tracks", "view-tools"],
-    "FACULTY_ASSESSOR":     ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-accreditation-placement"],
-    "DEPARTMENT_VALIDATOR": ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
-    "PROJECT_EDITOR":       ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty"],
-    "HOD":                  ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
-    "HUB_COORDINATOR":      ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-coordinator-onboarding"],
-    "CLUB_LEAD":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
-    "CLUB_MEMBER":          ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
-    "TIL_ADMIN":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-coordinator-onboarding", "view-club", "view-operations", "view-accreditation-placement"],
-    "ACADEMIC_AUTHORITY":   ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "STUDENT":              ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio"],
+    "FACULTY_ASSESSOR":     ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty", "view-accreditation-placement"],
+    "DEPARTMENT_VALIDATOR": ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "PROJECT_EDITOR":       ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty"],
+    "HOD":                  ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "HUB_COORDINATOR":      ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-coordinator-onboarding"],
+    "CLUB_LEAD":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-club"],
+    "CLUB_MEMBER":          ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-club"],
+    "TIL_ADMIN":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty", "view-hod-analytics", "view-coordinator-onboarding", "view-club", "view-operations", "view-accreditation-placement"],
+    "ACADEMIC_AUTHORITY":   ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
 };
 
 const ROLE_LABELS = {
@@ -52,7 +52,7 @@ function applyRoleNavigation(roles) {
 
     // If no recognized roles, show baseline (student)
     if (allowedViews.size === 0) {
-        ["view-student-workspace", "view-projects", "view-tracks", "view-tools"].forEach(v => allowedViews.add(v));
+        ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-architecture-studio"].forEach(v => allowedViews.add(v));
     }
 
     // Show/hide nav tabs
@@ -302,6 +302,7 @@ function switchView(viewId) {
         if (viewId === "view-club") loadClubTasks();
         if (viewId === "view-operations") loadOperationsDashboard();
         if (viewId === "view-accreditation-placement") loadAccreditationAndPlacement();
+        if (viewId === "view-architecture-studio") loadArchitectureStudio();
     }
 }
 
@@ -4694,4 +4695,937 @@ function openNbaReportModal() {
 function printOfficialNbaDossier() {
     window.open("/api/v1/hod/reports/nba-export?semester=3", "_blank");
 }
+
+/* ==========================================================================
+   SYSTEMS ARCHITECTURE, FOUNDATION LAYERS & LLD BLUEPRINTS STUDIO
+   Adopted from Scaler Masterclass 'How to Crack AI Roles' by Saurabh Kango
+   ========================================================================== */
+
+let architectureDataCache = null;
+let currentArchSubtab = "floors";
+
+function loadArchitectureStudio() {
+    const container = document.getElementById("archFloorsContainer");
+    if (!architectureDataCache) {
+        if (container) container.innerHTML = `<div style="text-align:center; padding:2rem; color:#64748b;">Loading Systems Architecture &amp; Foundation Models...</div>`;
+        fetch("/api/v1/architecture/overview", {
+            headers: { "X-User-Id": currentUserId }
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.status === "success" && res.data) {
+                architectureDataCache = res.data;
+                switchArchSubtab(currentArchSubtab);
+            } else {
+                if (container) container.innerHTML = `<div style="color:#dc2626; padding:1.5rem;">Failed to load architecture specifications.</div>`;
+            }
+        })
+        .catch(err => {
+            if (container) container.innerHTML = `<div style="color:#dc2626; padding:1.5rem;">Error loading architecture overview: ${err}</div>`;
+        });
+    } else {
+        switchArchSubtab(currentArchSubtab);
+    }
+}
+
+function switchArchSubtab(tabName) {
+    currentArchSubtab = tabName;
+    const subtabs = ["floors", "hld", "lld", "industry", "artifacts"];
+    subtabs.forEach(t => {
+        const btn = document.getElementById(`subtab-arch-${t}`);
+        const panel = document.getElementById(`arch-panel-${t}`);
+        if (btn) {
+            if (t === tabName) {
+                btn.className = "btn btn-primary btn-sm";
+            } else {
+                btn.className = "btn btn-outline btn-sm";
+            }
+        }
+        if (panel) {
+            panel.style.display = (t === tabName) ? "block" : "none";
+        }
+    });
+
+    if (!architectureDataCache) return;
+
+    if (tabName === "floors") renderArchFloors(architectureDataCache);
+    if (tabName === "hld") renderArchHld(architectureDataCache);
+    if (tabName === "lld") renderArchLld(architectureDataCache);
+    if (tabName === "industry") renderArchIndustry(architectureDataCache);
+    if (tabName === "artifacts") renderArchArtifacts(architectureDataCache);
+}
+
+// 1. Render 3-Floor Foundation & 4-Layer Stack
+function renderArchFloors(data) {
+    const container = document.getElementById("archFloorsContainer");
+    if (!container) return;
+
+    const fModel = data.three_floor_foundation;
+    const rStack = data.four_layer_responsibility_stack;
+
+    let html = `
+        <div style="background:white; border-radius:12px; border:1px solid #e2e8f0; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="margin-bottom:1.5rem;">
+                <h3 style="font-size:1.3rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                    ${escHtml(fModel.title)}
+                </h3>
+                <p style="color:#64748b; font-size:0.9rem; margin:0;">
+                    ${escHtml(fModel.description)}
+                </p>
+            </div>
+
+            <!-- Visual 3-Floor Tower (Floor 3 at top, Floor 1 at bottom) -->
+            <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:2rem;">
+    `;
+
+    // Reverse floors to show Floor 3 at the top and Floor 1 at the foundation
+    const reversedFloors = [...fModel.floors].reverse();
+    reversedFloors.forEach(floor => {
+        html += `
+            <div style="border:2px solid ${floor.color}; border-radius:10px; background:#fafbfc; overflow:hidden; transition:transform 0.15s ease;">
+                <div style="background:${floor.color}; color:white; padding:0.75rem 1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <span style="background:rgba(255,255,255,0.25); color:white; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:12px; margin-right:8px; text-transform:uppercase;">
+                            FLOOR 0${floor.floor_number}
+                        </span>
+                        <strong style="font-size:1.05rem;">${escHtml(floor.name)}</strong>
+                        <span style="opacity:0.9; font-size:0.85rem; margin-left:8px;">&mdash; ${escHtml(floor.subtitle)}</span>
+                    </div>
+                    <span style="background:white; color:${floor.color}; font-size:0.72rem; font-weight:800; padding:3px 10px; border-radius:12px;">
+                        ${escHtml(floor.tag)}
+                    </span>
+                </div>
+                <div style="padding:1.25rem;">
+                    <p style="margin:0 0 1rem 0; font-size:0.88rem; color:#334155; font-weight:600;">
+                        ${escHtml(floor.summary)}
+                    </p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0.75rem; margin-bottom:1rem;">
+                        ${floor.topics.map(t => `
+                            <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.75rem;">
+                                <div style="font-weight:700; color:#0f2747; font-size:0.84rem; margin-bottom:0.25rem;">
+                                    📌 ${escHtml(t.title)}
+                                </div>
+                                <div style="font-size:0.78rem; color:#64748b; line-height:1.4;">
+                                    ${escHtml(t.details)}
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; font-size:0.8rem;">
+                        <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:6px; padding:0.6rem 0.75rem; color:#9f1239;">
+                            <strong>⚠️ Critical Trap to Avoid:</strong> ${escHtml(floor.trap_to_avoid)}
+                        </div>
+                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:0.6rem 0.75rem; color:#166534;">
+                            <strong>🎓 JDCOEM Curriculum Alignment:</strong> ${escHtml(floor.jdcoem_alignment)}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+            </div>
+
+            <!-- The 4-Layer Responsibility Stack Section -->
+            <div style="margin-top:2.5rem; padding-top:2rem; border-top:2px dashed #cbd5e1;">
+                <div style="margin-bottom:1.25rem;">
+                    <div style="display:inline-block; font-size:0.72rem; font-weight:800; background:#eff6ff; color:#1d4ed8; padding:3px 8px; border-radius:12px; text-transform:uppercase; margin-bottom:0.25rem;">
+                        Engineering Role Model
+                    </div>
+                    <h4 style="font-size:1.15rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                        ${escHtml(rStack.title)}
+                    </h4>
+                    <p style="color:#64748b; font-size:0.85rem; margin:0;">
+                        ${escHtml(rStack.description)}
+                    </p>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem;">
+    `;
+
+    rStack.layers.forEach(layer => {
+        html += `
+            <div style="background:white; border:1px solid #e2e8f0; border-top:4px solid ${layer.color}; border-radius:8px; padding:1.25rem; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                    <span style="font-size:0.72rem; font-weight:800; color:#64748b;">TIER 0${layer.layer_number}</span>
+                    <span style="background:${layer.color}; color:white; font-size:0.68rem; font-weight:700; padding:2px 6px; border-radius:10px;">
+                        ${escHtml(layer.badge)}
+                    </span>
+                </div>
+                <h5 style="font-size:1rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:700;">
+                    ${escHtml(layer.name)}
+                </h5>
+                <div style="font-size:0.75rem; color:#64748b; font-style:italic; margin-bottom:0.75rem;">
+                    ${escHtml(layer.focus)}
+                </div>
+                <ul style="margin:0; padding-left:1.2rem; font-size:0.78rem; color:#334155; line-height:1.5;">
+                    ${layer.responsibilities.map(r => `<li style="margin-bottom:0.35rem;">${escHtml(r)}</li>`).join("")}
+                </ul>
+            </div>
+        `;
+    });
+
+    html += `
+                </div>
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// 2. Render High-Level Design (HLD) 4-Stage Pipeline
+function renderArchHld(data) {
+    const container = document.getElementById("archHldContainer");
+    if (!container) return;
+
+    const hld = data.high_level_design;
+
+    let html = `
+        <div style="background:white; border-radius:12px; border:1px solid #e2e8f0; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="margin-bottom:1.5rem;">
+                <h3 style="font-size:1.3rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                    ${escHtml(hld.title)}
+                </h3>
+                <p style="color:#64748b; font-size:0.9rem; margin:0 0 1rem 0;">
+                    Every production AI system must enforce deterministic boundaries around stochastic LLM calls.
+                </p>
+                
+                <!-- Weak vs Strong AI Comparison Card -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; font-size:0.84rem;">
+                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; padding:0.9rem;">
+                        <strong style="color:#e11d48; display:block; margin-bottom:0.3rem;">❌ Weak AI Engineering (Toy Pattern):</strong>
+                        <code style="background:white; padding:3px 6px; border-radius:4px; color:#be123c; font-size:0.8rem; display:block; margin-bottom:0.4rem;">
+                            ${escHtml(hld.philosophy.weak_ai_pattern)}
+                        </code>
+                        <span style="color:#881337; font-size:0.78rem;">Zero context retrieval, zero validation, zero safety gates, zero observability. Fails immediately under enterprise load.</span>
+                    </div>
+                    <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:0.9rem;">
+                        <strong style="color:#15803d; display:block; margin-bottom:0.3rem;">✅ Strong AI Systems Engineering (Production Pattern):</strong>
+                        <code style="background:white; padding:6px 8px; border-radius:4px; color:#166534; font-size:0.75rem; display:block; margin-bottom:0.4rem; word-break:break-word; white-space:normal; line-height:1.45;">
+                            ${escHtml(hld.philosophy.strong_ai_pattern)}
+                        </code>
+                        <span style="color:#14532d; font-size:0.78rem;">${escHtml(hld.philosophy.golden_rule)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The 4-Stage Production Pipeline Flowchart -->
+            <div style="margin-bottom:2rem;">
+                <h4 style="font-size:1.05rem; color:#0f2747; margin-bottom:0.75rem; font-weight:700;">
+                    The 4 Production Architecture Stages:
+                </h4>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+    `;
+
+    hld.stages.forEach(stage => {
+        html += `
+            <div style="border:1px solid #e2e8f0; border-top:4px solid ${stage.color}; border-radius:8px; background:#f8fafc; padding:1.2rem; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+                        <span style="font-size:1.4rem;">${stage.icon}</span>
+                        <div>
+                            <span style="font-size:0.68rem; font-weight:800; color:#64748b; text-transform:uppercase;">STAGE 0${stage.stage_number}</span>
+                            <h5 style="margin:0; font-size:0.95rem; color:#0f2747; font-weight:700;">${escHtml(stage.name)}</h5>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.6rem; margin:1rem 0;">
+                        ${stage.steps.map(step => `
+                            <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.6rem;">
+                                <div style="font-size:0.78rem; font-weight:700; color:#1e293b; margin-bottom:2px;">
+                                    ${escHtml(step.step_id)} ${escHtml(step.name)}
+                                </div>
+                                <div style="font-size:0.74rem; color:#64748b; line-height:1.35; margin-bottom:4px;">
+                                    ${escHtml(step.action)}
+                                </div>
+                                <div style="font-size:0.7rem; font-family:monospace; background:#f1f5f9; padding:2px 6px; border-radius:3px; color:#0369a1;">
+                                    ${escHtml(step.contract)}
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+                <div style="background:#fffbeb; border:1px solid #fef3c7; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.74rem; color:#92400e;">
+                    <strong>🛡️ Mitigation:</strong> ${escHtml(stage.failure_mitigation)}
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+                </div>
+            </div>
+
+            <!-- The 6 Cross-Cutting Operational Controls -->
+            <div style="margin-top:2.5rem; padding-top:2rem; border-top:2px dashed #cbd5e1;">
+                <div style="margin-bottom:1.25rem;">
+                    <div style="display:inline-block; font-size:0.72rem; font-weight:800; background:#f1f5f9; color:#475569; padding:3px 8px; border-radius:12px; text-transform:uppercase; margin-bottom:0.25rem;">
+                        Cross-Cutting Infrastructure
+                    </div>
+                    <h4 style="font-size:1.15rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                        The 6 Cross-Cutting Operational Controls
+                    </h4>
+                    <p style="color:#64748b; font-size:0.85rem; margin:0;">
+                        These 6 continuous operational guardrails must span across all stages of every production system.
+                    </p>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1rem;">
+    `;
+
+    hld.cross_cutting_controls.forEach(ctrl => {
+        html += `
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                    <span style="font-family:monospace; font-weight:800; font-size:0.78rem; color:#0284c7; background:#e0f2fe; padding:2px 6px; border-radius:4px;">
+                        ${escHtml(ctrl.id)}
+                    </span>
+                    <strong style="font-size:0.88rem; color:#0f2747;">${escHtml(ctrl.name)}</strong>
+                </div>
+                <p style="font-size:0.78rem; color:#475569; margin:0 0 0.6rem 0; line-height:1.4;">
+                    ${escHtml(ctrl.description)}
+                </p>
+                <div style="background:white; border:1px solid #cbd5e1; border-radius:4px; padding:0.4rem 0.6rem; font-size:0.73rem; color:#0f172a;">
+                    <strong>Target SLA / Metric:</strong> ${escHtml(ctrl.metric)}
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+                </div>
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// 3. Render 4 LLD Production Blueprints
+function renderArchLld(data) {
+    const container = document.getElementById("archLldContainer");
+    if (!container) return;
+
+    const patterns = data.low_level_design_patterns;
+
+    let html = `
+        <div style="background:white; border-radius:12px; border:1px solid #e2e8f0; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <h3 style="font-size:1.3rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                        Low-Level Design (LLD): 4 Production Pipeline Blueprints
+                    </h3>
+                    <p style="color:#64748b; font-size:0.9rem; margin:0;">
+                        Reusable, production-proven pipeline architectures with data contracts, sequence flows, and copyable Python starter templates.
+                    </p>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr; gap:1.5rem;">
+    `;
+
+    patterns.forEach(p => {
+        html += `
+            <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; overflow:hidden;">
+                <div style="background:#0f2747; color:white; padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <span style="background:#0284c7; color:white; font-family:monospace; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:4px; margin-right:8px;">
+                            ${escHtml(p.code)}
+                        </span>
+                        <strong style="font-size:1.05rem;">${escHtml(p.name)}</strong>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; align-items:center;">
+                        <span style="background:rgba(255,255,255,0.15); color:#6ee7b7; font-size:0.72rem; padding:3px 8px; border-radius:12px;">
+                            ${escHtml(p.category)}
+                        </span>
+                        <button class="btn btn-sm" style="background:#10b981; color:white; font-weight:700; border:none; padding:4px 10px; border-radius:4px; font-size:0.75rem;" onclick="openLldCodeModal('${p.code}')">
+                            📋 View &amp; Copy Code
+                        </button>
+                    </div>
+                </div>
+
+                <div style="padding:1.25rem;">
+                    <p style="margin:0 0 1rem 0; font-size:0.86rem; color:#334155; line-height:1.45;">
+                        ${escHtml(p.description)}
+                    </p>
+
+                    <!-- Target Use Cases -->
+                    <div style="margin-bottom:1rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                        <span style="font-size:0.78rem; font-weight:700; color:#64748b;">Target Use Cases:</span>
+                        ${p.use_cases.map(u => `<span style="background:#e0f2fe; color:#0369a1; font-size:0.74rem; font-weight:600; padding:2px 8px; border-radius:12px;">${escHtml(u)}</span>`).join("")}
+                    </div>
+
+                    <!-- 2 Columns: Components & Data Flow -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; margin-bottom:1rem;">
+                        <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.9rem;">
+                            <strong style="font-size:0.84rem; color:#0f2747; display:block; margin-bottom:0.5rem;">🧩 Architecture Components:</strong>
+                            <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                                ${p.components.map(c => `
+                                    <div style="font-size:0.78rem; color:#334155; border-bottom:1px solid #f1f5f9; padding-bottom:0.3rem;">
+                                        <code style="font-weight:700; color:#0284c7;">${escHtml(c.name)}</code>: ${escHtml(c.role)}
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+
+                        <div style="background:white; border:1px solid #e2e8f0; border-radius:6px; padding:0.9rem;">
+                            <strong style="font-size:0.84rem; color:#0f2747; display:block; margin-bottom:0.5rem;">🔄 End-to-End Data Flow:</strong>
+                            <ol style="margin:0; padding-left:1.2rem; font-size:0.78rem; color:#334155; line-height:1.45;">
+                                ${p.data_flow.map(step => `<li style="margin-bottom:0.25rem;">${escHtml(step)}</li>`).join("")}
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- Production Benchmarks & SLAs -->
+                    <div style="background:#f1f5f9; border-radius:6px; padding:0.75rem 1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; font-size:0.78rem;">
+                        <div>
+                            <strong style="color:#0f2747;">Production SLA Targets:</strong>
+                        </div>
+                        <div style="display:flex; gap:1.25rem; flex-wrap:wrap;">
+                            ${Object.entries(p.benchmarks).map(([k, v]) => `
+                                <div>
+                                    <span style="color:#64748b; text-transform:capitalize;">${escHtml(k.replace(/_/g, ' '))}:</span>
+                                    <strong style="color:#0369a1; margin-left:4px;">${escHtml(v)}</strong>
+                                </div>
+                            `).join("")}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// 4. Render 7 Big-Tech Industry Patterns
+function renderArchIndustry(data) {
+    const container = document.getElementById("archIndustryContainer");
+    if (!container) return;
+
+    const patterns = data.industry_company_patterns;
+
+    let html = `
+        <div style="background:white; border-radius:12px; border:1px solid #e2e8f0; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="margin-bottom:1.5rem;">
+                <h3 style="font-size:1.3rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                    7 Big-Tech Architectural Patterns &amp; Capstone Translations
+                </h3>
+                <p style="color:#64748b; font-size:0.9rem; margin:0;">
+                    Real-world engineering patterns decoded from Google, Meta, Microsoft, Netflix, Tesla, OpenAI, and Anthropic, 
+                    mapped directly to accessible student capstone projects across our 6 autonomous tracks.
+                </p>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.25rem;">
+    `;
+
+    patterns.forEach(p => {
+        html += `
+            <div style="border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; padding:1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                        <h4 style="margin:0; font-size:1.15rem; color:#0f2747; font-weight:800;">
+                            🏢 ${escHtml(p.company)}
+                        </h4>
+                        <span style="font-size:0.72rem; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:12px;">
+                            ${escHtml(p.philosophy)}
+                        </span>
+                    </div>
+
+                    <p style="font-size:0.82rem; color:#334155; line-height:1.45; margin:0 0 0.75rem 0; font-weight:600;">
+                        ${escHtml(p.core_pattern)}
+                    </p>
+
+                    <div style="margin-bottom:0.75rem;">
+                        <strong style="font-size:0.76rem; color:#64748b; text-transform:uppercase; display:block; margin-bottom:0.3rem;">Engineering Mechanisms:</strong>
+                        <ul style="margin:0; padding-left:1.1rem; font-size:0.76rem; color:#475569; line-height:1.4;">
+                            ${p.key_mechanisms.map(m => `<li style="margin-bottom:0.25rem;">${escHtml(m)}</li>`).join("")}
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:0.65rem 0.8rem; font-size:0.78rem; color:#1e40af; margin-top:0.5rem;">
+                    <strong>🎓 JDCOEM Capstone Translation:</strong><br>
+                    ${escHtml(p.jdcoem_student_translation)}
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// 5. Render 7 Mandatory Portfolio Artifacts & Spec Builder
+function renderArchArtifacts(data) {
+    const container = document.getElementById("archArtifactsContainer");
+    if (!container) return;
+
+    const rubric = data.portfolio_seven_artifacts;
+
+    // First fetch current student's active project
+    fetch("/api/v1/student-projects/current", {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(pRes => {
+        const activeProject = pRes.data;
+
+        let html = `
+            <div style="background:white; border-radius:12px; border:1px solid #e2e8f0; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+                <div style="margin-bottom:1.5rem;">
+                    <div style="display:inline-block; font-size:0.72rem; font-weight:800; background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:12px; text-transform:uppercase; margin-bottom:0.25rem;">
+                        High-Impact Portfolio Standard
+                    </div>
+                    <h3 style="font-size:1.3rem; color:#0f2747; margin:0 0 0.25rem 0; font-weight:800;">
+                        ${escHtml(rubric.title)}
+                    </h3>
+                    <p style="color:#64748b; font-size:0.9rem; margin:0;">
+                        ${escHtml(rubric.rationale)}
+                    </p>
+                </div>
+
+                <!-- 7 Artifacts Standards Grid -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-bottom:2rem;">
+        `;
+
+        rubric.artifacts.forEach(art => {
+            html += `
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                        <span style="font-size:1.2rem;">${art.icon}</span>
+                        <span style="font-family:monospace; font-size:0.72rem; font-weight:700; color:#0284c7; background:#e0f2fe; padding:2px 6px; border-radius:4px;">
+                            ${escHtml(art.id)}
+                        </span>
+                    </div>
+                    <h5 style="margin:0 0 0.4rem 0; font-size:0.92rem; color:#0f2747; font-weight:700;">
+                        ${escHtml(art.name)}
+                    </h5>
+                    <ul style="margin:0 0 0.6rem 0; padding-left:1.1rem; font-size:0.74rem; color:#475569; line-height:1.4;">
+                        ${art.required_fields.map(f => `<li>${escHtml(f)}</li>`).join("")}
+                    </ul>
+                    <div style="font-size:0.72rem; color:#0f172a; background:white; border:1px solid #e2e8f0; border-radius:4px; padding:0.4rem 0.5rem;">
+                        <strong>Evaluation Standard:</strong> ${escHtml(art.evaluation_criteria)}
+                    </div>
+                </div>
+            `;
+        });
+
+        html += `
+                </div>
+        `;
+
+        // If student has an active project, render the interactive 7-Artifact Spec Form
+        if (activeProject) {
+            html += `
+                <div style="margin-top:2rem; padding-top:2rem; border-top:2px dashed #cbd5e1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.5rem;">
+                        <div>
+                            <span style="font-size:0.72rem; font-weight:800; background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:10px; text-transform:uppercase;">
+                                Active Project
+                            </span>
+                            <h4 style="margin:0.25rem 0 0 0; font-size:1.15rem; color:#0f2747; font-weight:800;">
+                                📋 7-Artifact Architecture Specification Builder
+                            </h4>
+                            <div style="font-size:0.82rem; color:#64748b;">
+                                Project: <strong>${escHtml(activeProject.title)}</strong> (ID: ${escHtml(activeProject.id)})
+                            </div>
+                        </div>
+                        <div id="archSpecReadinessBadge" style="text-align:right;">
+                            <!-- Populated after fetching spec -->
+                            <span style="font-size:0.8rem; color:#64748b;">Checking specification readiness...</span>
+                        </div>
+                    </div>
+
+                    <form id="archSpecForm" onsubmit="submitStudentArchitectureSpec(event, '${activeProject.id}')" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1.5rem;">
+                        <div style="margin-bottom:1.25rem;">
+                            <label style="display:block; font-size:0.84rem; font-weight:700; color:#0f2747; margin-bottom:0.35rem;">
+                                Select Primary LLD Architecture Blueprint: *
+                            </label>
+                            <select id="spec_lld_pattern" class="form-control" required style="width:100%; max-width:500px; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.84rem;">
+                                <option value="LLD-RAG-EVAL">LLD-RAG-EVAL: Production RAG with Continuous Evaluation Pipeline</option>
+                                <option value="LLD-WORKFLOW-AUTO">LLD-WORKFLOW-AUTO: Deterministic Business Workflow Automation</option>
+                                <option value="LLD-CONSTRAINED-AGENT">LLD-CONSTRAINED-AGENT: Constrained Agentic System with Tool Guardrails</option>
+                                <option value="LLD-PAPER-TO-PROD">LLD-PAPER-TO-PROD: Research Paper to Production Deployment Pipeline</option>
+                            </select>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    1. Problem Statement &amp; User Context: *
+                                </label>
+                                <textarea id="spec_art_01" class="form-control" rows="3" required placeholder="User persona, quantified pain point (e.g. 40 hours lost per week), why deterministic code alone is not enough..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    2. Architecture Blueprint (HLD + LLD Dataflow): *
+                                </label>
+                                <textarea id="spec_art_02" class="form-control" rows="3" required placeholder="Input Layer -> Retrieval/Ranking -> Model Execution -> Validation/Output pipeline description..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    3. Conscious Technical Trade-Offs: *
+                                </label>
+                                <textarea id="spec_art_03" class="form-control" rows="3" required placeholder="Explicit trade-offs made: e.g. Speed vs. Depth, Self-hosted local model vs. API, Chunk size vs. Token limit..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    4. Probabilistic Evaluation Suite &amp; Golden Set: *
+                                </label>
+                                <textarea id="spec_art_04" class="form-control" rows="3" required placeholder="Size of golden ground-truth test set (>=20), RAG Triad scores, precision@k, evaluation harness used..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    5. Failure Cases &amp; Graceful Degradation: *
+                                </label>
+                                <textarea id="spec_art_05" class="form-control" rows="3" required placeholder="Top 3 failure modes discovered, hallucination traps handled, and deterministic fallback paths..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                    6. Latency &amp; Cost Budgets: *
+                                </label>
+                                <textarea id="spec_art_06" class="form-control" rows="3" required placeholder="Input/Output token profile, $/1,000 queries, P95 latency measurements (<2.0s), caching layer..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:1.5rem;">
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                7. Measurable Business Impact Metrics: *
+                            </label>
+                            <textarea id="spec_art_07" class="form-control" rows="2" required placeholder="Hard measurable outcome: e.g. 'Reduced manual triage time by 68%', '93% accuracy on 500 test cases'..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                            <div style="font-size:0.75rem; color:#64748b;">
+                                * All 7 artifacts are verified during Faculty Viva Voce and Capstone Milestone 5 Defense.
+                            </div>
+                            <button type="submit" id="saveArchSpecBtn" class="btn btn-primary" style="padding:8px 18px; font-weight:700;">
+                                💾 Save &amp; Validate 7-Artifact Specification
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        } else {
+            html += `
+                <div style="margin-top:2rem; padding:1.25rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; margin-bottom:1.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                        <div>
+                            <strong style="color:#0369a1; font-size:0.95rem;">💡 7-Artifact Architecture Sandbox (Interactive Practice Mode)</strong>
+                            <p style="font-size:0.8rem; color:#0c4a6e; margin:0.2rem 0 0 0;">
+                                Practice engineering your 7 production artifacts. Click below to load an exemplary production reference specification.
+                            </p>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button type="button" class="btn btn-outline btn-sm" style="background:white; font-size:0.75rem; color:#0284c7; font-weight:700;" onclick="loadPracticeReferenceSpec()">
+                                🎯 Load Exemplary Production Reference
+                            </button>
+                            <button class="btn btn-primary btn-sm" style="font-size:0.75rem;" onclick="switchView('view-projects')">
+                                Explore Project Bank &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                        <h4 style="margin:0; font-size:1.05rem; color:#0f2747; font-weight:800;">
+                            Interactive 7-Artifact Practice Draft
+                        </h4>
+                        <div id="archSpecPracticeBadge">
+                            <span class="badge badge-warning" style="font-size:0.75rem;">Draft / Sandbox</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:1.25rem;">
+                        <label style="display:block; font-size:0.84rem; font-weight:700; color:#0f2747; margin-bottom:0.35rem;">
+                            Select Primary LLD Architecture Blueprint:
+                        </label>
+                        <select id="practice_lld_pattern" class="form-control" style="width:100%; max-width:500px; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.84rem;">
+                            <option value="LLD-WORKFLOW-AUTO">LLD-WORKFLOW-AUTO: Deterministic Business Workflow Automation</option>
+                            <option value="LLD-RAG-EVAL">LLD-RAG-EVAL: Production RAG with Continuous Evaluation Pipeline</option>
+                            <option value="LLD-CONSTRAINED-AGENT">LLD-CONSTRAINED-AGENT: Constrained Agentic System with Tool Guardrails</option>
+                            <option value="LLD-PAPER-TO-PROD">LLD-PAPER-TO-PROD: Research Paper to Production Deployment Pipeline</option>
+                        </select>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                1. Problem Statement &amp; User Context:
+                            </label>
+                            <textarea id="practice_art_01" class="form-control" rows="3" placeholder="Target user persona, quantified pain point, why simple deterministic code is insufficient..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                2. Architecture Blueprint (HLD + LLD Dataflow):
+                            </label>
+                            <textarea id="practice_art_02" class="form-control" rows="3" placeholder="Input Layer -> Retrieval/Ranking -> Model Execution -> Validation/Output pipeline..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                3. Conscious Technical Trade-Offs:
+                            </label>
+                            <textarea id="practice_art_03" class="form-control" rows="3" placeholder="Explicit trade-offs made: Speed vs Accuracy, Self-hosted vs API, Chunk size..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                4. Probabilistic Evaluation Suite &amp; Golden Set:
+                            </label>
+                            <textarea id="practice_art_04" class="form-control" rows="3" placeholder="Golden test set size (>=20), RAG Triad scores, automated test harness..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                5. Failure Cases &amp; Graceful Degradation:
+                            </label>
+                            <textarea id="practice_art_05" class="form-control" rows="3" placeholder="Top 3 failure modes discovered, hallucination traps, deterministic fallbacks..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                                6. Latency &amp; Cost Budgets:
+                            </label>
+                            <textarea id="practice_art_06" class="form-control" rows="3" placeholder="Input/Output token profile, $/1k queries, P95 latency measurements (<2.0s)..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:1.25rem;">
+                        <label style="display:block; font-size:0.8rem; font-weight:700; color:#0f2747; margin-bottom:0.25rem;">
+                            7. Measurable Business Impact Metrics:
+                        </label>
+                        <textarea id="practice_art_07" class="form-control" rows="2" placeholder="Measurable human outcome: % manual time saved, precision improvement over baseline..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;"></textarea>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                        <span style="font-size:0.75rem; color:#64748b;">
+                            * Once you select your project kit in the Project Bank, you can commit this specification to your official student project portfolio.
+                        </span>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="evaluatePracticeSpec()">
+                            ⚡ Evaluate Readiness Score
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        html += `</div>`;
+        container.innerHTML = html;
+
+        // If active project, load existing saved spec
+        if (activeProject) {
+            loadStudentProjectArchSpec(activeProject.id);
+        }
+    })
+    .catch(err => {
+        container.innerHTML = `<div style="color:#dc2626; padding:1.5rem;">Error loading project context: ${err}</div>`;
+    });
+}
+
+function loadStudentProjectArchSpec(projectId) {
+    fetch(`/api/v1/architecture/student-projects/${projectId}/spec`, {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.status === "success" && res.data && res.data.architecture_spec) {
+            const spec = res.data.architecture_spec;
+            const badgeEl = document.getElementById("archSpecReadinessBadge");
+
+            if (spec.chosen_lld_pattern) {
+                const patEl = document.getElementById("spec_lld_pattern");
+                if (patEl) patEl.value = spec.chosen_lld_pattern;
+            }
+            if (spec.artifact_01_problem_context) {
+                const el = document.getElementById("spec_art_01");
+                if (el) el.value = spec.artifact_01_problem_context;
+            }
+            if (spec.artifact_02_architecture_diagram) {
+                const el = document.getElementById("spec_art_02");
+                if (el) el.value = spec.artifact_02_architecture_diagram;
+            }
+            if (spec.artifact_03_conscious_tradeoffs) {
+                const el = document.getElementById("spec_art_03");
+                if (el) el.value = spec.artifact_03_conscious_tradeoffs;
+            }
+            if (spec.artifact_04_eval_suite) {
+                const el = document.getElementById("spec_art_04");
+                if (el) el.value = spec.artifact_04_eval_suite;
+            }
+            if (spec.artifact_05_failure_cases) {
+                const el = document.getElementById("spec_art_05");
+                if (el) el.value = spec.artifact_05_failure_cases;
+            }
+            if (spec.artifact_06_latency_cost_budget) {
+                const el = document.getElementById("spec_art_06");
+                if (el) el.value = spec.artifact_06_latency_cost_budget;
+            }
+            if (spec.artifact_07_measurable_impact) {
+                const el = document.getElementById("spec_art_07");
+                if (el) el.value = spec.artifact_07_measurable_impact;
+            }
+
+            if (badgeEl) {
+                const pct = spec.readiness_percentage || 0;
+                const isReady = spec.is_production_ready;
+                badgeEl.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <span style="font-size:0.8rem; font-weight:700; color:${isReady ? '#16a34a' : '#d97706'};">
+                            Readiness: ${pct}% (${spec.passed_artifacts_count || 0}/7 Artifacts)
+                        </span>
+                        <span class="badge ${isReady ? 'badge-success' : 'badge-warning'}" style="font-size:0.75rem;">
+                            ${isReady ? '✓ Production Verified' : 'In Progress'}
+                        </span>
+                    </div>
+                `;
+            }
+        }
+    })
+    .catch(err => console.error("Error loading project architecture spec:", err));
+}
+
+function submitStudentArchitectureSpec(event, projectId) {
+    event.preventDefault();
+    const btn = document.getElementById("saveArchSpecBtn");
+    if (btn) btn.disabled = true;
+
+    const payload = {
+        chosen_lld_pattern: document.getElementById("spec_lld_pattern").value,
+        artifact_01_problem_context: document.getElementById("spec_art_01").value.trim(),
+        artifact_02_architecture_diagram: document.getElementById("spec_art_02").value.trim(),
+        artifact_03_conscious_tradeoffs: document.getElementById("spec_art_03").value.trim(),
+        artifact_04_eval_suite: document.getElementById("spec_art_04").value.trim(),
+        artifact_05_failure_cases: document.getElementById("spec_art_05").value.trim(),
+        artifact_06_latency_cost_budget: document.getElementById("spec_art_06").value.trim(),
+        artifact_07_measurable_impact: document.getElementById("spec_art_07").value.trim(),
+    };
+
+    fetch(`/api/v1/architecture/student-projects/${projectId}/spec`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": currentUserId
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json().then(data => ({ status: r.status, body: data })))
+    .then(({ status, body }) => {
+        if (btn) btn.disabled = false;
+        if (status === 200 && body.status === "success") {
+            const d = body.data;
+            alert(`✓ Architecture Specification Saved!\nReadiness Score: ${d.readiness_percentage}%\nPassed Artifacts: ${d.passed_artifacts_count}/7\nStatus: ${d.is_production_ready ? "Production Verified" : "Needs Further Detail"}`);
+            loadStudentProjectArchSpec(projectId);
+        } else {
+            alert(`Error saving specification: ${body.detail || body.message || "Unknown error"}`);
+        }
+    })
+    .catch(err => {
+        if (btn) btn.disabled = false;
+        alert(`Network error saving specification: ${err}`);
+    });
+}
+
+function openLldCodeModal(patternCode) {
+    fetch(`/api/v1/architecture/lld-patterns/${patternCode}`, {
+        headers: { "X-User-Id": currentUserId }
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.status === "success" && res.data) {
+            const p = res.data;
+            document.getElementById("lldModalTitle").textContent = `${p.code}: ${p.name}`;
+            document.getElementById("lldModalSubtitle").innerHTML = `${escHtml(p.category)} &bull; Target SLA: ${escHtml(p.benchmarks ? Object.values(p.benchmarks).join(" | ") : "")}`;
+            document.getElementById("lldModalCode").textContent = p.full_code_template || "# No template available";
+
+            const modal = document.getElementById("lldCodeModal");
+            if (modal) modal.style.display = "flex";
+        }
+    })
+    .catch(err => alert("Error opening code template: " + err));
+}
+
+function copyLldModalCode() {
+    const code = document.getElementById("lldModalCode").textContent;
+    navigator.clipboard.writeText(code)
+    .then(() => alert("✓ Code copied to clipboard! You can paste this directly into your Python service."))
+    .catch(err => alert("Failed to copy code: " + err));
+}
+
+function loadPracticeReferenceSpec() {
+    const patEl = document.getElementById("practice_lld_pattern");
+    if (patEl) patEl.value = "LLD-WORKFLOW-AUTO";
+
+    const el1 = document.getElementById("practice_art_01");
+    if (el1) el1.value = "JDCOEM Examination Cell staff handling 850+ re-evaluation grievances and mark verification requests per semester, consuming 45 hours weekly of manual paper lookup.";
+
+    const el2 = document.getElementById("practice_art_02");
+    if (el2) el2.value = "Webhook Ingestion -> PII Masking -> LLM Entity Extraction -> Deterministic Pydantic Schema Rules -> SIS Database Lookup -> Deterministic Routing -> Audit Log.";
+
+    const el3 = document.getElementById("practice_art_03");
+    if (el3) el3.value = "Selected local quantized Llama-3-8B over OpenAI API to guarantee absolute student confidentiality and 0 external token cost; capped context at 2048 tokens to stay within 8GB VRAM.";
+
+    const el4 = document.getElementById("practice_art_04");
+    if (el4) el4.value = "Golden dataset of 50 historically anonymized student grievances with ground-truth department classifications. Automated pytest suite runs with target 94% accuracy threshold.";
+
+    const el5 = document.getElementById("practice_art_05");
+    if (el5) el5.value = "Handled: handwritten scan illegibility -> auto-routes to Manual Human Queue; Ambiguous course code -> triggers interactive clarification message; DB connection timeout -> returns cached receipt.";
+
+    const el6 = document.getElementById("practice_art_06");
+    if (el6) el6.value = "Input: ~800 tokens, Output: ~180 tokens. P95 latency is 1,220ms on Apple M2 Silicon. Token cost is $0.00 (self-hosted in-house server).";
+
+    const el7 = document.getElementById("practice_art_07");
+    if (el7) el7.value = "Reduces manual staff triage time by 72% (from 45 hours to 12.5 hours per week). 0 misrouted confidential examination grievances across 50-sample pilot test.";
+
+    evaluatePracticeSpec();
+}
+
+function evaluatePracticeSpec() {
+    const fields = [
+        document.getElementById("practice_art_01")?.value || "",
+        document.getElementById("practice_art_02")?.value || "",
+        document.getElementById("practice_art_03")?.value || "",
+        document.getElementById("practice_art_04")?.value || "",
+        document.getElementById("practice_art_05")?.value || "",
+        document.getElementById("practice_art_06")?.value || "",
+        document.getElementById("practice_art_07")?.value || "",
+    ];
+
+    let passed = 0;
+    fields.forEach(f => {
+        const cleaned = f.trim().toLowerCase();
+        if (cleaned.length >= 25 && !["lorem ipsum", "todo", "tbd", "asdf", "test test", "sample text"].some(p => cleaned.includes(p))) {
+            passed += 1;
+        }
+    });
+
+    const pct = Math.round((passed / 7.0) * 100);
+    const isReady = pct >= 85;
+
+    const badge = document.getElementById("archSpecPracticeBadge");
+    if (badge) {
+        badge.innerHTML = `
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span style="font-size:0.8rem; font-weight:700; color:${isReady ? '#16a34a' : '#d97706'};">
+                    Readiness: ${pct}% (${passed}/7 Artifacts)
+                </span>
+                <span class="badge ${isReady ? 'badge-success' : 'badge-warning'}" style="font-size:0.75rem;">
+                    ${isReady ? '✓ 100% Production Verified' : 'Draft In Progress'}
+                </span>
+            </div>
+        `;
+    }
+}
+
+
 

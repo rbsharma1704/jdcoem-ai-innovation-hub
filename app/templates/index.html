@@ -54,6 +54,7 @@
             <button class="nav-tab" data-view="view-projects" data-roles="ALL">Project Bank</button>
             <button class="nav-tab" data-view="view-tracks" data-roles="ALL">Six Fixed Tracks</button>
             <button class="nav-tab" data-view="view-tools" data-roles="ALL">AI Tool Library</button>
+            <button class="nav-tab" data-view="view-architecture-studio" data-roles="ALL">📐 Systems Architecture &amp; Foundations</button>
             <button class="nav-tab" data-view="view-faculty" data-roles="FACULTY_ASSESSOR,DEPARTMENT_VALIDATOR,HOD,TIL_ADMIN">Faculty Studio &amp; Review</button>
             <button class="nav-tab" data-view="view-hod-analytics" data-roles="DEPARTMENT_VALIDATOR,HOD,TIL_ADMIN">HOD Analytics</button>
             <button class="nav-tab" data-view="view-coordinator-onboarding" data-roles="HUB_COORDINATOR,TIL_ADMIN">Student Onboarding</button>
@@ -595,7 +596,102 @@
                 </div>
             </div>
         </section>
+
+        <!-- VIEW: Systems Architecture, Foundation Layers & Production LLD Studio -->
+        <section id="view-architecture-studio" class="section-view">
+            <div class="section-header" style="background: linear-gradient(135deg, #0f2747 0%, #1a4975 100%); color:white; padding:1.75rem; border-radius:12px; margin-bottom:1.5rem; box-shadow: 0 4px 14px rgba(15, 39, 71, 0.12);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <div style="display:inline-block; font-size:0.75rem; font-weight:800; background:rgba(255,255,255,0.15); color:#6ee7b7; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.5rem;">
+                            Scaler Masterclass &bull; Production Systems Engineering
+                        </div>
+                        <h2 style="color:white; margin:0 0 0.5rem 0; font-size:1.6rem; font-weight:800;">
+                            📐 Systems Architecture &amp; Foundation Studio
+                        </h2>
+                        <p style="color:#cbd5e1; margin:0; font-size:0.92rem; max-width:850px; line-height:1.5;">
+                            Shift from toy prompt demos to high-value system builder engineering. Master the <strong>3-Floor Competency Model</strong>, 
+                            the <strong>4-Stage Production AI Pipeline (HLD)</strong>, <strong>4 Reusable LLD Blueprints</strong>, and the <strong>7 Mandatory Portfolio Artifacts</strong> required for top AI roles.
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn btn-sm" style="background:#10b981; color:white; font-weight:700; border:none; padding:8px 14px; border-radius:6px;" onclick="switchArchSubtab('artifacts')">
+                            📋 7-Artifact Project Spec
+                        </button>
+                        <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:white; font-weight:700; border:none; padding:8px 14px; border-radius:6px;" onclick="switchArchSubtab('lld')">
+                            ⚙️ LLD Code Templates
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Architecture Sub-Navigation Tabs -->
+            <div class="arch-subnav" style="display:flex; gap:0.5rem; margin-bottom:1.5rem; border-bottom:2px solid #e2e8f0; padding-bottom:0.75rem; overflow-x:auto;">
+                <button id="subtab-arch-floors" class="btn btn-primary btn-sm" onclick="switchArchSubtab('floors')">
+                    🏛️ 3-Floor Foundation &amp; 4-Layer Stack
+                </button>
+                <button id="subtab-arch-hld" class="btn btn-outline btn-sm" onclick="switchArchSubtab('hld')">
+                    📐 Production HLD (4-Stage Pipeline)
+                </button>
+                <button id="subtab-arch-lld" class="btn btn-outline btn-sm" onclick="switchArchSubtab('lld')">
+                    ⚙️ 4 LLD Production Blueprints
+                </button>
+                <button id="subtab-arch-industry" class="btn btn-outline btn-sm" onclick="switchArchSubtab('industry')">
+                    🏢 7 Big-Tech Industry Patterns
+                </button>
+                <button id="subtab-arch-artifacts" class="btn btn-outline btn-sm" onclick="switchArchSubtab('artifacts')">
+                    📋 7 Mandatory Portfolio Artifacts &amp; Spec Builder
+                </button>
+            </div>
+
+            <!-- Subtab Panel 1: 3-Floor Foundation & 4-Layer Stack -->
+            <div id="arch-panel-floors" class="arch-panel">
+                <div id="archFloorsContainer">Loading 3-Floor Foundation model...</div>
+            </div>
+
+            <!-- Subtab Panel 2: Production HLD (4-Stage Pipeline) -->
+            <div id="arch-panel-hld" class="arch-panel" style="display:none;">
+                <div id="archHldContainer">Loading Production HLD architecture...</div>
+            </div>
+
+            <!-- Subtab Panel 3: 4 LLD Production Blueprints -->
+            <div id="arch-panel-lld" class="arch-panel" style="display:none;">
+                <div id="archLldContainer">Loading 4 LLD blueprints...</div>
+            </div>
+
+            <!-- Subtab Panel 4: 7 Big-Tech Industry Patterns -->
+            <div id="arch-panel-industry" class="arch-panel" style="display:none;">
+                <div id="archIndustryContainer">Loading 7 Big-Tech industry patterns...</div>
+            </div>
+
+            <!-- Subtab Panel 5: 7 Mandatory Portfolio Artifacts & Spec Builder -->
+            <div id="arch-panel-artifacts" class="arch-panel" style="display:none;">
+                <div id="archArtifactsContainer">Loading 7-Artifact portfolio spec builder...</div>
+            </div>
+        </section>
     </main>
+
+    <!-- MODAL: LLD Production Code Boilerplate Viewer -->
+    <div id="lldCodeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div style="background:white; max-width:850px; width:100%; border-radius:12px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+            <div style="background:#0f2747; color:white; padding:1.25rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 id="lldModalTitle" style="margin:0; font-size:1.15rem; color:white; font-weight:700;">LLD Blueprint Contract</h3>
+                    <div id="lldModalSubtitle" style="font-size:0.8rem; color:#94a3b8; margin-top:2px;">Production-ready Python / Pydantic v2 Contract</div>
+                </div>
+                <button class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:white; border:none; padding:4px 10px; border-radius:4px; font-weight:700;" onclick="closeModal('lldCodeModal')">✕</button>
+            </div>
+            <div style="padding:1.25rem 1.5rem; overflow-y:auto; flex:1; background:#f8fafc;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                    <span style="font-size:0.82rem; font-weight:700; color:#334155;">Executable Boilerplate (Ready to copy into your project)</span>
+                    <button class="btn btn-outline btn-sm" onclick="copyLldModalCode()" style="font-size:0.75rem; padding:4px 10px;">📋 Copy Code</button>
+                </div>
+                <pre id="lldModalCode" style="background:#0f172a; color:#f1f5f9; padding:1.25rem; border-radius:8px; font-family:'Courier New', monospace; font-size:0.82rem; line-height:1.5; overflow-x:auto; max-height:55vh; border:1px solid #1e293b;"></pre>
+            </div>
+            <div style="background:#f1f5f9; padding:0.75rem 1.5rem; display:flex; justify-content:flex-end; gap:0.5rem; border-top:1px solid #e2e8f0;">
+                <button class="btn btn-outline btn-sm" onclick="closeModal('lldCodeModal')">Close</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL 1: Official JDCOEM AI Competency Passport Exporter -->
     <div id="passportModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">

@@ -18,7 +18,8 @@ from app.routers import (
     auth, tracks, tools, foundation, projects, student_projects,
     milestones, submissions, reviews, hackathons, passports,
     learning_plans, club, operations, integrations, support,
-    coordinator, hod, assessments, portfolio, analytics, verification
+    coordinator, hod, assessments, portfolio, analytics, verification,
+    architecture
 )
 
 # Initialize database schema and seed data
@@ -77,6 +78,7 @@ app.include_router(assessments.router)
 app.include_router(portfolio.router)
 app.include_router(analytics.router)
 app.include_router(verification.router)
+app.include_router(architecture.router)
 
 @app.get("/")
 def serve_home_ui(request: Request):

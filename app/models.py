@@ -209,6 +209,7 @@ class StudentProject(Base):
     locked_at = Column(DateTime, nullable=True)
     approved_exception_id = Column(String(36), nullable=True)
     missed_milestones_count = Column(Integer, default=0)
+    architecture_spec_json = Column(Text, default="{}")
 
     student = relationship("User", back_populates="projects")
     project_kit = relationship("ProjectKit")
