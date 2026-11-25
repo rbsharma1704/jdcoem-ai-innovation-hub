@@ -7,6 +7,89 @@
 let currentUserId = localStorage.getItem("jdcoem_user_id") || "usr-std-01"; // Default or persisted user
 let currentUserProfile = null;
 
+// ── Role-to-Nav-Tab Mapping ──────────────────────────────────────────────────
+// Each role lists the data-view values the user is ALLOWED to see.
+// "ALL" in data-roles attribute means everyone sees it.
+const ROLE_NAV_MAP = {
+    "ROLE_STUDENT":              ["view-student-workspace", "view-projects", "view-tracks", "view-tools"],
+    "ROLE_FACULTY_ASSESSOR":     ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-accreditation-placement"],
+    "DEPARTMENT_VALIDATOR":      ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "HOD":                       ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+    "ROLE_HUB_COORDINATOR":      ["view-student-workspace", "view-projects", "view-coordinator-onboarding"],
+    "ROLE_CLUB_LEAD":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
+    "ROLE_CLUB_MEMBER":          ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-club"],
+    "ROLE_TIL_ADMIN":            ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-coordinator-onboarding", "view-club", "view-operations", "view-accreditation-placement"],
+    "ROLE_ACADEMIC_AUTHORITY":   ["view-student-workspace", "view-projects", "view-tracks", "view-tools", "view-faculty", "view-hod-analytics", "view-accreditation-placement"],
+};
+
+const ROLE_LABELS = {
+    "ROLE_STUDENT":            { label: "Student",          color: "#2563eb", bg: "#eff6ff",  icon: "🎓" },
+    "ROLE_FACULTY_ASSESSOR":   { label: "Faculty Assessor", color: "#d97706", bg: "#fffbeb",  icon: "👨‍🏫" },
+    "DEPARTMENT_VALIDATOR":    { label: "HOD / Validator",  color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
+    "HOD":                     { label: "Head of Dept.",    color: "#059669", bg: "#f0fdf4",  icon: "🏛️" },
+    "ROLE_HUB_COORDINATOR":    { label: "TIL Coordinator",  color: "#7c3aed", bg: "#faf5ff",  icon: "📋" },
+    "ROLE_CLUB_LEAD":          { label: "Club Lead",        color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
+    "ROLE_CLUB_MEMBER":        { label: "Club Member",      color: "#0891b2", bg: "#ecfeff",  icon: "👥" },
+    "ROLE_TIL_ADMIN":          { label: "Super Admin",      color: "#dc2626", bg: "#fef2f2",  icon: "🛡️" },
+    "ROLE_ACADEMIC_AUTHORITY": { label: "Academic Auth.",   color: "#64748b", bg: "#f8fafc",  icon: "🎓" },
+};
+
+/**
+ * Applies role-based navigation: shows only relevant nav tabs for the user's roles.
+ * Also updates the role context banner below the nav.
+ */
+function applyRoleNavigation(roles) {
+    // Build the set of allowed views from all roles the user holds
+    const allowedViews = new Set();
+    let isSuperAdmin = false;
+
+    roles.forEach(role => {
+        if (role === "ROLE_TIL_ADMIN") isSuperAdmin = true;
+        const allowed = ROLE_NAV_MAP[role];
+        if (allowed) allowed.forEach(v => allowedViews.add(v));
+    });
+
+    // If no recognized roles, show baseline (student)
+    if (allowedViews.size === 0) {
+        ["view-student-workspace", "view-projects", "view-tracks", "view-tools"].forEach(v => allowedViews.add(v));
+    }
+
+    // Show/hide nav tabs
+    document.querySelectorAll(".nav-tab[data-view]").forEach(tab => {
+        const view = tab.getAttribute("data-view");
+        if (allowedViews.has(view)) {
+            tab.style.display = "";
+            tab.removeAttribute("data-locked");
+        } else {
+            tab.style.display = "none";
+            tab.setAttribute("data-locked", "true");
+        }
+    });
+
+    // Role context banner
+    const banner = document.getElementById("roleContextBanner");
+    if (banner) {
+        // Pick the most prominent role for display
+        const primaryRole = roles.find(r => ROLE_LABELS[r]) || roles[0] || "ROLE_STUDENT";
+        const rl = ROLE_LABELS[primaryRole] || { label: primaryRole, color: "#64748b", bg: "#f8fafc", icon: "👤" };
+        const extraRoles = roles.filter(r => r !== primaryRole && ROLE_LABELS[r]);
+        const extraHtml = extraRoles.map(r => `<span style="font-size:0.68rem; background:${ROLE_LABELS[r].bg}; color:${ROLE_LABELS[r].color}; border-radius:3px; padding:1px 5px; font-weight:600; border:1px solid ${ROLE_LABELS[r].color}22;">${ROLE_LABELS[r].icon} ${ROLE_LABELS[r].label}</span>`).join(" ");
+
+        banner.style.display = "flex";
+        banner.style.background = rl.bg;
+        banner.style.borderBottom = `1px solid ${rl.color}33`;
+        banner.innerHTML = `
+            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <span style="font-size:0.78rem; color:${rl.color}; font-weight:700;">${rl.icon} Logged in as: <strong>${currentUserProfile ? currentUserProfile.display_name : ""}</strong></span>
+                <span style="background:${rl.color}; color:white; border-radius:4px; padding:1px 7px; font-size:0.7rem; font-weight:700;">${rl.label}</span>
+                ${extraHtml}
+                <span style="font-size:0.72rem; color:#94a3b8;">· ${allowedViews.size} section${allowedViews.size > 1 ? 's' : ''} available</span>
+            </div>
+            <button onclick="openLoginModal()" style="font-size:0.72rem; background:${rl.color}; color:white; border:none; border-radius:4px; padding:3px 9px; cursor:pointer; font-weight:600; white-space:nowrap;">🔄 Switch Role</button>
+        `;
+    }
+}
+
 // Initialize on page load
 document.addEventListener("DOMContentLoaded", () => {
     initRoleSwitcher();
@@ -172,12 +255,33 @@ function setupNavigation() {
     const tabs = document.querySelectorAll(".nav-tab");
     tabs.forEach(tab => {
         tab.addEventListener("click", () => {
+            // If tab is locked for this role, show friendly message
+            if (tab.getAttribute("data-locked") === "true") {
+                const view = tab.getAttribute("data-view");
+                const roleName = currentUserProfile ? currentUserProfile.roles.join(", ") : "current role";
+                showRoleLockedToast(`🔒 This section is not available for your role (${roleName}). Click "Switch Role" to access.`);
+                return;
+            }
             tabs.forEach(t => t.classList.remove("active"));
             tab.classList.add("active");
             const targetView = tab.getAttribute("data-view");
             switchView(targetView);
         });
     });
+}
+
+function showRoleLockedToast(msg) {
+    let toast = document.getElementById("roleLockedToast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "roleLockedToast";
+        toast.style.cssText = "position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%); background:#1e293b; color:white; padding:0.75rem 1.25rem; border-radius:8px; font-size:0.84rem; z-index:99999; max-width:460px; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,0.3); display:none;";
+        document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.display = "block";
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.display = "none"; }, 3500);
 }
 
 function switchView(viewId) {
@@ -243,6 +347,9 @@ function loadProfileAndNavigate(autoRoute = false, defaultView = null) {
 
         if (roleEl) roleEl.textContent = primaryRoleLabel;
         if (branchEl) branchEl.textContent = currentUserProfile.department_code || "AIDS";
+
+        // ── Apply role-aware navigation (hide/show tabs) ──
+        applyRoleNavigation(roles);
 
         // Update curriculum admin button visibility
         const isAdmin = roles.some(r => [

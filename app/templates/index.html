@@ -39,9 +39,9 @@
                     </div>
                 </div>
 
-                <!-- Login / Switch Button -->
-                <button class="btn btn-outline btn-sm" style="font-size:0.78rem; padding:6px 12px; background:white; font-weight:600;" onclick="openLoginModal()">
-                    🔐 Sign In / Switch Role
+                <!-- Switch Role Button -->
+                <button id="switchRoleBtn" class="btn btn-outline btn-sm" style="font-size:0.78rem; padding:6px 12px; background:white; font-weight:600;" onclick="openLoginModal()">
+                    🔄 Switch Role
                 </button>
             </div>
         </div>
@@ -50,18 +50,20 @@
     <!-- Main Navigation Tabs -->
     <nav class="main-nav" aria-label="Main Navigation">
         <div class="nav-container">
-            <button class="nav-tab active" data-view="view-student-workspace">My Workspace</button>
-            <button class="nav-tab" data-view="view-projects">Project Bank</button>
-            <button class="nav-tab" data-view="view-tracks">Six Fixed Tracks</button>
-            <button class="nav-tab" data-view="view-tools">AI Tool Library</button>
-            <button class="nav-tab" data-view="view-faculty">Faculty Studio &amp; Review</button>
-            <button class="nav-tab" data-view="view-hod-analytics">HOD Analytics</button>
-            <button class="nav-tab" data-view="view-coordinator-onboarding">Student Onboarding</button>
-            <button class="nav-tab" data-view="view-club">Club Operations</button>
-            <button class="nav-tab" data-view="view-operations">TIL Governance</button>
-            <button class="nav-tab" data-view="view-accreditation-placement">Accreditation &amp; Placements</button>
+            <button class="nav-tab active" data-view="view-student-workspace" data-roles="ALL">My Workspace</button>
+            <button class="nav-tab" data-view="view-projects" data-roles="ALL">Project Bank</button>
+            <button class="nav-tab" data-view="view-tracks" data-roles="ALL">Six Fixed Tracks</button>
+            <button class="nav-tab" data-view="view-tools" data-roles="ALL">AI Tool Library</button>
+            <button class="nav-tab" data-view="view-faculty" data-roles="ROLE_FACULTY_ASSESSOR,DEPARTMENT_VALIDATOR,HOD,ROLE_TIL_ADMIN">Faculty Studio &amp; Review</button>
+            <button class="nav-tab" data-view="view-hod-analytics" data-roles="DEPARTMENT_VALIDATOR,HOD,ROLE_TIL_ADMIN">HOD Analytics</button>
+            <button class="nav-tab" data-view="view-coordinator-onboarding" data-roles="ROLE_HUB_COORDINATOR,ROLE_TIL_ADMIN">Student Onboarding</button>
+            <button class="nav-tab" data-view="view-club" data-roles="ROLE_CLUB_LEAD,ROLE_CLUB_MEMBER,ROLE_TIL_ADMIN">Club Operations</button>
+            <button class="nav-tab" data-view="view-operations" data-roles="ROLE_TIL_ADMIN">TIL Governance</button>
+            <button class="nav-tab" data-view="view-accreditation-placement" data-roles="HOD,DEPARTMENT_VALIDATOR,ROLE_TIL_ADMIN,ROLE_FACULTY_ASSESSOR">Accreditation &amp; Placements</button>
         </div>
     </nav>
+    <!-- Role Context Banner (shown after login) -->
+    <div id="roleContextBanner" style="display:none; padding:0.4rem 1.5rem; font-size:0.8rem; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0;"></div>
 
     <!-- Main Content -->
     <main>
@@ -984,154 +986,98 @@
         </div>
     </div>
 
-    <!-- MODAL 9: JDCOEM Institutional Single Sign-On & Role Gateway -->
-    <div id="institutionalLoginModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:10000; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
-        <div style="background:white; max-width:620px; width:100%; border-radius:14px; box-shadow:0 25px 60px rgba(0,0,0,0.35); overflow:hidden; display:flex; flex-direction:column; max-height:94vh;">
+    <!-- MODAL 9: JDCOEM Role Gateway — Clean Single-Screen Persona Selector -->
+    <div id="institutionalLoginModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.80); z-index:10000; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(4px);">
+        <div style="background:white; max-width:580px; width:100%; border-radius:16px; box-shadow:0 32px 80px rgba(0,0,0,0.4); overflow:hidden; display:flex; flex-direction:column; max-height:94vh;">
             <!-- Modal Header -->
-            <div style="background:#0f172a; color:white; padding:1.25rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
-                <div style="display:flex; align-items:center; gap:0.75rem;">
-                    <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM" style="height:38px; border-radius:4px; background:white; padding:2px;">
+            <div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%); color:white; padding:1.4rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:0.85rem;">
+                    <img src="/static/images/jdcoem_logo.jpg" alt="JDCOEM" style="height:42px; border-radius:5px; background:white; padding:3px;">
                     <div>
-                        <h3 style="margin:0; font-size:1.1rem; color:white; font-weight:800;">JDCOEM Institutional Authentication</h3>
-                        <div style="font-size:0.76rem; color:#94a3b8;">Technology Integrated Learning (TIL) &middot; Autonomous Single Sign-On</div>
+                        <h3 style="margin:0; font-size:1.1rem; color:white; font-weight:800;">Select Your Role</h3>
+                        <div style="font-size:0.74rem; color:#94a3b8; margin-top:1px;">JD College of Engineering and Management &middot; AI Innovation Hub</div>
                     </div>
                 </div>
-                <button onclick="closeModal('institutionalLoginModal')" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                <button onclick="closeModal('institutionalLoginModal')" style="background:rgba(255,255,255,0.1); border:none; color:white; font-size:1.2rem; cursor:pointer; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center;">&times;</button>
             </div>
 
-            <!-- Auth Mode Switcher Subtabs -->
-            <div style="display:flex; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
-                <button id="loginTabGoogleBtn" class="login-tab-btn active" style="flex:1; padding:0.75rem; border:none; background:white; border-bottom:2px solid #2563eb; font-weight:700; font-size:0.83rem; color:#1e40af; cursor:pointer;" onclick="switchLoginTab('google')">
-                    🔐 Google Workspace
-                </button>
-                <button id="loginTabCredsBtn" class="login-tab-btn" style="flex:1; padding:0.75rem; border:none; background:#f8fafc; font-weight:600; font-size:0.83rem; color:#64748b; cursor:pointer;" onclick="switchLoginTab('creds')">
-                    🆔 Roll No / PRN
-                </button>
-                <button id="loginTabDemoBtn" class="login-tab-btn" style="flex:1; padding:0.75rem; border:none; background:#f8fafc; font-weight:600; font-size:0.83rem; color:#64748b; cursor:pointer;" onclick="switchLoginTab('demo')">
-                    ⚡ Demo Personas
-                </button>
-            </div>
+            <!-- Status Notice -->
+            <div id="loginStatusNotice" style="display:none; padding:0.6rem 1rem; font-size:0.82rem;"></div>
 
-            <!-- Content Area -->
-            <div style="padding:1.5rem; overflow-y:auto;">
-                <!-- Error / Status Notice -->
-                <div id="loginStatusNotice" style="display:none; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.82rem; margin-bottom:1rem;"></div>
+            <!-- Role Card Grid -->
+            <div style="padding:1.25rem; overflow-y:auto; display:flex; flex-direction:column; gap:0.65rem;">
+                <p style="margin:0 0 0.5rem 0; font-size:0.82rem; color:#64748b; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">👤 Who are you? — Click to sign in instantly</p>
 
-                <!-- TAB 1: Google Workspace SSO -->
-                <div id="loginPanelGoogle">
-                    <p style="font-size:0.85rem; color:#475569; margin-top:0; margin-bottom:1rem;">
-                        Sign in using your official institutional email account issued by JDCOEM (e.g. <code>student@jdcoem.ac.in</code> or <code>faculty@jdcoem.ac.in</code>).
-                    </p>
-                    <div style="margin-bottom:1rem;">
-                        <label style="font-size:0.8rem; font-weight:700; color:#0f172a; display:block; margin-bottom:0.35rem;">Institutional Email Address:</label>
-                        <input type="email" id="loginGoogleEmail" class="form-control" placeholder="arun.kumar@jdcoem.ac.in" style="font-size:0.9rem; padding:0.6rem;">
+                <!-- Student -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-std-01')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.borderColor='#2563eb';this.style.background='#eff6ff';" onmouseout="this.style.borderColor='#e2e8f0';this.style.background='white';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">🎓</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">Student</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Track milestones · Submit projects · View portfolio · AI Tool Library</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Arun Kumar &middot; AIDS B.Tech &middot; STU2026001</div>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                        <button class="btn btn-primary" style="padding:0.75rem; font-size:0.9rem; display:flex; align-items:center; justify-content:center; gap:0.5rem;" onclick="executeGoogleLogin()">
-                            <span>🔐 Continue with Google Workspace SSO</span>
-                        </button>
-                    </div>
-                    <div style="margin-top:1rem; font-size:0.75rem; color:#64748b; text-align:center;">
-                        Restricted strictly to the <strong>@jdcoem.ac.in</strong> domain under Autonomous IT Policy.
-                    </div>
+                    <span class="badge badge-info" style="font-size:0.7rem; white-space:nowrap;">My Workspace</span>
                 </div>
 
-                <!-- TAB 2: Roll Number / PRN & PIN -->
-                <div id="loginPanelCreds" style="display:none;">
-                    <p style="font-size:0.85rem; color:#475569; margin-top:0; margin-bottom:1rem;">
-                        Login directly with your College Roll Number / PRN or Faculty ID:
-                    </p>
-                    <div style="margin-bottom:0.75rem;">
-                        <label style="font-size:0.8rem; font-weight:700; color:#0f172a; display:block; margin-bottom:0.35rem;">Roll Number / Employee ID:</label>
-                        <input type="text" id="loginCredsIdent" class="form-control" placeholder="e.g. STU2026001 or FAC2026001" style="font-size:0.9rem; padding:0.6rem;">
+                <!-- Faculty Assessor -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-fac-01')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.borderColor='#d97706';this.style.background='#fffbeb';" onmouseout="this.style.borderColor='#e2e8f0';this.style.background='white';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">👨‍🏫</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">Faculty Assessor</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Review queue · AI Rubric evaluator · Approve/reject submissions</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Dr. Suresh Sharma &middot; Faculty</div>
                     </div>
-                    <div style="margin-bottom:1rem;">
-                        <label style="font-size:0.8rem; font-weight:700; color:#0f172a; display:block; margin-bottom:0.35rem;">PIN / Password:</label>
-                        <input type="password" id="loginCredsPass" class="form-control" placeholder="Default: 123456" value="123456" style="font-size:0.9rem; padding:0.6rem;">
-                    </div>
-                    <button class="btn btn-primary" style="width:100%; padding:0.75rem; font-size:0.9rem;" onclick="executeCredsLogin()">
-                        Sign In with Institutional ID
-                    </button>
+                    <span class="badge badge-warning" style="font-size:0.7rem; white-space:nowrap;">Faculty Studio</span>
                 </div>
 
-                <!-- TAB 3: Demo Persona Switcher (For Presentation / Evaluators) -->
-                <div id="loginPanelDemo" style="display:none;">
-                    <p style="font-size:0.82rem; color:#64748b; margin-top:0; margin-bottom:0.75rem;">
-                        Select any pre-configured JDCOEM stakeholder persona for testing and evaluation:
-                    </p>
-                    <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                        <!-- Student -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1; hover:border-color:#2563eb;" onclick="selectDemoUser('usr-std-01')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">🎓 Arun Kumar</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">Student &middot; AIDS B.Tech &middot; Roll: STU2026001</div>
-                                </div>
-                                <span class="badge badge-info" style="font-size:0.7rem;">Student Role</span>
-                            </div>
-                        </div>
-
-                        <!-- Faculty Assessor -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1;" onclick="selectDemoUser('usr-fac-01')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">👨‍🏫 Dr. Suresh Sharma</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">Faculty Assessor &middot; Project Studio &middot; Review Queue</div>
-                                </div>
-                                <span class="badge badge-warning" style="font-size:0.7rem;">Faculty Role</span>
-                            </div>
-                        </div>
-
-                        <!-- HOD -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1;" onclick="selectDemoUser('usr-val-01')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">🏛️ Prof. Meera Nair</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">Head of Department (HOD) &middot; AIDS &amp; CSE &middot; Analytics</div>
-                                </div>
-                                <span class="badge badge-success" style="font-size:0.7rem;">HOD Role</span>
-                            </div>
-                        </div>
-
-                        <!-- Hub Coordinator -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1;" onclick="selectDemoUser('usr-til-01', 'view-coordinator-onboarding')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">📋 Hub Coordinator</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">Student Onboarding Portal &middot; Bulk CSV Upload</div>
-                                </div>
-                                <span class="badge badge-info" style="font-size:0.7rem;">Coordinator Role</span>
-                            </div>
-                        </div>
-
-                        <!-- Student Club Lead -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1;" onclick="selectDemoUser('usr-clb-01')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">👥 Vikram Patel</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">Student Club Lead &middot; Peer Mentoring &middot; SIH Logistics</div>
-                                </div>
-                                <span class="badge badge-info" style="font-size:0.7rem;">Club Lead</span>
-                            </div>
-                        </div>
-
-                        <!-- TIL Admin -->
-                        <div class="card" style="margin:0; padding:0.75rem; cursor:pointer; border:1px solid #cbd5e1;" onclick="selectDemoUser('usr-til-01', 'view-operations')">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <strong style="color:#0f172a; font-size:0.88rem;">🛡️ Rohit Sharma</strong>
-                                    <div style="font-size:0.75rem; color:#64748b;">TIL Coordinator &middot; Super Admin &middot; Central Curriculum Governance</div>
-                                </div>
-                                <span class="badge badge-success" style="font-size:0.7rem;">Super Admin</span>
-                            </div>
-                        </div>
+                <!-- HOD -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-hod-01')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.borderColor='#059669';this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0';this.style.background='white';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">🏛️</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">Head of Department (HOD)</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Department analytics · NBA reports · CIE marksheet export · Accreditation</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Dr. Amit Verma &middot; HOD AI&amp;DS</div>
                     </div>
+                    <span class="badge badge-success" style="font-size:0.7rem; white-space:nowrap;">HOD Analytics</span>
+                </div>
+
+                <!-- TIL Coordinator / Hub Coordinator -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-til-01', 'view-coordinator-onboarding')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.borderColor='#7c3aed';this.style.background='#faf5ff';" onmouseout="this.style.borderColor='#e2e8f0';this.style.background='white';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">📋</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">TIL Coordinator</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Student onboarding · Bulk CSV upload · Track enrollment management</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Rohit Sharma &middot; Coordinator view</div>
+                    </div>
+                    <span style="background:#7c3aed; color:white; border-radius:4px; padding:2px 7px; font-size:0.7rem; white-space:nowrap; font-weight:700;">Onboarding</span>
+                </div>
+
+                <!-- Club Lead -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-clb-01')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.borderColor='#0891b2';this.style.background='#ecfeff';" onmouseout="this.style.borderColor='#e2e8f0';this.style.background='white';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">👥</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">Student Club Lead</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Club operations · Hackathon coordination · Peer mentoring &amp; SIH</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Vikram Patel &middot; Club Lead</div>
+                    </div>
+                    <span style="background:#0891b2; color:white; border-radius:4px; padding:2px 7px; font-size:0.7rem; white-space:nowrap; font-weight:700;">Club Ops</span>
+                </div>
+
+                <!-- Super Admin -->
+                <div class="role-login-card" onclick="selectDemoUser('usr-til-01', 'view-operations')" style="display:flex; align-items:center; gap:1rem; padding:0.9rem 1rem; border:2px solid #fecaca; border-radius:10px; cursor:pointer; background:#fff8f8; transition:all 0.15s;" onmouseover="this.style.borderColor='#dc2626';this.style.background='#fef2f2';" onmouseout="this.style.borderColor='#fecaca';this.style.background='#fff8f8';">
+                    <div style="font-size:1.8rem; min-width:2.5rem; text-align:center;">🛡️</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:0.92rem; color:#0f172a;">TIL Super Admin</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-top:1px;">Full governance · All views · Central curriculum control · TIL Oversight</div>
+                        <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Demo: Rohit Sharma &middot; Super Admin</div>
+                    </div>
+                    <span style="background:#dc2626; color:white; border-radius:4px; padding:2px 7px; font-size:0.7rem; white-space:nowrap; font-weight:700;">Super Admin</span>
                 </div>
             </div>
 
             <!-- Footer -->
             <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.75rem; color:#64748b;">JDCOEM Autonomous Pilot 2026-27</span>
+                <span style="font-size:0.74rem; color:#94a3b8;">🔒 JDCOEM Autonomous Pilot 2026-27 &middot; Demo Mode</span>
                 <button class="btn btn-outline btn-sm" onclick="closeModal('institutionalLoginModal')">Close</button>
             </div>
         </div>

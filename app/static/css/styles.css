@@ -528,3 +528,27 @@ footer {
   }
 }
 
+
+/* ── Role-Aware Navigation Enhancements ──────────────────────── */
+.nav-tab[data-locked="true"] {
+  display: none !important;
+}
+
+#roleContextBanner {
+  padding: 0.4rem 1.5rem;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  transition: background 0.2s;
+}
+
+/* Role login card hover handled inline; this ensures consistent cursor */
+.role-login-card {
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.role-login-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
