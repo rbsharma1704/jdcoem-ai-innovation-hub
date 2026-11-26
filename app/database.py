@@ -27,6 +27,8 @@ def ensure_schema_columns():
     migrations = {
         "modules": [
             ("roadmap_json", "TEXT DEFAULT '{}'"),
+            ("target_semester", "INTEGER DEFAULT 2"),
+            ("semester_label", "VARCHAR(50) DEFAULT 'Semester 2'"),
         ],
         "student_projects": [
             ("architecture_spec_json", "TEXT DEFAULT '{}'"),

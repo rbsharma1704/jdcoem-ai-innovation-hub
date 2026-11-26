@@ -467,6 +467,27 @@ function loadTracks() {
                         </div>
                     ` : '';
 
+                    // Render 15-20 Track AI Tools Stack
+                    const trackAiTools = Array.isArray(trk.ai_tools_stack) && trk.ai_tools_stack.length > 0 ? `
+                        <div class="track-tools-section" style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:0.75rem; margin-bottom:0.9rem;">
+                            <div style="font-size:0.78rem; font-weight:700; color:#5b21b6; text-transform:uppercase; margin-bottom:0.45rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                                <span>🤖 Premier Track AI Tools Stack (${trk.ai_tools_stack.length} Industry Tools):</span>
+                                <span style="font-size:0.68rem; background:#ede9fe; color:#6d28d9; padding:2px 8px; border-radius:12px; font-weight:600;">Industry-Verified Standard</span>
+                            </div>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0.45rem;">
+                                ${trk.ai_tools_stack.map(tool => `
+                                    <div style="background:white; border:1px solid #c4b5fd; border-radius:6px; padding:0.45rem 0.6rem; font-size:0.76rem;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.15rem;">
+                                            <a href="${escHtml(tool.url)}" target="_blank" rel="noopener" style="font-weight:700; color:#6d28d9; text-decoration:none;">🔗 ${escHtml(tool.name)}</a>
+                                            <span style="font-size:0.64rem; background:#ede9fe; color:#6d28d9; padding:1px 5px; border-radius:4px; font-weight:600;">${escHtml(tool.tier || 'Tool')}</span>
+                                        </div>
+                                        <div style="font-size:0.68rem; color:#64748b; line-height:1.25;">${escHtml(tool.purpose)}</div>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    ` : '';
+
                     card.innerHTML = `
                         <div class="card-meta" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
                             <div style="display:flex; gap:0.4rem; align-items:center;">
@@ -481,6 +502,7 @@ function loadTracks() {
                         <h3 class="card-title">${trk.name}</h3>
                         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.9rem;">${trk.description}</p>
                         
+                        ${trackAiTools}
                         ${rolesHtml}
                         ${certsHtml}
 
@@ -867,6 +889,9 @@ function renderModuleAccordion(m) {
                     <span style="background:${stageColor}; color:white; font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:600;">
                         ${stageIcon} ${stage}
                     </span>
+                    <span style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:700;">
+                        📅 ${m.semester_label || `Semester ${m.target_semester || (m.display_order ? m.display_order + 1 : 2)}`}
+                    </span>
                     <strong>${m.code}:</strong> ${m.title}
                 </span>
                 <span style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
@@ -879,6 +904,7 @@ function renderModuleAccordion(m) {
 
                 <!-- Decoupled Continuous Pathway Info Box -->
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem 0.75rem; margin-bottom:0.6rem; font-size:0.8rem; display:flex; flex-direction:column; gap:0.25rem;">
+                    <div><strong>📅 Target Semester:</strong> <span style="font-weight:700; color:#0369a1;">${m.semester_label || `Semester ${m.target_semester || 2}`}</span> &middot; <span style="color:#64748b;">(Autonomous curriculum progression: Sem 2 to Sem 7)</span></div>
                     <div><strong>⏱️ Estimated Duration:</strong> <span style="color:#0369a1;">${m.estimated_duration || '8-12 Hours (Self-paced)'}</span></div>
                     <div><strong>🔓 Prerequisites:</strong> <span style="color:#475569;">${m.prerequisites || 'None — Open to all semesters and skill levels'}</span></div>
                     <div><strong>🎯 Stage:</strong> <span style="font-weight:600; color:${stageColor};">${stageIcon} ${stage} Level</span> &middot; <span style="color:#64748b;">Flexible progression (independent of academic semester)</span></div>
@@ -1303,6 +1329,7 @@ function submitModuleEvidence(moduleId, moduleCode, moduleTitle) {
 function filterTracks() {
     const q = document.getElementById("trackSearchInput")?.value.toLowerCase().trim() || "";
     const selectedStage = document.getElementById("trackStageFilter")?.value || "";
+    const selectedSemester = document.getElementById("trackSemesterFilter")?.value || "";
 
     const cards = document.querySelectorAll("#tracksList .card");
     cards.forEach(card => {
@@ -1314,16 +1341,22 @@ function filterTracks() {
             matchesStage = text.includes(selectedStage.toLowerCase());
         }
 
-        if (matchesQuery && matchesStage) {
+        let matchesSemester = true;
+        if (selectedSemester) {
+            matchesSemester = text.includes("semester " + selectedSemester) || text.includes("sem " + selectedSemester);
+        }
+
+        if (matchesQuery && matchesStage && matchesSemester) {
             card.style.display = "flex";
             card.querySelectorAll("details").forEach(d => {
                 const dText = d.textContent.toLowerCase();
                 const dMatchQ = !q || dText.includes(q);
                 const dMatchS = !selectedStage || dText.includes(selectedStage.toLowerCase());
-                if (dMatchQ && dMatchS) {
-                    if (q || selectedStage) d.open = true;
+                const dMatchSem = !selectedSemester || (dText.includes("semester " + selectedSemester) || dText.includes("sem " + selectedSemester));
+                if (dMatchQ && dMatchS && dMatchSem) {
+                    if (q || selectedStage || selectedSemester) d.open = true;
                     d.style.display = "block";
-                } else if (selectedStage && !dMatchS) {
+                } else if ((selectedStage || selectedSemester) && (!dMatchS || !dMatchSem)) {
                     d.style.display = "none";
                 }
             });
@@ -3884,6 +3917,62 @@ function startQuizTimer(minutes) {
     quizCountdownInterval = setInterval(tick, 1000);
 }
 
+function updateQuizAnsweredCounter() {
+    if (!currentQuizData || !currentQuizData.questions) return;
+    const total = currentQuizData.questions.length;
+    let answered = 0;
+    currentQuizData.questions.forEach(q => {
+        if (document.querySelector(`input[name="quiz_q_${q.id}"]:checked`)) {
+            answered++;
+        }
+    });
+    const badge = document.getElementById("quizAnsweredBadge");
+    if (badge) {
+        badge.textContent = `${answered} of ${total} Answered`;
+        if (answered === total) {
+            badge.style.background = "rgba(16, 185, 129, 0.4)";
+            badge.style.borderColor = "#6ee7b7";
+            badge.style.color = "#ecfdf5";
+        } else {
+            badge.style.background = "rgba(255,255,255,0.22)";
+            badge.style.borderColor = "rgba(255,255,255,0.4)";
+            badge.style.color = "white";
+        }
+    }
+}
+
+function onQuizOptionSelect(radioInput, qId) {
+    if (!radioInput) return;
+    radioInput.checked = true;
+    const card = document.getElementById(`quiz_card_${qId}`);
+    if (card) {
+        card.style.borderColor = "#e2e8f0";
+        const labels = card.querySelectorAll("label.quiz-option-card");
+        labels.forEach(lbl => {
+            lbl.style.background = "#f8fafc";
+            lbl.style.borderColor = "#e2e8f0";
+            lbl.style.boxShadow = "none";
+        });
+        const parentLabel = radioInput.closest("label.quiz-option-card");
+        if (parentLabel) {
+            parentLabel.style.background = "#eef2ff";
+            parentLabel.style.borderColor = "#818cf8";
+            parentLabel.style.boxShadow = "0 1px 3px rgba(99, 102, 241, 0.15)";
+        }
+    }
+    const warningEl = document.getElementById("quizUnansweredWarning");
+    if (warningEl && warningEl.style.display !== "none") {
+        let remaining = 0;
+        currentQuizData.questions.forEach(q => {
+            if (!document.querySelector(`input[name="quiz_q_${q.id}"]:checked`)) remaining++;
+        });
+        if (remaining === 0) {
+            warningEl.style.display = "none";
+        }
+    }
+    updateQuizAnsweredCounter();
+}
+
 function closeCompetencyQuizModal() {
     stopQuizTimer();
     closeModal("competencyQuizModal");
@@ -3901,6 +3990,18 @@ function openCompetencyQuiz(moduleId, moduleCode, moduleTitle) {
     const resultNotice = document.getElementById("quizResultNotice");
     resultNotice.style.display = "none";
     resultNotice.innerHTML = "";
+    const warningEl = document.getElementById("quizUnansweredWarning");
+    if (warningEl) {
+        warningEl.style.display = "none";
+        warningEl.innerHTML = "";
+    }
+    const badge = document.getElementById("quizAnsweredBadge");
+    if (badge) {
+        badge.textContent = "0 of 6 Answered";
+        badge.style.background = "rgba(255,255,255,0.22)";
+        badge.style.borderColor = "rgba(255,255,255,0.4)";
+        badge.style.color = "white";
+    }
     document.getElementById("quizSubmitBtn").style.display = "none";
     container.innerHTML = "Loading randomized scenario assessment...";
     showModal("competencyQuizModal");
@@ -3955,29 +4056,39 @@ function openCompetencyQuiz(moduleId, moduleCode, moduleTitle) {
             return;
         }
 
+        const totalQ = currentQuizData.questions.length;
+        if (badge) badge.textContent = `0 of ${totalQ} Answered`;
         document.getElementById("quizSubmitBtn").style.display = "inline-block";
         startQuizTimer(currentQuizData.time_limit_minutes || 15);
 
         container.innerHTML = `
             <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:1rem; font-size:0.8rem; color:#1e3a8a;">
-                <strong>Integrity Mode Active:</strong> <strong>${currentQuizData.questions.length}</strong> module-specific scenario &amp; debugging questions (options shuffled). You need <strong>&ge; ${currentQuizData.passing_score_percent || 83}%</strong> to pass. Failed attempts trigger a review cooldown.
+                <strong>Integrity Mode Active:</strong> <strong>${totalQ}</strong> module-specific scenario &amp; debugging questions (options shuffled). You need <strong>&ge; ${currentQuizData.passing_score_percent || 83}%</strong> to pass. Click any option card to select your answer.
             </div>
             ${currentQuizData.questions.map((q, idx) => `
-                <div id="quiz_card_${q.id}" style="margin-bottom:1.1rem; background:white; border:1px solid #e2e8f0; border-radius:8px; padding:1rem;">
-                    <div style="display:flex; gap:0.4rem; margin-bottom:0.45rem; flex-wrap:wrap;">
-                        <span class="badge badge-info" style="font-size:0.68rem; text-transform:capitalize;">${escHtml(q.difficulty || 'applied')}</span>
-                        <span style="font-size:0.68rem; background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe; border-radius:4px; padding:1px 6px; font-weight:600;">🤖 ${escHtml(q.tool_focus || 'Applied Lab')}</span>
+                <div id="quiz_card_${q.id}" style="margin-bottom:1.1rem; background:white; border:1.5px solid #e2e8f0; border-radius:8px; padding:1rem; transition:border-color 0.2s ease;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem; flex-wrap:wrap; gap:0.4rem;">
+                        <div style="display:flex; gap:0.4rem;">
+                            <span class="badge badge-info" style="font-size:0.68rem; text-transform:capitalize;">${escHtml(q.difficulty || 'applied')}</span>
+                            <span style="font-size:0.68rem; background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe; border-radius:4px; padding:1px 6px; font-weight:600;">🤖 ${escHtml(q.tool_focus || 'Applied Lab')}</span>
+                        </div>
+                        <span style="font-size:0.72rem; color:#64748b; font-weight:600;">Question ${idx + 1} of ${totalQ}</span>
                     </div>
-                    <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:0.6rem; line-height:1.45;">
+                    <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:0.7rem; line-height:1.45;">
                         ${idx + 1}. ${escHtml(q.question)}
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:0.4rem;">
-                        ${q.options.map(opt => `
-                            <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.82rem; cursor:pointer; color:#334155; padding:6px 8px; border-radius:6px; border:1px solid #f1f5f9; background:#f8fafc;">
-                                <input type="radio" name="quiz_q_${q.id}" value="${escHtml(opt)}" style="margin-top:3px;">
-                                <span style="line-height:1.35;">${escHtml(opt)}</span>
+                    <div style="display:flex; flex-direction:column; gap:0.45rem;">
+                        ${q.options.map((opt, optIdx) => {
+                            const letters = ["A", "B", "C", "D", "E", "F"];
+                            const letter = letters[optIdx] || "•";
+                            return `
+                            <label class="quiz-option-card" onclick="onQuizOptionSelect(this.querySelector('input'), '${q.id}')" style="display:flex; align-items:flex-start; gap:0.65rem; font-size:0.83rem; cursor:pointer; color:#334155; padding:8px 12px; border-radius:8px; border:1.5px solid #e2e8f0; background:#f8fafc; transition:all 0.15s ease;">
+                                <input type="radio" name="quiz_q_${q.id}" value="${escHtml(opt)}" style="margin-top:3px; accent-color:#6366f1;" onchange="onQuizOptionSelect(this, '${q.id}')">
+                                <span style="font-weight:700; color:#4f46e5; min-width:18px;">${letter}.</span>
+                                <span style="line-height:1.4; flex:1;">${escHtml(opt)}</span>
                             </label>
-                        `).join("")}
+                            `;
+                        }).join("")}
                     </div>
                 </div>
             `).join("")}
@@ -4005,9 +4116,23 @@ function submitCompetencyQuiz() {
         }
     });
 
+    const warningEl = document.getElementById("quizUnansweredWarning");
     if (missingIds.length > 0) {
-        alert(`Please answer all ${currentQuizData.questions.length} questions before submitting (${missingIds.length} unanswered highlighted in red). This prevents triggering an unnecessary failure cooldown!`);
+        if (warningEl) {
+            warningEl.style.display = "block";
+            const qLabels = missingIds.map(id => {
+                const idx = currentQuizData.questions.findIndex(q => q.id === id);
+                return `Q${idx + 1}`;
+            }).join(", ");
+            warningEl.innerHTML = `⚠️ <strong>Please complete all questions before submitting:</strong> ${missingIds.length} unanswered (${qLabels}). Answering all questions ensures your attempt is evaluated accurately and prevents retake cooldowns.`;
+        }
+        const firstMissing = document.getElementById(`quiz_card_${missingIds[0]}`);
+        if (firstMissing) {
+            firstMissing.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
         return;
+    } else if (warningEl) {
+        warningEl.style.display = "none";
     }
 
     stopQuizTimer();

@@ -74,11 +74,18 @@ def _compute_cooldown_info(prog: Optional[StudentModuleProgress]) -> tuple[int, 
 
 
 def _module_dict(m: Module) -> dict:
-    """Serialize a Module ORM object including stage, prerequisites, duration, curated resources, role skills, AI tools, and 4-phase roadmap."""
+    """Serialize a Module ORM object including stage, semester mapping, duration, curated resources, role skills, AI tools, and 4-phase roadmap."""
     resource_links = _parse_json_safe(getattr(m, "resource_links", None), [])
     curated_courses = _parse_json_safe(getattr(m, "curated_courses", None), [])
     role_skills = _parse_json_safe(getattr(m, "role_skills", None), [])
     ai_tools = _parse_json_safe(getattr(m, "ai_tools", None), [])
+
+    target_sem = getattr(m, "target_semester", None)
+    if not target_sem and m.display_order:
+        target_sem = m.display_order + 1
+    elif not target_sem:
+        target_sem = 2
+    sem_label = getattr(m, "semester_label", None) or f"Semester {target_sem}"
 
     return {
         "id": m.id,
@@ -87,6 +94,8 @@ def _module_dict(m: Module) -> dict:
         "title": m.title,
         "description": m.description,
         "stage": getattr(m, "stage", "Beginner") or "Beginner",
+        "target_semester": target_sem,
+        "semester_label": sem_label,
         "prerequisites": getattr(m, "prerequisites", "None — Open to all semesters and skill levels") or "None — Open to all semesters and skill levels",
         "estimated_duration": getattr(m, "estimated_duration", "8-12 Hours (Self-paced)") or "8-12 Hours (Self-paced)",
         "learning_outcomes": m.learning_outcomes,
@@ -104,7 +113,7 @@ def _module_dict(m: Module) -> dict:
 
 
 def _track_dict(t: Track, modules: list = None) -> dict:
-    """Serialize a Track ORM object including target roles, certifications, and modules."""
+    """Serialize a Track ORM object including target roles, certifications, AI tools stack, and modules."""
     target_roles = []
     if hasattr(t, "target_roles") and t.target_roles:
         try:
@@ -119,6 +128,9 @@ def _track_dict(t: Track, modules: list = None) -> dict:
         except Exception:
             certifications = []
 
+    from app.data.all_tracks_comprehensive_curriculum import TRACK_AI_TOOLS_STACKS
+    ai_tools_stack = TRACK_AI_TOOLS_STACKS.get(t.id, [])
+
     res = {
         "id": t.id,
         "name": t.name,
@@ -128,6 +140,7 @@ def _track_dict(t: Track, modules: list = None) -> dict:
         "status": t.status,
         "target_roles": target_roles,
         "certifications": certifications,
+        "ai_tools_stack": ai_tools_stack,
     }
     if modules is not None:
         res["module_count"] = len(modules)
@@ -247,6 +260,9 @@ def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
         cooldown_sec, retry_at = _compute_cooldown_info(prog)
         quiz_unlocked = bool(is_unlocked and (ev_status in ("submitted", "faculty_verified") or is_completed))
 
+        target_sem = getattr(mod, "target_semester", None) or (idx + 1)
+        sem_label = getattr(mod, "semester_label", None) or f"Semester {target_sem}"
+
         milestones.append({
             "milestone_number": idx,
             "module_id": mod.id,
@@ -254,6 +270,8 @@ def _compute_track_journey(student_id: str, track_id: str, db: Session) -> dict:
             "title": mod.title,
             "description": mod.description,
             "stage": getattr(mod, "stage", "Beginner") or "Beginner",
+            "target_semester": target_sem,
+            "semester_label": sem_label,
             "estimated_duration": getattr(mod, "estimated_duration", "8-12 Hours (Self-paced)"),
             "prerequisites": getattr(mod, "prerequisites", "None"),
             "learning_outcomes": mod.learning_outcomes,

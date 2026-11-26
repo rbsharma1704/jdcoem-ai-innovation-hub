@@ -83,6 +83,8 @@ class Module(Base):
     title = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
     stage = Column(String(50), default="Beginner")  # Beginner, Intermediate, Advanced, Industry-Ready
+    target_semester = Column(Integer, default=2)  # Semester 2 through Semester 7
+    semester_label = Column(String(50), default="Semester 2")  # e.g. "Semester 2 (Year 1, Spring)"
     prerequisites = Column(Text, default="None — Open to all semesters and skill levels")
     estimated_duration = Column(String(50), default="8-12 Hours (Self-paced)")
     learning_outcomes = Column(Text, nullable=True)

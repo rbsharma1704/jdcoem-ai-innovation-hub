@@ -196,9 +196,19 @@
             </div>
 
             <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
-                <input type="text" id="trackSearchInput" class="form-control" style="max-width:320px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
+                <input type="text" id="trackSearchInput" class="form-control" style="max-width:280px;" placeholder="Search tracks, modules, or skills..." oninput="filterTracks()" aria-label="Search Tracks and Modules">
 
-                <select id="trackStageFilter" class="form-control" style="max-width:270px;" onchange="filterTracks()" aria-label="Filter by Stage">
+                <select id="trackSemesterFilter" class="form-control" style="max-width:240px;" onchange="filterTracks()" aria-label="Filter by Semester">
+                    <option value="">📅 All Semesters (Sem 2–7)</option>
+                    <option value="2">🌱 Semester 2 (Year 1, Spring)</option>
+                    <option value="3">⚡ Semester 3 (Year 2, Fall)</option>
+                    <option value="4">🚀 Semester 4 (Year 2, Spring)</option>
+                    <option value="5">🔬 Semester 5 (Year 3, Fall)</option>
+                    <option value="6">🤖 Semester 6 (Year 3, Spring)</option>
+                    <option value="7">🏆 Semester 7 (Year 4, Capstone)</option>
+                </select>
+
+                <select id="trackStageFilter" class="form-control" style="max-width:240px;" onchange="filterTracks()" aria-label="Filter by Stage">
                     <option value="">🌟 All 36 Modules (All Stages)</option>
                     <option value="Beginner">🌱 Stage 1: Absolute Beginner (Foundations)</option>
                     <option value="Intermediate">⚡ Stage 2: Intermediate (Applied Practitioner)</option>
@@ -206,7 +216,7 @@
                     <option value="Industry-Ready">🏆 Stage 4: Industry-Ready (Portfolio Capstone)</option>
                 </select>
 
-                <span class="badge badge-success" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">36 Modules: Absolute Beginner ➔ Industry-Ready</span>
+                <span class="badge badge-success" style="font-size:0.85rem; padding:6px 12px; margin-left:auto;">36 Modules &bull; Sem 2 to Sem 7</span>
             </div>
 
             <div id="tracksList" class="grid-2">
@@ -1018,12 +1028,13 @@
         <div style="background:white; max-width:800px; width:100%; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
             <div style="background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; padding:1.15rem 1.4rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
                 <div>
-                    <h3 id="quizModalTitle" style="margin:0; font-size:1.12rem; color:white;">🎯 Scenario Competency Assessment</h3>
-                    <div id="quizModalSubtitle" style="font-size:0.78rem; color:#e0e7ff; margin-top:2px;">Pass Threshold: 83% (5/6) &middot; Randomized &amp; Option-Shuffled</div>
+                    <h3 id="quizModalTitle" style="margin:0; font-size:1.12rem; color:white;">🎯 Applied Competency Assessment</h3>
+                    <div id="quizModalSubtitle" style="font-size:0.78rem; color:#e0e7ff; margin-top:2px;">Select the best engineering approach for each scenario &middot; Pass Mark: 83% (5/6)</div>
                 </div>
-                <div style="display:flex; align-items:center; gap:0.75rem;">
-                    <span id="quizTimerBadge" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:white; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:20px; display:none;">⏱️ 15:00</span>
-                    <button onclick="closeCompetencyQuizModal()" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;">&times;</button>
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <span id="quizAnsweredBadge" class="badge badge-info" style="background:rgba(255,255,255,0.22); border:1px solid rgba(255,255,255,0.4); color:white; font-size:0.75rem; padding:4px 9px;">0 of 6 Answered</span>
+                    <span id="quizTimerBadge" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:white; font-weight:700; font-size:0.78rem; padding:4px 9px; border-radius:20px; display:none;">⏱️ 15:00</span>
+                    <button onclick="closeCompetencyQuizModal()" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer;" aria-label="Close">&times;</button>
                 </div>
             </div>
             
@@ -1031,10 +1042,12 @@
                 Loading assessment questions...
             </div>
 
+            <div id="quizUnansweredWarning" style="display:none; margin:0 1.4rem 0.5rem 1.4rem; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:0.5rem 0.85rem; color:#92400e; font-size:0.8rem;"></div>
+
             <div id="quizResultNotice" style="display:none; padding:1rem 1.4rem; background:#f0fdf4; border-top:1px solid #bbf7d0; max-height:38vh; overflow-y:auto;"></div>
 
             <div style="background:#f8fafc; padding:0.75rem 1.25rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                <span style="font-size:0.76rem; color:var(--text-muted);">Pass Mark: 83% (5/6) &middot; 15-min/2-hr retake cooldown on fail</span>
+                <span style="font-size:0.76rem; color:var(--text-muted);">Pass Mark: 83% &middot; Practical Scenario Evaluation</span>
                 <div style="display:flex; gap:0.5rem;">
                     <button class="btn btn-outline btn-sm" onclick="closeCompetencyQuizModal()">Close</button>
                     <button id="quizSubmitBtn" class="btn btn-primary btn-sm" onclick="submitCompetencyQuiz()">Submit Assessment</button>

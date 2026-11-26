@@ -157,10 +157,15 @@ def seed_database(db=None):
     from scripts.seed_comprehensive_curriculum import MODULES, PROJECTS
     from scripts.enrich_modules_comprehensive_pathways import MODULE_ENRICHMENTS as OLD_MODULE_ENRICHMENTS
     from app.data.module_roadmaps import MODULE_ROADMAPS
+    from app.data.track1_roadmaps import TRACK1_ROADMAPS
+    from app.data.all_tracks_comprehensive_curriculum import SEMESTER_MAPPING
 
     for m in MODULES:
         old_enrich = OLD_MODULE_ENRICHMENTS.get(m["id"], {})
         new_enrich = MODULE_ENRICHMENTS.get(m["id"], {})
+        sem_info = SEMESTER_MAPPING.get(m["display_order"], {})
+        target_sem = sem_info.get("target_semester", m["display_order"] + 1)
+        sem_label = sem_info.get("semester_label", f"Semester {target_sem}")
         mod = Module(
             id=m["id"],
             track_id=m["track_id"],
@@ -168,6 +173,8 @@ def seed_database(db=None):
             title=m["title"],
             description=m["description"],
             stage=old_enrich.get("stage", "Beginner"),
+            target_semester=target_sem,
+            semester_label=sem_label,
             prerequisites=old_enrich.get("prerequisites", "None — Open to all semesters and skill levels"),
             estimated_duration=old_enrich.get("estimated_duration", "8-12 Hours (Self-paced)"),
             learning_outcomes=m["learning_outcomes"],
@@ -178,7 +185,7 @@ def seed_database(db=None):
             curated_courses=json.dumps(new_enrich.get("curated_courses", old_enrich.get("curated_courses", []))),
             role_skills=json.dumps(new_enrich.get("role_skills", [])),
             ai_tools=json.dumps(new_enrich.get("ai_tools", [])),
-            roadmap_json=json.dumps(MODULE_ROADMAPS.get(m["id"], {})),
+            roadmap_json=json.dumps(TRACK1_ROADMAPS.get(m["id"]) or MODULE_ROADMAPS.get(m["id"], {})),
             version=1,
             status="published"
         )
