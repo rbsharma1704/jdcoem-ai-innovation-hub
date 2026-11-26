@@ -183,19 +183,19 @@ MODULE_ENRICHMENTS = {
         ]
     },
     "mod-swe-05": {
-        "role_skills": ["OWASP Top 10 Vulnerability Remediation", "Prompt Injection Defenses", "Secrets & Environment Hygiene", "SAST / DAST Pipeline Integration", "Software Supply Chain Auditing", "Compliance-as-Code"],
+        "role_skills": ["Model Context Protocol (MCP)", "FastMCP Python Server Development", "AI Tool Engineering (@mcp.tool)", "Agent Permission Sandboxing", "Claude Desktop & CLI MCP Integration", "Read/Write Boundary Security"],
         "ai_tools": [
-            {"name": "Snyk", "url": "https://snyk.io", "purpose": "AI vulnerability scanning for code, container images, and dependencies", "tier": "Freemium"},
-            {"name": "Semgrep", "url": "https://semgrep.dev", "purpose": "Pattern-based security auditing with custom security rules", "tier": "Free & Open Source"},
-            {"name": "GitHub Advanced Security (CodeQL)", "url": "https://docs.github.com/en/code-security", "purpose": "Semantic code query engine and secret leak scanning", "tier": "Academic / Enterprise"},
-            {"name": "Socket.dev", "url": "https://socket.dev", "purpose": "Supply chain security detecting compromised npm/pypi packages", "tier": "Freemium"},
-            {"name": "NVIDIA NeMo Guardrails", "url": "https://github.com/NVIDIA/NeMo-Guardrails", "purpose": "Programmable output guardrails and safety policy enforcement", "tier": "Free & Open Source"}
+            {"name": "FastMCP (Python)", "url": "https://gofastmcp.com", "purpose": "High-level framework for building Model Context Protocol servers in Python", "tier": "Free & Open Source"},
+            {"name": "MCP Inspector", "url": "https://github.com/modelcontextprotocol/inspector", "purpose": "Interactive developer UI for testing and debugging MCP tools", "tier": "Free & Open Source"},
+            {"name": "Claude Desktop", "url": "https://claude.ai/download", "purpose": "AI client that natively connects to local MCP servers for agent tool calling", "tier": "Free Tier"},
+            {"name": "Claude Code CLI", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/claude-code", "purpose": "Terminal agent with native MCP server integration", "tier": "Commercial CLI"},
+            {"name": "Semgrep", "url": "https://semgrep.dev", "purpose": "Static code analysis to audit MCP tool input validation and sanitization", "tier": "Free & Open Source"}
         ],
         "curated_courses": [
-            {"title": "NPTEL: Information Security & Secure Coding (IIT Madras)", "platform": "NPTEL / SWAYAM", "url": "https://nptel.ac.in/courses/106106141"},
-            {"title": "OWASP: Top 10 Web Application Security Risks", "platform": "OWASP Standard (Free)", "url": "https://owasp.org/www-project-top-ten/"},
-            {"title": "Snyk Learn: Developer Security Tutorials", "platform": "Snyk Education (Free)", "url": "https://learn.snyk.io"},
-            {"title": "PortSwigger Web Security Academy", "platform": "PortSwigger (Free Labs)", "url": "https://portswigger.net/web-security"},
+            {"title": "FastMCP Official Documentation & Getting Started", "platform": "Official Docs", "url": "https://gofastmcp.com/getting-started/welcome"},
+            {"title": "Anthropic Model Context Protocol Specification", "platform": "Anthropic Standard (Free)", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/mcp"},
+            {"title": "Model Context Protocol Explained (Video Guide)", "platform": "YouTube (Free)", "url": "https://www.youtube.com/watch?v=5-YnwCFWqUQ"},
+            {"title": "MCP GitHub Organization & Example Servers", "platform": "GitHub Community (Free)", "url": "https://github.com/modelcontextprotocol"},
             {"title": "Microsoft Learn: Secure Cloud Application Development", "platform": "Microsoft Learn", "url": "https://learn.microsoft.com/en-us/training/paths/secure-your-cloud-apps/"},
             {"title": "OWASP Top 10 for Large Language Model Applications", "platform": "OWASP Standard (Free)", "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"}
         ]

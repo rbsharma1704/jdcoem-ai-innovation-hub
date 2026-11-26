@@ -2341,3 +2341,7 @@ MODULE_ROADMAPS = {
     }
 }
 
+# Override Track 1 (AI-assisted Software Development) with comprehensive novice-to-expert master roadmaps
+from app.data.track1_roadmaps import TRACK1_ROADMAPS
+MODULE_ROADMAPS.update(TRACK1_ROADMAPS)
+

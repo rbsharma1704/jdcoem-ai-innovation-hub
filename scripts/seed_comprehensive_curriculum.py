@@ -19,96 +19,96 @@ MODULES = [
         "id": "mod-swe-01",
         "track_id": "trk-01",
         "code": "SWE-101",
-        "title": "AI-Enhanced Developer Environment & Coding Workflows",
-        "description": "Foundations of AI pair programming with GitHub Copilot, Cursor, and Codeium. Master context window prompt patterns, AST code indexing, and inline refactoring.",
-        "learning_outcomes": "1. Configure GitHub Copilot & Cursor with academic licenses. 2. Formulate context-rich prompts for complex algorithm synthesis. 3. Navigate large codebases using AST semantic search in <5 minutes. 4. Reduce code churn by 30% through proactive inline suggestions.",
-        "exercise_instructions": "STEP 1: Install Cursor IDE or GitHub Copilot in VS Code.\n\nSTEP 2: Clone an open-source REST repository (e.g., FastAPI / Express). Use Copilot Chat '@workspace' to map the database schema and middleware flow.\n\nSTEP 3: Write an implementation for a rate-limiting middleware using AI prompting. Request boundary test cases.\n\nSTEP 4: Study Microsoft Learn module: 'Introduction to GitHub Copilot': https://learn.microsoft.com/en-us/training/modules/introduction-to-github-copilot/",
-        "evidence_requirements": "GitHub PR diff showing before/after code refactoring and documented prompt log used to generate the implementation.",
+        "title": "Your AI Coding Co-Pilot — Fix Real Bugs 3x Faster",
+        "description": "Foundations of AI pair programming with Cursor and Codeium. Master context window prompt patterns, AST code indexing, and inline refactoring on real buggy services.",
+        "learning_outcomes": "1. Configure Cursor IDE / Codeium with project indexing. 2. Formulate context-rich prompts passing failing tests and types instead of full files. 3. Navigate large codebases using AST semantic search in <5 minutes. 4. Spot and intercept subtle AI hallucinations in diffs.",
+        "exercise_instructions": "STEP 1: Install Cursor IDE (Free Tier) or Codeium in VS Code.\n\nSTEP 2: Open order_pricing_service.py from the starter code tab and run it in terminal.\n\nSTEP 3: Use the guided prompt recipe to fix floating-point rounding, KeyError on missing keys, and case-sensitive discount codes.\n\nSTEP 4: Review the green/red diff carefully, verify with the edge-case test, and push to GitHub.",
+        "evidence_requirements": "GitHub repository URL with refactored order_pricing_service.py, prompt log used, and reflection on floating-point arithmetic.",
         "display_order": 1,
         "resource_links": [
             {"title": "Microsoft Learn: GitHub Copilot Fundamentals", "url": "https://learn.microsoft.com/en-us/training/modules/introduction-to-github-copilot/", "source": "Microsoft Learn"},
-            {"title": "Scaler: Clean Code & Modern AI Workflows", "url": "https://www.scaler.com/topics/software-engineering/", "source": "Scaler"},
-            {"title": "Cursor IDE Documentation & Multi-File Edits", "url": "https://docs.cursor.com", "source": "Cursor"}
+            {"title": "Cursor IDE Documentation & Multi-File Edits", "url": "https://docs.cursor.com", "source": "Cursor"},
+            {"title": "Python Decimal Module Documentation", "url": "https://docs.python.org/3/library/decimal.html", "source": "Python Docs"}
         ]
     },
     {
         "id": "mod-swe-02",
         "track_id": "trk-01",
         "code": "SWE-201",
-        "title": "Automated Testing, Fuzzing & Static Code Quality",
-        "description": "Synthesizing unit and integration test suites using pytest and Jest. AI-assisted fuzz testing, mutation testing, and cyclomatic complexity reduction.",
-        "learning_outcomes": "1. Generate automated unit test suites targeting >90% code coverage. 2. Execute boundary value and edge-case fuzzing. 3. Integrate SonarQube / Semgrep AI rules into pre-commit hooks. 4. Remediate cyclomatic complexity hotspots.",
-        "exercise_instructions": "STEP 1: Take an untested service module and use Copilot Chat / Claude to generate a parameterized unit test suite with 10+ edge cases.\n\nSTEP 2: Run pytest with pytest-cov to verify branch coverage.\n\nSTEP 3: Configure pre-commit hooks with Semgrep to detect SQL injection and hardcoded API tokens.\n\nSTEP 4: Complete Scaler tutorial on Test-Driven Development: https://www.scaler.com/topics/software-engineering/test-driven-development/",
-        "evidence_requirements": "Repository link showing pytest test suite, test coverage report (>90%), and passing CI test run badge.",
+        "title": "Writing Bug-Free Code — TDD & AI-Generated Tests with Pytest",
+        "description": "Synthesizing unit and integration test suites using pytest and pytest-cov. Boundary value fuzzing, mocking, and achieving ≥90% branch coverage on campus grading logic.",
+        "learning_outcomes": "1. Generate automated unit test suites targeting ≥90% code coverage. 2. Execute boundary value testing at exact thresholds (e.g. 74.9% vs 75.0% attendance). 3. Use @pytest.mark.parametrize for clean, maintainable test tables. 4. Catch logic gaps that AI-generated tests systematically miss.",
+        "exercise_instructions": "STEP 1: Take student_grade_service.py from the starter code tab.\n\nSTEP 2: Use Cursor Composer to synthesize tests/test_student_grade_service.py with @pytest.mark.parametrize.\n\nSTEP 3: Run pytest with pytest-cov to verify ≥90% branch coverage.\n\nSTEP 4: Manually add the attendance boundary case at 75.0% and push the verified suite to GitHub.",
+        "evidence_requirements": "GitHub repository link showing pytest test suite, test coverage report (≥90%), and passing test execution log.",
         "display_order": 2,
         "resource_links": [
             {"title": "NPTEL: Software Engineering & Testing (IIT Kharagpur)", "url": "https://nptel.ac.in/courses/106105182", "source": "NPTEL / IIT"},
-            {"title": "Scaler: Test-Driven Development (TDD) Guide", "url": "https://www.scaler.com/topics/software-engineering/test-driven-development/", "source": "Scaler"},
-            {"title": "Pytest Official Documentation", "url": "https://docs.pytest.org/en/stable/", "source": "Pytest Docs"}
+            {"title": "Pytest Official Documentation — Parametrize", "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html", "source": "Pytest Docs"},
+            {"title": "unittest.mock Quick Reference Guide", "url": "https://docs.python.org/3/library/unittest.mock.html", "source": "Python Docs"}
         ]
     },
     {
         "id": "mod-swe-03",
         "track_id": "trk-01",
         "code": "SWE-301",
-        "title": "Architectural Synthesis & Secure REST/GraphQL APIs",
-        "description": "Designing scalable, decoupled microservices and API gateways. OpenAPI schema validation, JWT authentication, and automated database migrations.",
-        "learning_outcomes": "1. Design OpenAPI 3.1 compliant schemas with Pydantic v2. 2. Implement stateless JWT auth with refresh tokens and RBAC. 3. Manage zero-downtime database migrations with Alembic. 4. Profile API response latency to maintain p99 < 150ms.",
-        "exercise_instructions": "STEP 1: Prompt Claude / ChatGPT to design a clean 3-tier architecture (Router, Service, Repository) for an inventory service.\n\nSTEP 2: Implement OpenAPI schemas and validate input payloads with Pydantic.\n\nSTEP 3: Write Alembic migration scripts and verify rollback idempotency.\n\nSTEP 4: Study Microsoft Learn: 'Design RESTful APIs': https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design",
-        "evidence_requirements": "Functional FastAPI or Express service repository with Swagger UI documentation and Alembic migration history.",
+        "title": "Building Production Backend APIs — FastAPI, Pydantic v2 & SQLAlchemy",
+        "description": "Designing scalable, decoupled microservices with FastAPI, SQLAlchemy 2.0 ORM, and Pydantic v2 field validators. Building a persistent Campus Grievance API with OpenAPI specs.",
+        "learning_outcomes": "1. Design OpenAPI 3.1 compliant schemas with Pydantic v2. 2. Implement async SQLAlchemy 2.0 session lifecycle with commit/rollback transactions. 3. Build paginated and filtered REST endpoints. 4. Enforce strict input validation using @field_validator.",
+        "exercise_instructions": "STEP 1: Start from the provided main_scaffold.py file.\n\nSTEP 2: Instruct Cursor Composer to implement an SQLite database layer with SQLAlchemy 2.0 async sessions.\n\nSTEP 3: Implement POST /api/v1/grievances with persistence and GET /api/v1/grievances with category filtering and limit/offset pagination.\n\nSTEP 4: Verify in Swagger UI (http://127.0.0.1:8000/docs) that data persists across server restarts.",
+        "evidence_requirements": "GitHub repository with working FastAPI + SQLite microservice, Swagger UI screenshots with real IDs, and prompt conversation log.",
         "display_order": 3,
         "resource_links": [
-            {"title": "Microsoft Learn: RESTful API Design Best Practices", "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design", "source": "Microsoft Learn"},
-            {"title": "Scaler: System Architecture & API Design", "url": "https://www.scaler.com/topics/software-engineering/software-architecture/", "source": "Scaler"},
-            {"title": "FastAPI Production Guide", "url": "https://fastapi.tiangolo.com/tutorial/", "source": "FastAPI"}
+            {"title": "FastAPI Official Production Tutorial", "url": "https://fastapi.tiangolo.com/tutorial/", "source": "FastAPI Docs"},
+            {"title": "Pydantic v2 Validators & Schema Design", "url": "https://docs.pydantic.dev/latest/concepts/validators/", "source": "Pydantic Docs"},
+            {"title": "SQLAlchemy 2.0 Quickstart & Async ORM", "url": "https://docs.sqlalchemy.org/en/20/orm/quickstart.html", "source": "SQLAlchemy Docs"}
         ]
     },
     {
         "id": "mod-swe-04",
         "track_id": "trk-01",
         "code": "SWE-401",
-        "title": "Autonomous Terminal Agents & Git Workflow Automation",
-        "description": "Mastering CLI agentic tools like Claude Code and Aider. Autonomous multi-file bug localization, git branch rebasing, and automated commit messaging.",
-        "learning_outcomes": "1. Operate terminal AI coding agents (Claude Code / Aider) from bash/zsh. 2. Automate bug triage and reproduction directly from stack traces. 3. Generate semantic conventional git commit history automatically. 4. Manage multi-file refactoring spanning 10+ interdependent modules.",
-        "exercise_instructions": "STEP 1: Install Aider (pip install aider-chat) or Claude Code CLI.\n\nSTEP 2: Run the terminal agent on a local repository with a known bug: 'aider --model claude-3-5-sonnet'.\n\nSTEP 3: Instruct the agent to inspect the failing test, locate the root cause, edit the implementation, and run tests until green.\n\nSTEP 4: Review git log to inspect the auto-generated atomic commits.",
-        "evidence_requirements": "Git repository link showing terminal agent commit history, session logs, and successful test execution.",
+        "title": "Autonomous Terminal Agents — Multi-File Bug Hunting with Claude Code",
+        "description": "Autonomous CLI agents using Claude Code and Aider. Multi-file bug localization, concurrency race condition repair, and autonomous test-and-repair feedback loops.",
+        "learning_outcomes": "1. Configure and run Claude Code CLI / Aider as autonomous terminal agents. 2. Guide an agent through multi-file traceback analysis across models, services, and tests. 3. Enforce Human-in-the-Loop governance by reviewing git diffs before accepting. 4. Fix state synchronization and race conditions with threading.Lock().",
+        "exercise_instructions": "STEP 1: Set up the provided buggy_inventory/ multi-file directory and verify test_suite.py fails.\n\nSTEP 2: Launch Claude Code CLI ('claude') or Aider in the directory.\n\nSTEP 3: Instruct the agent to analyze the failing concurrency test, diagnose the check-then-act race condition, and implement atomic reservation.\n\nSTEP 4: Inspect the agent's git diff, confirm both tests pass green, and push the commit to GitHub.",
+        "evidence_requirements": "Git repository link showing autonomous agent commit diff, terminal session log of the test-and-repair loop, and passing pytest output.",
         "display_order": 4,
         "resource_links": [
             {"title": "Anthropic Claude Code CLI Documentation", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/claude-code", "source": "Anthropic Docs"},
             {"title": "Aider AI Pair Programmer Guide", "url": "https://aider.chat/docs/", "source": "Aider Docs"},
-            {"title": "Git Branching Strategies & Conventional Commits", "url": "https://www.conventionalcommits.org/", "source": "Open Standard"}
+            {"title": "Python threading.Lock Reference", "url": "https://docs.python.org/3/library/threading.html#lock-objects", "source": "Python Docs"}
         ]
     },
     {
         "id": "mod-swe-05",
         "track_id": "trk-01",
         "code": "SWE-501",
-        "title": "AI-Powered Code Security, Static Analysis & SAST",
-        "description": "Automating security vulnerability scanning with Snyk, Semgrep, and OWASP Top 10 remediation. AI-assisted threat modeling and secret scanning.",
-        "learning_outcomes": "1. Identify and remediate OWASP Top 10 vulnerabilities (SQLi, SSRF, XSS). 2. Conduct automated SAST/DAST scans in CI pipelines. 3. Prevent secret and private key leaks with GitGuardian. 4. Produce formal software security audit reports.",
-        "exercise_instructions": "STEP 1: Scan a vulnerable test repository (e.g., OWASP Juice Shop or DVWA) using Semgrep and Snyk.\n\nSTEP 2: Feed the vulnerability report to Copilot Chat to synthesize secure parameterization and validation logic.\n\nSTEP 3: Re-scan to verify zero critical or high-severity vulnerabilities.\n\nSTEP 4: Study OWASP Top 10 Security Guide: https://owasp.org/www-project-top-ten/",
-        "evidence_requirements": "Security scan report (JSON or PDF) showing remediation diffs and zero unresolved high/critical security alerts.",
+        "title": "Supercharging AI with Custom Tools — Building Your Own MCP Server",
+        "description": "Building custom Model Context Protocol (MCP) servers with FastMCP in Python. Exposing live campus database tools to AI agents with strict security sandboxing.",
+        "learning_outcomes": "1. Master the Model Context Protocol (MCP) standard architecture. 2. Implement custom @mcp.tool() functions using FastMCP. 3. Connect local MCP servers to Claude Desktop and Claude Code. 4. Enforce read-only vs mutating tool permission boundaries.",
+        "exercise_instructions": "STEP 1: Install FastMCP ('pip install \"mcp[cli]\"').\n\nSTEP 2: Run and test the provided campus_mcp_server.py in the MCP Inspector ('mcp dev campus_mcp_server.py').\n\nSTEP 3: Add two new tools: list_departments() and get_courses_by_department(dept).\n\nSTEP 4: Connect the server to Claude Desktop or Claude Code and verify autonomous multi-step tool calling.",
+        "evidence_requirements": "GitHub repo containing campus_mcp_server.py with 4 tools and agent trace log showing successful tool invocation.",
         "display_order": 5,
         "resource_links": [
-            {"title": "OWASP Top 10 Web Application Security Risks", "url": "https://owasp.org/www-project-top-ten/", "source": "OWASP"},
-            {"title": "NPTEL: Information Security & Secure Coding (IIT Madras)", "url": "https://nptel.ac.in/courses/106106129", "source": "NPTEL / IIT"},
-            {"title": "Snyk Learn: Developer Security Tutorials", "url": "https://learn.snyk.io/", "source": "Snyk"}
+            {"title": "FastMCP Official Documentation", "url": "https://gofastmcp.com", "source": "FastMCP Docs"},
+            {"title": "Anthropic Model Context Protocol Specification", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/mcp", "source": "Anthropic Docs"},
+            {"title": "MCP Inspector GitHub Repository", "url": "https://github.com/modelcontextprotocol/inspector", "source": "MCP GitHub"}
         ]
     },
     {
         "id": "mod-swe-06",
         "track_id": "trk-01",
         "code": "SWE-601",
-        "title": "Job-Ready Production CI/CD, Containerization & Portfolio Viva",
-        "description": "Packaging full-stack applications in production Docker containers, automated GitHub Actions pipelines, cloud deployment, and technical interview portfolio defense.",
-        "learning_outcomes": "1. Construct multi-stage Dockerfiles optimizing image size (<150MB). 2. Build GitHub Actions CI/CD pipelines with automated linting, testing, and deployment. 3. Deploy to production cloud (Render / AWS / Railway) with health checks. 4. Defend system architecture and design decisions in a live technical viva.",
-        "exercise_instructions": "STEP 1: Write a production-ready multi-stage Dockerfile and docker-compose.yml.\n\nSTEP 2: Create a GitHub Actions workflow (.github/workflows/deploy.yml) that runs pytest, builds Docker image, and triggers production deploy.\n\nSTEP 3: Prepare an architectural presentation covering system throughput, trade-offs, and scaling limits.\n\nSTEP 4: Review Scaler System Design Interview series: https://www.scaler.com/topics/system-design/",
-        "evidence_requirements": "Live production URL, GitHub repository with passing CI/CD workflow, and recorded 5-minute architectural walkthrough video.",
+        "title": "Ship It to Production — Docker, CI/CD & Your Portfolio Defense",
+        "description": "Packaging applications with multi-stage Dockerfiles, automating GitHub Actions CI/CD with Snyk security scanning, and completing the 7-Artifact Portfolio Viva.",
+        "learning_outcomes": "1. Construct multi-stage Dockerfiles optimizing image size (<200MB) with non-root security. 2. Build GitHub Actions CI/CD pipelines with automated testing and container smoke tests. 3. Integrate Snyk vulnerability scanning to block vulnerable dependencies. 4. Defend the 7 Mandatory Portfolio Artifacts in a live technical viva.",
+        "exercise_instructions": "STEP 1: Use the provided Dockerfile and .github/workflows/ci.yml starter templates.\n\nSTEP 2: Build the container image locally ('docker build -t campus-api:v1 .') and verify non-root user execution.\n\nSTEP 3: Push to GitHub to trigger the GitHub Actions workflow and achieve a green build badge.\n\nSTEP 4: Fill in your 7 Portfolio Artifacts in the Systems Architecture Studio and achieve the 100% Production Verified badge.",
+        "evidence_requirements": "GitHub repo URL with passing CI badge, Docker image size screenshot (<200MB), and verified 7-Artifact Architecture Specification in the platform.",
         "display_order": 6,
         "resource_links": [
-            {"title": "Scaler: System Design & Mock Interview Preparation", "url": "https://www.scaler.com/topics/system-design/", "source": "Scaler"},
-            {"title": "Docker Official Production Best Practices", "url": "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/", "source": "Docker Docs"},
-            {"title": "GitHub Actions CI/CD Documentation", "url": "https://docs.github.com/en/actions", "source": "GitHub Docs"}
+            {"title": "Docker Multi-Stage Build Best Practices", "url": "https://docs.docker.com/build/building/multi-stage/", "source": "Docker Docs"},
+            {"title": "GitHub Actions Quickstart & CI Guide", "url": "https://docs.github.com/en/actions", "source": "GitHub Docs"},
+            {"title": "Snyk CLI Vulnerability Scanner Reference", "url": "https://docs.snyk.io/snyk-cli", "source": "Snyk Docs"}
         ]
     },
 

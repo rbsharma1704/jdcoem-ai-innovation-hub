@@ -534,6 +534,26 @@ function copyPromptFromButton(btn) {
     });
 }
 
+function copyStarterCodeFromButton(btn) {
+    const box = btn.closest(".starter-code-box");
+    const rawEl = box ? box.querySelector(".starter-code-raw") : null;
+    const textToCopy = rawEl ? rawEl.value : "";
+    if (!textToCopy) return;
+    navigator.clipboard.writeText(textToCopy).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "✓ Code Copied!";
+        btn.style.borderColor = "#16a34a";
+        btn.style.color = "#16a34a";
+        setTimeout(() => {
+            btn.textContent = orig;
+            btn.style.borderColor = "";
+            btn.style.color = "";
+        }, 1800);
+    }).catch(() => {
+        alert("Copy this starter code:\n\n" + textToCopy.slice(0, 300) + "...");
+    });
+}
+
 function toggleModulePhaseChecklist(moduleId, phaseKey, isChecked) {
     fetch(`/api/v1/tracks/modules/${moduleId}/checklist`, {
         method: "POST",
@@ -571,13 +591,44 @@ function renderComprehensiveModuleRoadmap(modObj, progObj) {
         <div style="margin:0.85rem 0; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:0.9rem;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.5rem;">
                 <div>
-                    <strong style="color:#0f172a; font-size:0.86rem;">🧭 Comprehensive 4-Phase Guided Mastery Roadmap</strong>
-                    ${rm.overview_goal ? `<div style="font-size:0.76rem; color:#475569; margin-top:2px;">${escHtml(rm.overview_goal)}</div>` : ""}
+                    <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                        <strong style="color:#0f172a; font-size:0.88rem;">🧭 ${escHtml(rm.student_friendly_title || "4-Phase Guided Mastery Roadmap")}</strong>
+                        ${rm.difficulty_level ? `<span class="badge badge-info" style="font-size:0.68rem; font-weight:700;">${escHtml(rm.difficulty_level)}</span>` : ""}
+                        ${rm.estimated_time ? `<span style="font-size:0.7rem; color:#64748b; font-weight:600;">⏱️ ${escHtml(rm.estimated_time)}</span>` : ""}
+                    </div>
+                    ${rm.overview_goal ? `<div style="font-size:0.77rem; color:#475569; margin-top:3px; line-height:1.4;">${escHtml(rm.overview_goal)}</div>` : ""}
                 </div>
                 <span class="badge ${doneCount === 4 ? 'badge-success' : 'badge-info'}" style="font-size:0.72rem;">
                     ${doneCount}/4 Study Phases Checked
                 </span>
             </div>
+
+            ${Array.isArray(rm.industry_skills_taught) && rm.industry_skills_taught.length > 0 ? `
+                <div style="margin-bottom:0.65rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:0.5rem 0.75rem;">
+                    <strong style="color:#166534; font-size:0.75rem; text-transform:uppercase; display:block; margin-bottom:0.25rem;">
+                        🎯 Practical Industry Skills Taught in this Lab:
+                    </strong>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                        ${rm.industry_skills_taught.map(sk => `<span style="background:white; color:#15803d; border:1px solid #86efac; border-radius:10px; font-size:0.72rem; padding:1px 7px; font-weight:600;">✓ ${escHtml(sk)}</span>`).join("")}
+                    </div>
+                </div>
+            ` : ''}
+
+            ${rm.starter_code ? `
+                <div class="starter-code-box" style="margin-bottom:0.75rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.75rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem;">
+                        <div>
+                            <strong style="color:#0f172a; font-size:0.82rem;">📦 Provided Starter Code: <code style="background:#e2e8f0; padding:1px 6px; border-radius:4px; font-size:0.8rem; color:#0369a1;">${escHtml(rm.starter_code.filename || "starter_code.py")}</code></strong>
+                            ${rm.starter_code.description ? `<div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${escHtml(rm.starter_code.description)}</div>` : ''}
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="copyStarterCodeFromButton(this)" style="font-size:0.72rem; padding:3px 10px; font-weight:700;">
+                            📋 Copy Starter Code
+                        </button>
+                    </div>
+                    <textarea class="starter-code-raw" style="display:none;">${escHtml(rm.starter_code.code || '')}</textarea>
+                    <pre style="background:#0f172a; color:#f1f5f9; padding:0.75rem; border-radius:6px; font-size:0.74rem; line-height:1.45; overflow-x:auto; max-height:260px; margin:0.35rem 0 0 0; font-family:Consolas, Monaco, 'Courier New', monospace; border:1px solid #334155;"><code>${escHtml(rm.starter_code.code || '')}</code></pre>
+                </div>
+            ` : ''}
 
             <div style="display:flex; flex-direction:column; gap:0.6rem;">
                 ${phaseMeta.map(pm => {
