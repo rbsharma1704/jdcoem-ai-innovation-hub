@@ -440,7 +440,7 @@ def _track_dict(
 
     if modules is not None:
         res["module_count"] = len(modules)
-        res["modules"] = [_module_dict(m, track_id=sp.track_id) for m in modules]
+        res["modules"] = [_module_dict(m, track_id=t.id) for m in modules]
     return res
 
 
