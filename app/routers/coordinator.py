@@ -116,9 +116,15 @@ def bulk_upload_students(
         "CSE": "dept-cs-01",
         "AIDS": "dept-ai-01",
         "AI&DS": "dept-ai-01",
+        "IT": "dept-it-01",
+        "EXTC": "dept-ec-01",
+        "ETC": "dept-ec-01",
         "ECE": "dept-ec-01",
+        "CIVIL": "dept-cv-01",
+        "EE": "dept-ee-01",
         "MECH": "dept-me-01",
-        "MGMT": "dept-mg-01"
+        "MGMT": "dept-mg-01",
+        "MBA": "dept-mg-01"
     }
 
     created_count = 0
@@ -142,6 +148,7 @@ def bulk_upload_students(
         if existing_user:
             existing_user.display_name = name
             existing_user.department_id = dept_id
+            existing_user.current_semester = sem
             existing_user.status = "active"
             user_obj = existing_user
             updated_count += 1
@@ -153,6 +160,7 @@ def bulk_upload_students(
                 display_name=name,
                 email=email,
                 department_id=dept_id,
+                current_semester=sem,
                 status="active"
             )
             db.add(user_obj)

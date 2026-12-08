@@ -1,0 +1,6 @@
+bearing_id,cycle_idx,rms_vel,kurtosis,rul_cycles
+BRG_1,10,0.42,3.1,90
+BRG_1,50,0.68,4.2,50
+BRG_1,90,1.95,7.8,10
+BRG_2,10,0.39,3.0,80
+BRG_2,70,2.10,8.1,10

@@ -1,0 +1,12 @@
+session_id,timestamp_ms,acc_x,acc_y,acc_z,label
+S1,0,0.02,0.01,9.81,normal
+S1,20,0.03,-0.02,9.80,normal
+S1,40,0.01,0.02,9.82,normal
+S1,60,-0.02,0.01,9.79,normal
+S2,0,0.02,0.03,9.80,normal
+S2,20,0.04,-0.01,9.81,normal
+S3,0,1.45,-1.20,11.30,rattle_fault
+S3,20,-1.60,1.35,8.25,rattle_fault
+S3,40,1.52,-1.15,11.40,rattle_fault
+S4,0,1.38,-1.10,11.10,rattle_fault
+S4,20,-1.48,1.28,8.45,rattle_fault

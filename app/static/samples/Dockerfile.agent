@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+RUN useradd -m appuser
+WORKDIR /app
+COPY hitl_agent_service_starter.py .
+USER appuser
+CMD ["python3", "-m", "http.server", "8080"]

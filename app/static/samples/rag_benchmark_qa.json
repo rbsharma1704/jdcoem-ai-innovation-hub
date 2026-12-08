@@ -1,0 +1,20 @@
+[
+  {
+    "id": "qa_1",
+    "question": "What attendance percentage allows medical condonation?",
+    "ground_truth": "Between 65.0% and 74.9% with HOD-approved medical proof within 7 days.",
+    "source_clause": "Clause 4.1"
+  },
+  {
+    "id": "qa_2",
+    "question": "What is the maximum library overdue fine per book?",
+    "ground_truth": "Rs. 250 per book at Rs. 5/day past 14 days.",
+    "source_clause": "Clause 7.2"
+  },
+  {
+    "id": "qa_3",
+    "question": "What minimum CGPA qualifies for the 50% Merit-Cum-Means scholarship?",
+    "ground_truth": "At least 8.20 CGPA with zero active backlogs and income <= Rs. 8,00,000.",
+    "source_clause": "Clause 9.3"
+  }
+]

@@ -1,0 +1,6 @@
+:root {
+  --brand-primary: #2563eb;
+  --surface-bg: #f8fafc;
+  --ink-strong: #0f172a;   /* 16.7:1 contrast on #f8fafc - PASS AAA */
+  --ink-muted: #94a3b8;    /* AUDIT THIS! 2.4:1 contrast fails WCAG AA 4.5:1 */
+}

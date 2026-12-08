@@ -1,0 +1,9 @@
+student_id,attendance_wk4_pct,lab_submissions_wk4,campus_zone,hostel_resident,final_dropout_flag,post_exam_withdrawal_form_id
+STU01,88.0,4,Urban,0,0,NONE
+STU02,52.0,1,Rural,1,1,WD-901
+STU03,79.0,3,Rural,1,0,NONE
+STU04,45.0,1,Urban,0,1,WD-902
+STU05,91.0,4,Rural,0,0,NONE
+STU06,61.0,2,Urban,1,1,WD-903
+STU07,84.0,4,Rural,1,0,NONE
+STU08,58.0,2,Rural,0,1,WD-904

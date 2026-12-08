@@ -83,7 +83,17 @@ app.include_router(architecture.router)
 @app.get("/")
 def serve_home_ui(request: Request):
     """Serves the unified, mobile-first responsive web UI for all roles."""
-    return templates.TemplateResponse("index.html", {"request": request, "app_name": settings.APP_NAME})
+    import os
+    try:
+        js_m = int(os.path.getmtime("app/static/js/app.js"))
+        css_m = int(os.path.getmtime("app/static/css/styles.css"))
+        asset_version = f"4.4.{max(js_m, css_m)}"
+    except Exception:
+        asset_version = "4.4"
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request, "app_name": settings.APP_NAME, "asset_version": asset_version},
+    )
 
 @app.get("/portfolio/{user_id}", response_class=HTMLResponse)
 def serve_public_student_portfolio(user_id: str, db: Session = Depends(get_db)):

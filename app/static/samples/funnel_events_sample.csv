@@ -1,0 +1,5 @@
+step_name,users_count,device
+1_Landing_Visit,2000,Mobile
+2_Signup_Email,1100,Mobile
+3_OTP_Verify,410,Mobile
+4_Paid_Checkout,330,Mobile

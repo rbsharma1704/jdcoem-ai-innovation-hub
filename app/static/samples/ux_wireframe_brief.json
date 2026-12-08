@@ -1,0 +1,14 @@
+{
+  "project": "JDCOEM TechFest Pass Checkout",
+  "screens": [
+    "Hero & Pass Tiers",
+    "Team Details Form",
+    "Ticket QR Pass Receipt"
+  ],
+  "required_breakpoints_px": [
+    375,
+    768,
+    1280
+  ],
+  "wcag_min_target_px": 44
+}

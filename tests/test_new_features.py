@@ -43,46 +43,43 @@ def test_hod_analytics(client):
     assert "nba_po_attainment" in data
     assert data["department"]["code"] == "AIDS"
 
-def test_competency_assessment_quiz_flow(client):
-    from app.data.module_questions import MODULE_QUESTION_BANKS
+def test_competency_assessment_quiz_flow(client, db_session):
+    from app.models import StudentModuleProgress, ModuleToolEvidence
+    from tests.helpers import submit_all_module_tool_proofs, get_db_answer_map
+    db_session.query(ModuleToolEvidence).filter(
+        ModuleToolEvidence.student_id == "usr-std-01",
+        ModuleToolEvidence.module_id == "mod-core-01"
+    ).delete(synchronize_session=False)
+    db_session.query(StudentModuleProgress).filter(
+        StudentModuleProgress.student_id == "usr-std-01",
+        StudentModuleProgress.module_id == "mod-core-01"
+    ).delete(synchronize_session=False)
+    db_session.commit()
+
     headers = {"X-User-Id": "usr-std-01"}
 
     # 1. Quiz should be gated before submitting AI Tool Lab Evidence
-    locked_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers=headers)
+    locked_resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers=headers)
     assert locked_resp.status_code == 403
     assert locked_resp.json()["detail"]["code"] == "EVIDENCE_REQUIRED"
 
-    # 2. Submit valid AI Tool Proof-of-Work Lab
-    ev_resp = client.post(
-        "/api/v1/assessments/modules/mod-swe-01/submit-evidence",
-        headers=headers,
-        json={
-            "tool_used": "Cursor IDE",
-            "artifact_url": "https://github.com/arun-jdcoem/fastapi-rate-limiter-pr/pull/4",
-            "prompt_log": "@workspace trace middleware.py and refactor per-IP sliding window rate limiter enforcing HTTP 429 with Retry-After and Pydantic v2 validation.",
-            "bug_caught_and_fixed": "Cursor initially emitted Pydantic v1 @validator and omitted TTL eviction on old IP keys; switched to @field_validator and bounded cache eviction.",
-            "output_snippet": "pytest tests/test_ratelimit.py -v -> 8 passed, Branch Coverage 94%",
-            "reflection": "Learned how AST codebase mapping locates callers across routers and why TTL memory eviction prevents slow DoS exhaustion leaks on sliding-window middleware.",
-            "hours_spent": 3.0
-        }
-    )
-    assert ev_resp.status_code == 200, ev_resp.text
-    assert ev_resp.json()["data"]["quiz_unlocked"] is True
+    # 2. Submit valid AI Tool Proof-of-Work for ALL tools in mod-core-01
+    submit_all_module_tool_proofs(client, db_session, "mod-core-01", student_id="usr-std-01", assert_partial_locked=True)
 
-    # 3. Fetch randomized scenario quiz using student auth header
-    resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers=headers)
+    # 3. Fetch randomized comprehensive exam using student auth header
+    resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers=headers)
     assert resp.status_code == 200, resp.text
     quiz = resp.json()["data"]
-    assert len(quiz["questions"]) == 6
-    assert quiz["passing_score_percent"] == 83
+    assert len(quiz["questions"]) == 12
+    assert quiz["passing_score_percent"] == 70
     assert quiz["attempt_token"]
 
-    # Build real verified answers dynamically against module bank (options are shuffled!)
-    answer_lookup = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-01"]}
+    # Build real verified answers dynamically against DB question bank (options are shuffled!)
+    answer_lookup = get_db_answer_map(db_session, "mod-core-01")
     answers = {q["id"]: answer_lookup[q["id"]] for q in quiz["questions"]}
 
     sub_resp = client.post(
-        "/api/v1/assessments/modules/mod-swe-01/quiz-submit",
+        "/api/v1/assessments/modules/mod-core-01/quiz-submit",
         json={"answers": answers, "attempt_token": quiz["attempt_token"]},
         headers=headers
     )

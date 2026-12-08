@@ -1,0 +1,4 @@
+tier,customer_segment,count,annual_arpu_inr,total_inr_crore,primary_source_url
+TAM,All Indian Registered MSMEs,63000000,12000,75600,https://msme.gov.in/
+SAM,Urban GST-Registered Retail MSMEs,4200000,12000,5040,https://gstcouncil.gov.in/
+SOM_Yr1,Nagpur & Pune Paid Coaching Pilot,1200,12000,1.44,Direct Field Survey

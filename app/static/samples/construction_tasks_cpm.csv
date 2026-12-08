@@ -1,0 +1,6 @@
+task_id,task_name,duration_days,predecessor
+A,Excavation,4,
+B,Foundation PCC,3,A
+C,Plinth Beam Steel,6,B
+D,Masonry Bricks,5,B
+E,Roof Slab Formwork,7,C;D

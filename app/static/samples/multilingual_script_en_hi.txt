@@ -1,0 +1,2 @@
+[EN - 0:00] Welcome to JDCOEM AI Innovation Hub. In twelve practicals, you verify every output hands-on.
+[HI - 0:08] Har Ek Tool ke saath apna real project (ess-cue-ell / SQL aur A-P-I / API) khud test karke seekhein.

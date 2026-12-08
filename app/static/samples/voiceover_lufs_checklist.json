@@ -1,0 +1,6 @@
+{
+  "target_integrated_lufs": -14.0,
+  "max_true_peak_dbtp": -1.0,
+  "music_bed_ducking_db": -18.0,
+  "recommended_denoise_strength_pct": 65
+}

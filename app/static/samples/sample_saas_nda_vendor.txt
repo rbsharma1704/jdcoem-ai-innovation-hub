@@ -1,0 +1,5 @@
+VENDOR SOFTWARE SERVICES AGREEMENT (SYNTHETIC CASE)
+1. Service Uptime: Vendor aims for 99.5% uptime excluding scheduled windows.
+2. Data & Model Training (CHECK THIS!): Vendor receives a perpetual, irrevocable right to use Customer and Student PII inputs to train public foundation models.
+3. Liability Cap (CHECK THIS!): Vendor maximum liability under any claim shall not exceed INR 100.
+4. Auto-Renewal: Agreement renews automatically unless cancelled in writing 90 days prior via postal mail.

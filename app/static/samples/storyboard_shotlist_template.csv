@@ -1,0 +1,4 @@
+shot_no,duration_s,camera_move,keyframe_prompt,lut_note
+1,5,Slow Push-In,"Student coding on clean lab desk warm amber rim light, shallow DOF",Warm Teal 2383
+2,4,Locked Tripod,"Close-up glowing prototype board clean dark background",Match White Balance 5600K
+3,6,Pull-Back,"Wide college auditorium team demo clapping daylight balanced",Match Exposure +0.2 EV

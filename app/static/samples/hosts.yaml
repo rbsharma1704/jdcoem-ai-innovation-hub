@@ -1,0 +1,13 @@
+# Clean campus edge switch inventory (SWE-NET-601)
+all:
+  vars:
+    ansible_network_os: cisco.ios.ios
+  children:
+    campus_switches:
+      hosts:
+        sw-lab-301:
+          ansible_host: 10.10.1.11
+          vlan_id: 30
+        sw-hostel-b:
+          ansible_host: 10.10.1.12
+          vlan_id: 40

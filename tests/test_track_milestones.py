@@ -7,8 +7,8 @@ Verifies (isolated on test_ai_hub.db):
 4. Passing Mastery Assessment (>=83%) completes Milestone 1 and unlocks Milestone 2
 5. Failing Mastery Assessment (<83%) prevents milestone advancement and activates retake cooldown
 """
-from app.data.module_questions import MODULE_QUESTION_BANKS
-from app.models import StudentModuleProgress
+from app.models import StudentModuleProgress, ModuleToolEvidence
+from tests.helpers import submit_all_module_tool_proofs, get_db_answer_map
 
 
 def _submit_lab_proof(client, module_id: str, tool_used: str = "Cursor IDE", user_id: str = "usr-std-01"):
@@ -74,7 +74,8 @@ def test_track_enrollment(client):
 
     milestones = data["milestones"]
     assert len(milestones) == 6
-    assert milestones[0]["code"].startswith("DAML")
+    assert milestones[0]["code"] == "CORE-101"
+    assert milestones[4]["code"].startswith("DAML")
     assert milestones[0]["is_unlocked"] is True
 
 
@@ -91,30 +92,34 @@ def test_assessment_gated_milestone_progression(client, db_session):
         headers={"X-User-Id": "usr-std-01"}
     )
 
-    # Clean progress for std-01 on trk-01 milestones 1 & 2
+    # Clean progress for std-01 on computing common core milestones 1 & 2
+    db_session.query(ModuleToolEvidence).filter(
+        ModuleToolEvidence.student_id == "usr-std-01",
+        ModuleToolEvidence.module_id.in_(["mod-core-01", "mod-core-02"])
+    ).delete(synchronize_session=False)
     db_session.query(StudentModuleProgress).filter(
         StudentModuleProgress.student_id == "usr-std-01",
-        StudentModuleProgress.module_id.in_(["mod-swe-01", "mod-swe-02"])
+        StudentModuleProgress.module_id.in_(["mod-core-01", "mod-core-02"])
     ).delete(synchronize_session=False)
     db_session.commit()
 
     # 1. Attempting quiz without lab proof fails cleanly (403)
-    gate_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers={"X-User-Id": "usr-std-01"})
+    gate_resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers={"X-User-Id": "usr-std-01"})
     assert gate_resp.status_code == 403
 
-    # 2. Submit lab proof
-    _submit_lab_proof(client, "mod-swe-01", tool_used="GitHub Copilot")
+    # 2. Submit lab proofs for ALL tools in CORE-101
+    submit_all_module_tool_proofs(client, db_session, "mod-core-01", student_id="usr-std-01", assert_partial_locked=True)
 
-    # 3. Fetch randomized exam & solve all 6
-    q_resp = client.get("/api/v1/assessments/modules/mod-swe-01/quiz", headers={"X-User-Id": "usr-std-01"})
+    # 3. Fetch randomized 12-Q exam & solve all 12
+    q_resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers={"X-User-Id": "usr-std-01"})
     assert q_resp.status_code == 200, q_resp.text
     q_data = q_resp.json()["data"]
 
-    key_map = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-01"]}
+    key_map = get_db_answer_map(db_session, "mod-core-01")
     answers_pass = {q["id"]: key_map[q["id"]] for q in q_data["questions"]}
 
     quiz_resp = client.post(
-        "/api/v1/assessments/modules/mod-swe-01/quiz-submit",
+        "/api/v1/assessments/modules/mod-core-01/quiz-submit",
         json={"answers": answers_pass, "attempt_token": q_data["attempt_token"]},
         headers={"X-User-Id": "usr-std-01"}
     )
@@ -137,24 +142,24 @@ def test_assessment_gated_milestone_progression(client, db_session):
     assert j_data["milestones"][2]["is_unlocked"] is False
 
 
-def test_failing_assessment_does_not_unlock_next_milestone_and_triggers_cooldown(client):
-    """Verify failing Milestone 2 (<83%) prevents completion, activates retake cooldown, and withholds answer keys."""
-    # Submit tool proof for Milestone 2 so quiz opens
-    _submit_lab_proof(client, "mod-swe-02", tool_used="Semgrep")
+def test_failing_assessment_does_not_unlock_next_milestone_and_triggers_cooldown(client, db_session):
+    """Verify failing Milestone 2 (<80%) prevents completion, activates retake cooldown, and withholds answer keys."""
+    # Submit all tool proofs for Milestone 2 so quiz opens
+    submit_all_module_tool_proofs(client, db_session, "mod-core-02", student_id="usr-std-01")
 
-    q_resp = client.get("/api/v1/assessments/modules/mod-swe-02/quiz", headers={"X-User-Id": "usr-std-01"})
+    q_resp = client.get("/api/v1/assessments/modules/mod-core-02/quiz", headers={"X-User-Id": "usr-std-01"})
     assert q_resp.status_code == 200, q_resp.text
     q_data = q_resp.json()["data"]
 
     # Pick wrong option text explicitly for every question
-    key_map = {q["id"]: q["correct_answer"] for q in MODULE_QUESTION_BANKS["mod-swe-02"]}
+    key_map = get_db_answer_map(db_session, "mod-core-02")
     answers_fail = {}
     for q in q_data["questions"]:
         wrong_opt = next(o for o in q["options"] if o != key_map[q["id"]])
         answers_fail[q["id"]] = wrong_opt
 
     quiz_resp = client.post(
-        "/api/v1/assessments/modules/mod-swe-02/quiz-submit",
+        "/api/v1/assessments/modules/mod-core-02/quiz-submit",
         json={"answers": answers_fail, "attempt_token": q_data["attempt_token"]},
         headers={"X-User-Id": "usr-std-01"}
     )
@@ -171,7 +176,7 @@ def test_failing_assessment_does_not_unlock_next_milestone_and_triggers_cooldown
         assert "explanation" not in item
 
     # Immediate retry should be blocked by 429 cooldown
-    retry_resp = client.get("/api/v1/assessments/modules/mod-swe-02/quiz", headers={"X-User-Id": "usr-std-01"})
+    retry_resp = client.get("/api/v1/assessments/modules/mod-core-02/quiz", headers={"X-User-Id": "usr-std-01"})
     assert retry_resp.status_code == 429
     assert retry_resp.json()["detail"]["code"] == "COOLDOWN_ACTIVE"
 

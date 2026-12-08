@@ -1,0 +1,7 @@
+split,attendance_wk4,pred_prob,actual_dropout
+reference,85.0,0.12,0
+reference,78.0,0.18,0
+reference,54.0,0.79,1
+current,51.0,0.22,1
+current,48.0,0.19,1
+current,56.0,0.25,1

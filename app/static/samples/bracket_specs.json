@@ -1,0 +1,8 @@
+{
+  "part_name": "Sensor L-Bracket",
+  "arm_length_mm": 80,
+  "width_mm": 40,
+  "thickness_mm": 4.0,
+  "bolt_hole_dia_mm": 6.2,
+  "min_wall_thickness_mm": 1.5
+}

@@ -1,0 +1,4 @@
+month,new_customers,churn_pct,arpu_inr,cogs_pct,cac_inr
+M1,25,8.0,1500,20,3000
+M2,35,6.0,1500,20,2800
+M3,50,5.0,1500,20,2500

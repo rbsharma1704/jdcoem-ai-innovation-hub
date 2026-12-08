@@ -1,0 +1,18 @@
+{
+  "groups": {
+    "group:students": ["std1@jdcoem.ac.in", "std2@jdcoem.ac.in"],
+    "group:ops": ["admin@jdcoem.ac.in"]
+  },
+  "acls": [
+    {
+      "action": "accept",
+      "src": ["group:students"],
+      "dst": ["10.10.1.50:8001"]
+    },
+    {
+      "action": "accept",
+      "src": ["group:ops"],
+      "dst": ["10.10.1.50:22", "10.10.1.50:8001"]
+    }
+  ]
+}

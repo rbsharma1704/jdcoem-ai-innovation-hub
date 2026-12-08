@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User, Cohort, RoleAssignment, Department
+from app.models import User, Cohort, RoleAssignment, Department, StudentTrackSelection, Track, Specialization
 from app.security import get_current_user, ROLE_STUDENT
 
 router = APIRouter(prefix="/api/v1", tags=["Identity & Profile"])
@@ -119,6 +119,12 @@ def get_my_profile(
         }
 
     dept = db.query(Department).filter(Department.id == current_user.department_id).first()
+    active_sel = db.query(StudentTrackSelection).filter(
+        StudentTrackSelection.student_id == current_user.id,
+        StudentTrackSelection.status == "active"
+    ).order_by(StudentTrackSelection.selected_at.desc()).first()
+    active_track = db.query(Track).filter(Track.id == active_sel.track_id).first() if active_sel else None
+    active_spec = db.query(Specialization).filter(Specialization.id == active_sel.specialization_id).first() if (active_sel and active_sel.specialization_id) else None
 
     return {
         "data": {
@@ -129,6 +135,11 @@ def get_my_profile(
             "department_id": current_user.department_id,
             "department_name": dept.name if dept else "General",
             "department_code": dept.code if dept else "GEN",
+            "current_semester": getattr(current_user, "current_semester", 3) or 3,
+            "active_track_id": active_track.id if active_track else None,
+            "active_track_name": active_track.name if active_track else None,
+            "active_specialization_id": active_spec.id if active_spec else None,
+            "active_specialization_name": active_spec.name if active_spec else None,
             "roles": roles,
             "active_cohort": cohort_data
         }

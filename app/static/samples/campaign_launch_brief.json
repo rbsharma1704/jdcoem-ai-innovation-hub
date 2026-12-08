@@ -1,0 +1,10 @@
+{
+  "campaign": "JDCOEM TechFest 2026 Launch",
+  "deliverables": {
+    "brand_tokens": "tokens.json (WCAG AA >= 4.5:1)",
+    "prototype_ui": "375px / 768px / 1280px responsive",
+    "video_reel": "30s 1080p color-matched DaVinci cut",
+    "audio_master": "-14.0 LUFS EN/HI dub",
+    "webgl_hero": "<5MB glTF + Three.js DPR<=2"
+  }
+}

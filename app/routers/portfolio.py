@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User, Department, StudentProject, ProjectKit, ToolUseEvidence, ToolCatalog, SkillPassport
+from app.models import User, Department, StudentProject, ProjectKit, ToolUseEvidence, ToolCatalog, SkillPassport, StudentTrackSelection, Track, Specialization
 
 router = APIRouter(prefix="/api/v1/public", tags=["Public Student Portfolio & AI Resume Builder"])
 
@@ -94,6 +94,15 @@ def get_public_portfolio(user_id: str, db: Session = Depends(get_db)):
     raw_hash_str = f"{user.id}-{user.institutional_id}-{len(projects_list)}-JDCOEM-ISO42001"
     verification_hash = hashlib.sha256(raw_hash_str.encode()).hexdigest()
 
+    active_sel = db.query(StudentTrackSelection).filter(
+        StudentTrackSelection.student_id == user.id,
+        StudentTrackSelection.status == "active"
+    ).order_by(StudentTrackSelection.selected_at.desc()).first()
+    active_track = db.query(Track).filter(Track.id == active_sel.track_id).first() if active_sel else None
+    active_spec = db.query(Specialization).filter(Specialization.id == active_sel.specialization_id).first() if (active_sel and active_sel.specialization_id) else None
+    cur_sem = getattr(user, "current_semester", 3) or 3
+    spec_label = active_spec.name if active_spec else (active_track.name if active_track else "AI Software Engineering")
+
     return {
         "data": {
             "student_profile": {
@@ -104,7 +113,9 @@ def get_public_portfolio(user_id: str, db: Session = Depends(get_db)):
                 "institution": "JD College of Engineering and Management (An Autonomous Institute)",
                 "department": dept_name,
                 "branch": branch_code,
-                "semester": "Semester 3 (AI & Machine Learning Cohort)",
+                "semester": f"Semester {cur_sem} (AI Innovation Hub Cohort)",
+                "track": active_track.name if active_track else "AI-assisted Software Development",
+                "specialization": spec_label,
                 "academic_year": "2026-2027",
                 "competency_score": 94,
                 "status": "Level 600 (Job-Ready Portfolio Candidate)"
@@ -142,7 +153,7 @@ def get_student_resume_data(user_id: str, db: Session = Depends(get_db)):
         "data": {
             "header": {
                 "name": s["name"],
-                "title": f"AI Software Engineer | B.Tech {s['branch']}",
+                "title": f"{s.get('specialization', 'AI Engineer')} | B.Tech {s['branch']}",
                 "email": s["email"],
                 "roll_no": s["roll_no"],
                 "location": "Nagpur, Maharashtra, India",

@@ -30,13 +30,37 @@ class UserProfile(UserBase):
     roles: List[str] = []
 
 # Tracks & Modules
+class SpecializationOut(BaseModel):
+    id: str
+    track_id: str
+    code: str
+    name: str
+    description: str
+    branch_scope: List[str] = ["ALL"]
+    is_default: bool = False
+    target_roles: List[dict] = []
+    certifications: List[dict] = []
+    ai_tools_stack: List[dict] = []
+    display_order: int = 1
+    status: str = "published"
+
+class SpecializationSelectRequest(BaseModel):
+    track_id: Optional[str] = None
+    specialization_id: str
+    cohort_id: Optional[str] = None
+
 class ModuleOut(BaseModel):
     id: str
     track_id: Optional[str] = None
+    specialization_id: Optional[str] = None
+    common_group: Optional[str] = None
+    branch_scope: List[str] = ["ALL"]
     code: str
     title: str
     description: str
     stage: Optional[str] = "Beginner"
+    target_semester: Optional[int] = 2
+    semester_label: Optional[str] = "Semester 2"
     prerequisites: Optional[str] = "None — Open to all semesters and skill levels"
     estimated_duration: Optional[str] = "8-12 Hours (Self-paced)"
     learning_outcomes: Optional[str] = None
@@ -55,7 +79,12 @@ class ModuleCreate(BaseModel):
     code: str
     title: str
     description: str
+    specialization_id: Optional[str] = None
+    common_group: Optional[str] = None
+    branch_scope: Optional[List[str]] = ["ALL"]
     stage: Optional[str] = "Beginner"
+    target_semester: Optional[int] = 2
+    semester_label: Optional[str] = None
     prerequisites: Optional[str] = "None — Open to all semesters and skill levels"
     estimated_duration: Optional[str] = "8-12 Hours (Self-paced)"
     learning_outcomes: Optional[str] = None
@@ -70,7 +99,12 @@ class ModuleCreate(BaseModel):
 class ModuleUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
+    specialization_id: Optional[str] = None
+    common_group: Optional[str] = None
+    branch_scope: Optional[List[str]] = None
     stage: Optional[str] = None
+    target_semester: Optional[int] = None
+    semester_label: Optional[str] = None
     prerequisites: Optional[str] = None
     estimated_duration: Optional[str] = None
     learning_outcomes: Optional[str] = None
@@ -99,6 +133,8 @@ class TrackOut(BaseModel):
     effective_from: Optional[datetime] = None
     target_roles: List[dict] = []
     certifications: List[dict] = []
+    specializations: List[SpecializationOut] = []
+    common_core_modules: List[ModuleOut] = []
     modules: List[ModuleOut] = []
 
 # Tools
@@ -127,6 +163,8 @@ class TrackSelect(BaseModel):
 # Projects
 class ProjectKitCreate(BaseModel):
     track_id: Optional[str] = None
+    specialization_id: Optional[str] = None
+    branch_scope: Optional[List[str]] = ["ALL"]
     title: str
     domain: str
     beneficiary: str
@@ -145,6 +183,8 @@ class ProjectKitValidate(BaseModel):
 class ProjectKitOut(BaseModel):
     id: str
     track_id: Optional[str] = None
+    specialization_id: Optional[str] = None
+    branch_scope: List[str] = ["ALL"]
     title: str
     domain: str
     beneficiary: str
@@ -253,7 +293,7 @@ class SupportTicketCreate(BaseModel):
 
 # Meaningful Module Roadmap, Lab Proof-of-Work & Assessment Rigor
 class ChecklistStepUpdate(BaseModel):
-    phase_key: str # phase_1, phase_2, phase_3, phase_4
+    phase_key: str # phase_1..phase_4 or cp_1..cp_N
     completed: bool = True
 
 class ModuleEvidenceSubmitRequest(BaseModel):
@@ -268,3 +308,92 @@ class ModuleEvidenceSubmitRequest(BaseModel):
 class FacultyModuleEvidenceReview(BaseModel):
     decision: str # verify, request_revision
     feedback: Optional[str] = None
+
+
+class FacultyQuestionCreate(BaseModel):
+    question: str = Field(..., min_length=15)
+    options: List[str] = Field(..., min_length=3, max_length=6)
+    correct_answer: str = Field(..., min_length=1)
+    explanation: str = Field(..., min_length=15)
+    concept_hint: Optional[str] = ""
+    difficulty: str = Field(default="applied")
+    question_type: str = Field(default="concept_mastery")
+    tool_focus: str = Field(default="Applied Lab")
+    audit_status: str = Field(default="audited_approved")
+    audit_notes: Optional[str] = None
+    is_active: bool = True
+
+
+class FacultyQuestionUpdate(BaseModel):
+    question: Optional[str] = Field(default=None, min_length=15)
+    options: Optional[List[str]] = Field(default=None, min_length=3, max_length=6)
+    correct_answer: Optional[str] = None
+    explanation: Optional[str] = Field(default=None, min_length=10)
+    concept_hint: Optional[str] = None
+    difficulty: Optional[str] = None
+    question_type: Optional[str] = None
+    tool_focus: Optional[str] = None
+    is_active: Optional[bool] = None
+    audit_status: Optional[str] = None
+    audit_notes: Optional[str] = None
+
+
+class FacultyQuestionAuditRequest(BaseModel):
+    audit_status: str # audited_approved, needs_revision, unreviewed
+    audit_notes: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+# v4.3 Production-Ready Spec Schemas
+class ChoiceSlotSelectionRequest(BaseModel):
+    slot_id: str
+    chosen_tool: str
+
+
+class GoldWalkthroughSubmit(BaseModel):
+    media_url: str = Field(..., min_length=10)
+    language: str = Field(default="en")
+    notes: Optional[str] = None
+
+
+class HintLadderRequest(BaseModel):
+    lesson_id: str = "lesson_1"
+    step: int = Field(default=1, ge=1, le=3)
+    student_question: Optional[str] = None
+
+
+class PreFlightCheckV43Request(BaseModel):
+    artifact_url: str = Field(..., min_length=8)
+    reflection: str = Field(default="")
+    tool_used: str = Field(default="")
+    creative_manifest_complete: bool = True
+    contrast_ok: bool = True
+    ai_disclosure_added: bool = True
+
+
+class PortfolioJurySubmitRequest(BaseModel):
+    scores: dict # 5 criteria -> int 1..4
+    juror_2_id: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class BlackoutWindowCreate(BaseModel):
+    title: str = Field(..., min_length=3)
+    window_type: str = Field(default="cie")
+    start_date: str
+    end_date: str
+    pause_timers: bool = True
+
+
+class OnboardingPledgeSubmit(BaseModel):
+    privacy_notice_accepted: bool = True
+    integrity_pledge_accepted: bool = True
+    preferred_language: str = Field(default="en")
+
+
+class WarmUpCompleteRequest(BaseModel):
+    notes: Optional[str] = None
+
+
+class LessonQuizSubmitRequest(BaseModel):
+    answers: dict = Field(default_factory=dict)  # {question_id: selected_option_text}

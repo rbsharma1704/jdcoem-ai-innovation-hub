@@ -1,0 +1,4 @@
+scenario,monthly_revenue_inr,monthly_burn_inr,starting_cash_inr,runway_months
+Base,180000,240000,1500000,25.0
+Downside,95000,250000,1500000,9.7
+Upside,310000,250000,1500000,Cash_Positive

@@ -1,0 +1,16 @@
+order_id,order_date,city,category,product_name,qty,unit_price_inr,discount_pct,line_total_inr
+ORD-2001,2026-02-01,Nagpur,Electronics,USB-C Hub 6-in-1,2,1299.00,10,2338.20
+ORD-2002,2026-02-01,Nagpur,Electronics,Wireless Mouse,1,699.00,0,699.00
+ORD-2003,2026-02-02,Pune,Stationery,Engineering Grid Notebook,5,149.00,5,707.75
+ORD-2004,2026-02-02,Pune,Accessories,Laptop Cooling Stand,1,899.00,15,764.15
+ORD-2005,2026-02-03,Mumbai,Electronics,Mechanical Keycaps,2,1450.00,10,2610.00
+ORD-2006,2026-02-03,Mumbai,Accessories,Braided Type-C Cable,3,249.50,,748.50
+ORD-2007,2026-02-04,Amravati,Electronics,LED Desk Lamp,1,950.00,10,855.00
+ORD-2008,2026-02-04,Wardha,Books,Clean Python Handbook,2,540.00,0,1080.00
+ORD-2009,2026-02-05,,Stationery,Whiteboard Markers (4),3,160.00,0,480.00
+ORD-2010,2026-02-05,Pune,Electronics,Portable SSD 500GB,1,4299.00,10,3869.10
+ORD-2011,2026-02-06,Nagpur,Accessories,Phone Tripod Mini,2,399.00,,798.00
+ORD-2012,2026-02-06,Nashik,Electronics,Smart Plug 16A,2,799.00,5,1518.10
+ORD-2013,2026-02-07,Mumbai,Books,SQL & Data Contracts Guide,2,620.00,5,1178.00
+ORD-2014,2026-02-07,Nagpur,Electronics,Webcam 1080p,1,2199.00,10,1979.10
+ORD-2015,2026-02-08,Pune,Stationery,Drawing Compass Set,2,340.00,0,680.00

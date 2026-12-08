@@ -1,0 +1,8 @@
+{
+  "force_N": 650.0,
+  "lever_arm_mm": 120.0,
+  "section_b_mm": 25.0,
+  "section_h_mm": 8.0,
+  "yield_strength_mpa": 250.0,
+  "required_safety_factor": 2.0
+}

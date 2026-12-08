@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CampusMart Student Order &amp; Portal</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 1rem; background: #f8fafc; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; }
+    label { display: block; font-weight: 600; margin-top: 0.75rem; }
+    input { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border: 1px solid #94a3b8; border-radius: 6px; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: 0.6rem 1rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .msg { margin-top: 0.85rem; padding: 0.6rem; border-radius: 6px; font-weight: 600; display: none; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>CampusMart Quick Order</h1>
+    <form id="orderForm">
+      <label for="buyerName">Student Name</label>
+      <input id="buyerName" name="buyerName" placeholder="Enter your name" />
+
+      <label for="itemQty">Quantity</label>
+      <input id="itemQty" name="itemQty" type="number" value="1" />
+
+      <label for="unitPrice">Unit Price (INR)</label>
+      <input id="unitPrice" name="unitPrice" type="number" value="250" />
+
+      <button type="submit">Calculate Order Total</button>
+    </form>
+    <div id="statusMsg" class="msg" role="status"></div>
+  </div>
+  <script>
+    document.getElementById("orderForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const name = document.getElementById("buyerName").value.trim();
+      const qty = Number(document.getElementById("itemQty").value);
+      const price = Number(document.getElementById("unitPrice").value);
+      const out = document.getElementById("statusMsg");
+      if (!name) {
+        out.className = "msg err";
+        out.textContent = "Error: Student Name is required.";
+        return;
+      }
+      if (!qty || qty <= 0 || price <= 0) {
+        out.className = "msg err";
+        out.textContent = "Error: Quantity and Price must be greater than 0.";
+        return;
+      }
+      const total = qty * price;
+      const shipping = total >= 500 ? "Free Shipping" : "Rs. 40 Shipping";
+      out.className = "msg ok";
+      out.textContent = `Order Confirmed for ${name}: Rs. ${total} (${shipping})`;
+    });
+  </script>
+</body>
+</html>

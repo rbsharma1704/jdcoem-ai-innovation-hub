@@ -1,0 +1,5 @@
+{# Jinja2 switch VLAN template (SWE-NET-601) #}
+{% for vlan in vlans %}
+vlan {{ vlan.id }}
+  name {{ vlan.name }}
+{% endfor %}

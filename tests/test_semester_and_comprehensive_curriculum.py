@@ -1,13 +1,8 @@
 """
-Tests for Semester-Wise Curriculum Progression and 15-20 AI Tools Stack per Track.
-Verifies that:
-1. All 6 centrally fixed tracks provide at least 15-20 premier AI tools in their tools stack.
-2. All 36 modules are structured from Semester 2 through Semester 7 (Autonomous Engineering Curriculum).
-3. The Track Journey API and Tracks API serialize target_semester and semester_label properly.
+Tests for Semester-Wise Curriculum Progression, Common Sem 2-4 Core,
+Sem 5-7 Specializations, and AI Tools Stacks.
 """
-import pytest
-from app.models import Track, Module
-from app.data.all_tracks_comprehensive_curriculum import TRACK_AI_TOOLS_STACKS, SEMESTER_MAPPING
+from app.models import Module, Specialization
 
 
 def test_each_track_has_at_least_15_to_20_curated_ai_tools(client):
@@ -22,7 +17,6 @@ def test_each_track_has_at_least_15_to_20_curated_ai_tools(client):
         assert len(tools_stack) >= 15, f"Track {trk['id']} has fewer than 15 AI tools: {len(tools_stack)}"
         assert len(tools_stack) == 20, f"Expected 20 AI tools for {trk['id']}, found {len(tools_stack)}"
 
-        # Validate structure of tool entries
         for tool in tools_stack:
             assert "name" in tool and tool["name"]
             assert "category" in tool and tool["category"]
@@ -31,18 +25,20 @@ def test_each_track_has_at_least_15_to_20_curated_ai_tools(client):
             assert "tier" in tool and tool["tier"]
 
 
-def test_all_36_modules_mapped_to_semesters_2_through_7(client, db_session):
-    """Verify each module has target_semester (2..7) and proper semester_label."""
-    modules = db_session.query(Module).all()
-    assert len(modules) == 36
+def test_all_published_modules_mapped_to_semesters_2_through_7(client, db_session):
+    """Verify every published module & specialization pathway maps cleanly across Semesters 2-7."""
+    modules = db_session.query(Module).filter(Module.status == "published").all()
+    assert len(modules) >= 42
 
     for mod in modules:
         assert mod.target_semester is not None, f"Module {mod.code} has null target_semester"
-        assert 2 <= mod.target_semester <= 7, f"Module {mod.code} has out-of-range target_semester: {mod.target_semester}"
-        expected_label = f"Semester {mod.target_semester}"
-        assert mod.semester_label == expected_label, f"Module {mod.code} label mismatch: {mod.semester_label} != {expected_label}"
+        if mod.id == "mod-onboard-00":
+            assert mod.target_semester == 1
+        else:
+            assert 2 <= mod.target_semester <= 7, f"Module {mod.code} has out-of-range target_semester: {mod.target_semester}"
+            expected_label = f"Semester {mod.target_semester}"
+            assert mod.semester_label == expected_label, f"Module {mod.code} label mismatch: {mod.semester_label} != {expected_label}"
 
-    # Also verify via API serialization
     resp = client.get("/api/v1/tracks")
     assert resp.status_code == 200
     tracks = resp.json()["data"]
@@ -53,9 +49,14 @@ def test_all_36_modules_mapped_to_semesters_2_through_7(client, db_session):
         for m in trk["modules"]:
             assert m["semester_label"] == f"Semester {m['target_semester']}"
 
+        # Verify every specialization provides Sem 5, 6, 7
+        for sp in trk.get("specializations", []):
+            sp_sems = [m["target_semester"] for m in sp.get("modules", [])]
+            assert sp_sems == [5, 6, 7], f"Specialization {sp['code']} modules not [5, 6, 7]: {sp_sems}"
+
 
 def test_track_journey_includes_semester_progression(client):
-    """Verify that student journey milestones include semester metadata."""
+    """Verify that student journey milestones include semester metadata and Common Core flags."""
     resp = client.get("/api/v1/tracks/my-journey?track_id=trk-01", headers={"X-User-Id": "usr-std-01"})
     assert resp.status_code == 200
     data = resp.json()["data"]
@@ -65,3 +66,4 @@ def test_track_journey_includes_semester_progression(client):
     for idx, m in enumerate(milestones, start=2):
         assert m.get("target_semester") == idx
         assert m.get("semester_label") == f"Semester {idx}"
+        assert m.get("is_common_core") is (idx <= 4)

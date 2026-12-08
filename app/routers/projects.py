@@ -3,12 +3,13 @@ Central Project Bank Router.
 Handles project kit discovery, drafting, departmental validation, and publishing workflow.
 Draft -> Departmental Validation -> Published -> Archived.
 """
+import json
 from typing import Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import ProjectKit, User, Track
+from app.models import ProjectKit, User, Track, Specialization
 from app.schemas import ProjectKitCreate, ProjectKitValidate, ProjectKitOut
 from app.security import (
     get_current_user, require_role, log_audit_event,
@@ -18,16 +19,28 @@ from app.security import (
 
 router = APIRouter(prefix="/api/v1/projects", tags=["Project Bank"])
 
+def _parse_scope(raw: Optional[str]) -> list:
+    if not raw:
+        return ["ALL"]
+    try:
+        val = json.loads(raw)
+        return val if isinstance(val, list) else ["ALL"]
+    except Exception:
+        return ["ALL"]
+
+
 @router.get("")
 def list_projects(
     domain: Optional[str] = Query(None, description="Filter by domain: Software, Data, Automation, Engineering, Business, Creative"),
     difficulty: Optional[int] = Query(None, description="Filter by difficulty level: 1 to 5"),
     track_id: Optional[str] = Query(None, description="Filter by track ID"),
+    specialization_id: Optional[str] = Query(None, description="Filter by specialization ID"),
+    branch: Optional[str] = Query(None, description="Filter by branch code e.g. EXTC, CIVIL, EE, MECH"),
     search: Optional[str] = Query(None, description="Search keyword in title, problem, or beneficiary"),
     status_filter: Optional[str] = Query("published", alias="status", description="Status: published, pending_validation, draft"),
     db: Session = Depends(get_db)
 ):
-    """Returns projects from the Central Project Bank with cross-disciplinary search."""
+    """Returns projects from the Central Project Bank with track, specialization, and branch filtering."""
     query = db.query(ProjectKit)
     
     if status_filter:
@@ -38,6 +51,8 @@ def list_projects(
         query = query.filter(ProjectKit.difficulty_level == difficulty)
     if track_id:
         query = query.filter(ProjectKit.track_id == track_id)
+    if specialization_id:
+        query = query.filter(ProjectKit.specialization_id == specialization_id)
     if search:
         query = query.filter(
             (ProjectKit.title.ilike(f"%{search}%")) |
@@ -46,11 +61,27 @@ def list_projects(
         )
 
     kits = query.all()
+    if branch:
+        b_norm = branch.strip().upper()
+        if b_norm in ("ETC", "ECE"):
+            b_norm = "EXTC"
+        kits = [
+            k for k in kits
+            if b_norm in [s.upper() for s in _parse_scope(getattr(k, "branch_scope", None))]
+            or "ALL" in [s.upper() for s in _parse_scope(getattr(k, "branch_scope", None))]
+        ]
+
+    specs_map = {s.id: s.name for s in db.query(Specialization).all()}
+    tracks_map = {t.id: t.name for t in db.query(Track).all()}
+
     results = [
         {
             "id": k.id,
             "track_id": k.track_id,
-            "track_name": db.query(Track).filter(Track.id == k.track_id).first().name if k.track_id else "General",
+            "track_name": tracks_map.get(k.track_id, "General"),
+            "specialization_id": getattr(k, "specialization_id", None),
+            "specialization_name": specs_map.get(getattr(k, "specialization_id", None)),
+            "branch_scope": _parse_scope(getattr(k, "branch_scope", None)),
             "title": k.title,
             "domain": k.domain,
             "beneficiary": k.beneficiary,
@@ -117,6 +148,8 @@ def draft_project_kit(
     """
     kit = ProjectKit(
         track_id=payload.track_id,
+        specialization_id=payload.specialization_id,
+        branch_scope=json.dumps(payload.branch_scope or ["ALL"]),
         title=payload.title,
         domain=payload.domain,
         beneficiary=payload.beneficiary,

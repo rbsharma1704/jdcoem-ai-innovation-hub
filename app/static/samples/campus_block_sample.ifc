@@ -1,0 +1,17 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+FILE_NAME('campus_block_sample.ifc','2026-12-07T10:00:00',('JDCOEM'),('Civil Lab'),'IfcOpenShell','OpenBIM','');
+FILE_SCHEMA(('IFC2X3'));
+ENDSEC;
+DATA;
+#1=IFCPERSON($,$,'Student',$,$,$,$,$);
+#2=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#3=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);
+#4=IFCUNITASSIGNMENT((#2,#3));
+#5=IFCPROJECT('0x01',$,'JDCOEM Block',$,$,$,$,$,#4);
+#6=IFCCOLUMN('col_c1',$,'C1 300x450 M25',$,'Width=0.30m Depth=0.45m Height=3.50m Vol=0.4725m3',$,$,$);
+#7=IFCCOLUMN('col_c2',$,'C2 300x450 M25',$,'Width=0.30m Depth=0.45m Height=3.50m Vol=0.4725m3',$,$,$);
+#8=IFCBEAM('beam_b1',$,'B1 250x400 M25',$,'Width=0.25m Depth=0.40m Length=5.00m Vol=0.5000m3',$,$,$);
+ENDSEC;
+END-ISO-10303-21;

@@ -1,0 +1,20 @@
+{
+  "framework": "India DPDP Act 2023 Student Checklist",
+  "items": [
+    {
+      "id": "dpdp_1",
+      "rule": "Itemized plain-English notice stating exact purpose of collecting phone/email",
+      "status": "REQUIRED"
+    },
+    {
+      "id": "dpdp_2",
+      "rule": "Unchecked opt-in box (zero dark-pattern pre-ticked consent)",
+      "status": "REQUIRED"
+    },
+    {
+      "id": "dpdp_3",
+      "rule": "1-click Withdraw Consent & Data Erasure path + Grievance Officer contact",
+      "status": "REQUIRED"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ Implements the 19 November 2026 change control and PostgreSQL-ready schema.
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Text, Integer, Float, Boolean, DateTime, ForeignKey, Enum, JSON
+    Column, String, Text, Integer, Float, Boolean, DateTime, ForeignKey, Enum, JSON, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -27,6 +27,7 @@ class User(Base):
     display_name = Column(String(100), nullable=False)
     email = Column(String(120), unique=True, nullable=False)
     department_id = Column(String(36), ForeignKey("departments.id"), nullable=True)
+    current_semester = Column(Integer, default=3) # 1..8
     moodle_user_id = Column(String(50), nullable=True, unique=True)
     status = Column(String(20), default="active") # active, inactive, suspended
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -74,11 +75,34 @@ class Track(Base):
     certifications = Column(Text, default="[]") # JSON array of {name, issuer, url, level}
 
     modules = relationship("Module", back_populates="track", cascade="all, delete-orphan", order_by="Module.display_order")
+    specializations = relationship("Specialization", back_populates="track", cascade="all, delete-orphan", order_by="Specialization.display_order")
+
+class Specialization(Base):
+    """Sem 5-7 specializations under a centrally curated Track (with optional branch recommendation)."""
+    __tablename__ = "specializations"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    track_id = Column(String(36), ForeignKey("tracks.id"), nullable=False)
+    code = Column(String(40), unique=True, nullable=False)
+    name = Column(String(150), nullable=False)
+    description = Column(Text, nullable=False)
+    branch_scope = Column(Text, default='["ALL"]') # JSON array of recommended branch codes e.g. ["EXTC"], ["CIVIL"], ["ALL"]
+    is_default = Column(Boolean, default=False)
+    target_roles = Column(Text, default="[]") # JSON array of {title, salary_lpa, description, key_differentiator}
+    certifications = Column(Text, default="[]") # JSON array of {name, issuer, url, level}
+    ai_tools_stack = Column(Text, default="[]") # JSON array of specialization-specific AI tools
+    display_order = Column(Integer, default=1)
+    status = Column(String(20), default="published")
+
+    track = relationship("Track", back_populates="specializations")
+    modules = relationship("Module", back_populates="specialization", order_by="Module.display_order")
 
 class Module(Base):
     __tablename__ = "modules"
     id = Column(String(36), primary_key=True, default=generate_uuid)
     track_id = Column(String(36), ForeignKey("tracks.id"), nullable=False)
+    specialization_id = Column(String(36), ForeignKey("specializations.id"), nullable=True) # NULL for Sem 2-4 Common Core
+    common_group = Column(String(50), nullable=True) # e.g. COMPUTING_COMMON (Tracks 1-3 Sem 2-4), CORE_ENG_COMMON (Track 4 Sem 2-4)
+    branch_scope = Column(Text, default='["ALL"]')
     code = Column(String(30), nullable=False)
     title = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
@@ -98,8 +122,16 @@ class Module(Base):
     display_order = Column(Integer, default=1)
     version = Column(Integer, default=1)
     status = Column(String(20), default="published")
+    curriculum_version_id = Column(String(30), default="v2026.1")
+    assessment_profile = Column(String(30), default="code_exam")  # code_exam, hybrid_exam, portfolio_jury, onboarding
+    bloom_level = Column(String(20), default="L3-L4")
+    co_po_mapping = Column(String(120), default="CO1, CO2 -> PO1, PO3, PO5")
+    choice_slots_json = Column(Text, default="[]")
+    plain_english_hook = Column(Text, nullable=True)
+    where_this_gets_you_hired_json = Column(Text, default="{}")
 
     track = relationship("Track", back_populates="modules")
+    specialization = relationship("Specialization", back_populates="modules")
 
 class StudentModuleProgress(Base):
     """Self-paced student progress tracking across track modules (independent of semester)."""
@@ -126,6 +158,17 @@ class StudentModuleProgress(Base):
     quiz_started_at = Column(DateTime, nullable=True)
     quiz_nonce = Column(String(64), nullable=True)
     quiz_history = Column(Text, default="[]")
+    attempt_question_snapshot_json = Column(Text, nullable=True)
+    seen_question_ids_json = Column(Text, default="[]")
+    gold_status = Column(String(20), default="not_started")  # not_started, submitted, awarded
+    gold_media_url = Column(String(255), nullable=True)
+    gold_submitted_at = Column(DateTime, nullable=True)
+    selected_choice_slots_json = Column(Text, default="{}")
+    warm_up_completed = Column(Boolean, default=False)
+    audit_tier = Column(String(10), default="A0")  # A0, A1, A2, A3, A4
+    coach_state = Column(String(40), default="draft")  # draft, ci_pending, ci_failed, demonstrated, flagged_for_audit, faculty_verified, ci_verified, revoked, appeal_requested
+    similarity_tier = Column(Integer, default=0)  # 0..3
+    similarity_signals_json = Column(Text, default="[]")
     faculty_feedback = Column(Text, nullable=True)
     verified_by = Column(String(36), nullable=True)
     verified_at = Column(DateTime, nullable=True)
@@ -165,12 +208,13 @@ class FoundationAttempt(Base):
     verified_at = Column(DateTime, default=datetime.utcnow)
 
 class StudentTrackSelection(Base):
-    """Primary track selection per student per semester; historical records preserved on switch."""
+    """Primary track & Sem 5-7 specialization selection per student per semester; historical records preserved on switch."""
     __tablename__ = "student_track_selections"
     id = Column(String(36), primary_key=True, default=generate_uuid)
     student_id = Column(String(36), ForeignKey("users.id"), nullable=False)
     cohort_id = Column(String(36), ForeignKey("cohorts.id"), nullable=False)
     track_id = Column(String(36), ForeignKey("tracks.id"), nullable=False)
+    specialization_id = Column(String(36), ForeignKey("specializations.id"), nullable=True)
     selected_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String(20), default="active") # active, superseded
 
@@ -178,6 +222,8 @@ class ProjectKit(Base):
     __tablename__ = "project_kits"
     id = Column(String(36), primary_key=True, default=generate_uuid)
     track_id = Column(String(36), ForeignKey("tracks.id"), nullable=True)
+    specialization_id = Column(String(36), ForeignKey("specializations.id"), nullable=True)
+    branch_scope = Column(Text, default='["ALL"]')
     title = Column(String(150), nullable=False)
     domain = Column(String(50), nullable=False) # Software, Data, Automation, Engineering, Business, Creative
     beneficiary = Column(String(150), nullable=False)
@@ -452,3 +498,147 @@ class CostUsageRecord(Base):
     usage_units = Column(Float, default=1.0)
     cost_inr = Column(Float, default=0.0)
     recorded_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ModuleToolEvidence(Base):
+    """Per-tool proof-of-work submission within a module. All module tools must pass to unlock the exam."""
+    __tablename__ = "module_tool_evidences"
+    __table_args__ = (
+        UniqueConstraint("student_id", "module_id", "tool_name", name="uq_student_module_tool"),
+    )
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    module_id = Column(String(36), ForeignKey("modules.id"), nullable=False, index=True)
+    tool_name = Column(String(150), nullable=False)
+    artifact_url = Column(String(255), nullable=False)
+    prompt_log = Column(Text, nullable=False)
+    bug_caught_and_fixed = Column(Text, nullable=False)
+    output_snippet = Column(Text, nullable=False)
+    reflection = Column(Text, nullable=False)
+    hours_spent = Column(Float, default=1.0)
+    evidence_score = Column(Integer, default=0)
+    status = Column(String(30), default="submitted")  # submitted, needs_revision, faculty_verified
+    tool_slot_id = Column(String(64), nullable=True)
+    free_parity_used = Column(Boolean, default=False)
+    preflight_json = Column(Text, default="{}")
+    sha256_bundle_hash = Column(String(64), nullable=True)
+    similarity_tier = Column(Integer, default=0)
+    similarity_signals_json = Column(Text, default="[]")
+    faculty_feedback = Column(Text, nullable=True)
+    reviewed_by = Column(String(36), ForeignKey("users.id"), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    submitted_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ExamQuestion(Base):
+    """Database-backed module competency exam question bank with faculty audit & authoring support."""
+    __tablename__ = "exam_questions"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    module_id = Column(String(36), ForeignKey("modules.id"), nullable=False, index=True)
+    question = Column(Text, nullable=False)
+    options_json = Column(Text, nullable=False)  # JSON array of 3-6 answer choices
+    correct_answer = Column(Text, nullable=False)
+    explanation = Column(Text, nullable=False)
+    concept_hint = Column(Text, default="")
+    difficulty = Column(String(30), default="applied")  # applied, intermediate, advanced
+    question_type = Column(String(40), default="concept_mastery")  # concept_mastery, tool_application, debugging_scenario, case_study_architecture
+    tool_focus = Column(String(150), default="Applied Lab")
+    is_active = Column(Boolean, default=True)
+    status = Column(String(20), default="live")  # draft, reviewed, live, retired
+    bloom_level = Column(String(10), default="L4")
+    co_po_mapping = Column(String(120), default="CO1 -> PO1, PO3")
+    audit_status = Column(String(30), default="unreviewed")  # unreviewed, audited_approved, needs_revision
+    audit_notes = Column(Text, nullable=True)
+    audited_by = Column(String(36), ForeignKey("users.id"), nullable=True)
+    audited_at = Column(DateTime, nullable=True)
+    created_by = Column(String(36), ForeignKey("users.id"), nullable=True)
+    updated_by = Column(String(36), ForeignKey("users.id"), nullable=True)
+    version = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ToolRegistry(Base):
+    """Central ToolRegistry with lifecycle governance, free-tier parity, and 1-click cloud launchers."""
+    __tablename__ = "tool_registry"
+
+    tool_id = Column(String(64), primary_key=True)
+    capability_slot = Column(String(150), nullable=False)
+    owner = Column(String(64), default="til-curriculum-board")
+    status = Column(String(20), default="active")  # active, watch, deprecated, replaced
+    last_verified = Column(String(20), default="2026-06-01")
+    next_review = Column(String(20), default="2026-09-01")
+    primary_tool_json = Column(Text, nullable=False)
+    free_parity_alternative_json = Column(Text, nullable=False)
+    free_tier_snapshot_json = Column(Text, default='{"limits":"Free tier verified","verified_on":"2026-06-01"}')
+    terms_check_json = Column(Text, default='{"student_use_allowed":true,"commercial_output_rights":"Verify per vendor","verified_on":"2026-06-01"}')
+    cost_exposure = Column(String(30), default="none")  # none, campus_licence
+    min_hardware_spec = Column(String(100), default="Browser-only (4GB RAM)")
+    cloud_sandbox_fallback = Column(String(120), default="Google Colab / GitHub Codespaces")
+    one_click_launcher_url = Column(String(255), default="https://codespaces.new/jdcoem-ai-hub/starter-template")
+    replacement_of = Column(String(64), nullable=True)
+    pow_credit_map_json = Column(Text, default="[]")
+    satisfies_pow_gate = Column(Boolean, default=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class BlackoutWindow(Base):
+    """Academic calendar blackout windows (Unit Tests, CIEs, Practicals, Fests) pausing milestone timers."""
+    __tablename__ = "blackout_windows"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    title = Column(String(150), nullable=False)
+    window_type = Column(String(30), default="cie")  # unit_test, cie, practical, fest
+    start_date = Column(String(20), nullable=False)
+    end_date = Column(String(20), nullable=False)
+    pause_timers = Column(Boolean, default=True)
+    created_by = Column(String(36), ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class EvidenceVaultRecord(Base):
+    """DPDP-aligned SHA-256 EvidenceVault archive record with pre-archive scan & retention policy."""
+    __tablename__ = "evidence_vault_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    module_id = Column(String(36), ForeignKey("modules.id"), nullable=False, index=True)
+    tool_evidence_id = Column(String(36), ForeignKey("module_tool_evidences.id"), nullable=True)
+    git_commit_sha = Column(String(64), nullable=True)
+    sha256_hash = Column(String(64), nullable=False)
+    pre_archive_scan_json = Column(Text, default='{"secret_detection":"clean","pii_redaction_warning":false}')
+    retention_policy_json = Column(Text, default='{"repo_and_ci_bundle":"programme_end + 12m","prompt_logs":"sem_end + 6m","walkthrough_media":"sem_end + 6m","ai_training_use":"none"}')
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class CampusProxyKey(Base):
+    """CampusProxy (LiteLLM) token-capped virtual API key per student (zero personal credit cards)."""
+    __tablename__ = "campus_proxy_keys"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id"), nullable=False, unique=True)
+    virtual_key_masked = Column(String(64), nullable=False)
+    provider_route = Column(String(50), default="gemini-free / groq / campus-ollama")
+    token_budget = Column(Integer, default=250000)
+    tokens_used = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    issued_at = Column(DateTime, default=datetime.utcnow)
+
+
+class PortfolioJuryReview(Base):
+    """Weighted 1-4 Portfolio Jury Viva evaluation for Tracks 5 & 6 Sem 5-7 modules."""
+    __tablename__ = "portfolio_jury_reviews"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    module_id = Column(String(36), ForeignKey("modules.id"), nullable=False, index=True)
+    juror_1_id = Column(String(36), ForeignKey("users.id"), nullable=False)
+    juror_2_id = Column(String(36), ForeignKey("users.id"), nullable=True)
+    scores_json = Column(Text, nullable=False)  # 5 criteria scored 1..4
+    weighted_percent = Column(Float, nullable=False)
+    passed = Column(Boolean, default=False)
+    notes = Column(Text, nullable=True)
+    reviewed_at = Column(DateTime, default=datetime.utcnow)

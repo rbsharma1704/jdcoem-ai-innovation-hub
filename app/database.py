@@ -25,10 +25,30 @@ def ensure_schema_columns():
     if not settings.DATABASE_URL.startswith("sqlite"):
         return
     migrations = {
+        "users": [
+            ("current_semester", "INTEGER DEFAULT 3"),
+        ],
         "modules": [
+            ("specialization_id", "VARCHAR(36)"),
+            ("common_group", "VARCHAR(50)"),
+            ("branch_scope", "TEXT DEFAULT '[\"ALL\"]'"),
             ("roadmap_json", "TEXT DEFAULT '{}'"),
             ("target_semester", "INTEGER DEFAULT 2"),
             ("semester_label", "VARCHAR(50) DEFAULT 'Semester 2'"),
+            ("curriculum_version_id", "VARCHAR(30) DEFAULT 'v2026.1'"),
+            ("assessment_profile", "VARCHAR(30) DEFAULT 'code_exam'"),
+            ("bloom_level", "VARCHAR(20) DEFAULT 'L3-L4'"),
+            ("co_po_mapping", "VARCHAR(120) DEFAULT 'CO1, CO2 -> PO1, PO3, PO5'"),
+            ("choice_slots_json", "TEXT DEFAULT '[]'"),
+            ("plain_english_hook", "TEXT"),
+            ("where_this_gets_you_hired_json", "TEXT DEFAULT '{}'"),
+        ],
+        "student_track_selections": [
+            ("specialization_id", "VARCHAR(36)"),
+        ],
+        "project_kits": [
+            ("specialization_id", "VARCHAR(36)"),
+            ("branch_scope", "TEXT DEFAULT '[\"ALL\"]'"),
         ],
         "student_projects": [
             ("architecture_spec_json", "TEXT DEFAULT '{}'"),
@@ -52,6 +72,30 @@ def ensure_schema_columns():
             ("faculty_feedback", "TEXT"),
             ("verified_by", "VARCHAR(36)"),
             ("verified_at", "DATETIME"),
+            ("attempt_question_snapshot_json", "TEXT"),
+            ("seen_question_ids_json", "TEXT DEFAULT '[]'"),
+            ("gold_status", "VARCHAR(20) DEFAULT 'not_started'"),
+            ("gold_media_url", "VARCHAR(255)"),
+            ("gold_submitted_at", "DATETIME"),
+            ("selected_choice_slots_json", "TEXT DEFAULT '{}'"),
+            ("warm_up_completed", "BOOLEAN DEFAULT 0"),
+            ("audit_tier", "VARCHAR(10) DEFAULT 'A0'"),
+            ("coach_state", "VARCHAR(40) DEFAULT 'draft'"),
+            ("similarity_tier", "INTEGER DEFAULT 0"),
+            ("similarity_signals_json", "TEXT DEFAULT '[]'"),
+        ],
+        "module_tool_evidences": [
+            ("tool_slot_id", "VARCHAR(64)"),
+            ("free_parity_used", "BOOLEAN DEFAULT 0"),
+            ("preflight_json", "TEXT DEFAULT '{}'"),
+            ("sha256_bundle_hash", "VARCHAR(64)"),
+            ("similarity_tier", "INTEGER DEFAULT 0"),
+            ("similarity_signals_json", "TEXT DEFAULT '[]'"),
+        ],
+        "exam_questions": [
+            ("status", "VARCHAR(20) DEFAULT 'live'"),
+            ("bloom_level", "VARCHAR(10) DEFAULT 'L4'"),
+            ("co_po_mapping", "VARCHAR(120) DEFAULT 'CO1 -> PO1, PO3'"),
         ],
     }
     with engine.connect() as conn:

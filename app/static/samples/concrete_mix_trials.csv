@@ -1,0 +1,4 @@
+mix_id,cement_kg,fly_ash_kg,slag_kg,water_kg,strength_28d_mpa,co2_kg_per_m3
+M1,400,0,0,180,36.2,368
+M2,310,90,0,175,35.8,290
+M3,260,60,80,170,38.4,252

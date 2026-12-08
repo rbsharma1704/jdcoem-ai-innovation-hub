@@ -151,7 +151,7 @@ def get_student_self_analytics(
                 "email": student.email,
                 "department": dept_name,
                 "department_code": dept_code,
-                "semester": 3
+                "semester": getattr(student, "current_semester", 3) or 3
             },
             "radar_competencies": radar_competencies,
             "velocity": learning_velocity,

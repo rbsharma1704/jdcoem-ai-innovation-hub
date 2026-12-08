@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>3D Asset Viewer (60fps Cap)</title>
+<style>body{margin:0;overflow:hidden;background:#0f172a;color:#fff;font-family:sans-serif;}</style></head>
+<body>
+<div id="hud" style="position:fixed;top:12px;left:12px;z-index:2;background:rgba(15,23,42,.8);padding:8px 12px;border-radius:8px;">
+  Three.js Scene · Max DPR=2 Capped · <span id="fps">60 FPS</span>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Never render bloated 3x/4x buffers on mobile!
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+cam.position.set(2.2, 1.8, 2.8); cam.lookAt(0,0,0);
+const mesh = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+scene.add(mesh, new THREE.DirectionalLight(0xffffff, 2.5), new THREE.AmbientLight(0xffffff, 0.7));
+function loop(){ requestAnimationFrame(loop); mesh.rotation.y += 0.01; renderer.render(scene, cam); }
+loop();
+</script></body></html>

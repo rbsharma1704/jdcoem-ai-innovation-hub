@@ -1,0 +1,26 @@
+order_id,order_date,customer_city,category,product_name,qty,unit_price_inr,discount_pct,payment_status
+ORD-1001,2026-01-03,Nagpur ,Electronics,USB-C Hub 6-in-1,2,"Rs. 1,299.00",10,paid
+ORD-1002,2026-01-03,nagpur,Electronics,Wireless Mouse,1,699.00,0,paid
+ORD-1003,2026-01-04,Pune,Stationery,Engineering Grid Notebook,5,"Rs. 149",5,paid
+ORD-1004,2026-01-04,PUNE ,Stationery,Gel Pen Pack (10),,"Rs. 120.00",0,pending
+ORD-1005,2026-01-05,NGP,Accessories,Laptop Cooling Stand,1,899,15,paid
+ORD-1006,2026-01-05,Mumbai,Electronics,Mechanical Keycaps,2,"Rs. 1,450",10,paid
+ORD-1007,2026-01-06,mumbai ,Accessories,Braided Type-C Cable,3,249.50,,paid
+ORD-1008,2026-01-06,Nagpur,Stationery,A4 Graph Sheets (100),4,180.00,0,refunded
+ORD-1009,2026-01-07,Amravati,Electronics,LED Desk Lamp,1,"Rs. 950.00",10,paid
+ORD-1010,2026-01-07,amravati ,Electronics,Bluetooth Earbuds,1,1599,20,paid
+ORD-1011,2026-01-08,Wardha,Books,Clean Python Handbook,2,"Rs. 540",0,paid
+ORD-1012,2026-01-08,Pune,Accessories,Neoprene Sleeve 14in,-1,499.00,0,cancelled
+ORD-1013,2026-01-09,Nagpur,Electronics,Webcam 1080p,1,"Rs. 2,199.00",10,paid
+ORD-1014,2026-01-09,,Stationery,Whiteboard Markers (4),3,160,0,paid
+ORD-1015,2026-01-10,Mumbai,Books,SQL & Data Contracts Guide,2,"Rs. 620.00",5,paid
+ORD-1016,2026-01-10,Pune,Electronics,Portable SSD 500GB,1,"Rs. 4,299",10,paid
+ORD-1017,2026-01-11,Nagpur ,Accessories,Phone Tripod Mini,2,399.00,,paid
+ORD-1018,2026-01-11,NGP,Books,Practical Pytest Notes,1,450.00,0,paid
+ORD-1019,2026-01-12,Nashik,Electronics,Smart Plug 16A,2,"Rs. 799.00",5,paid
+ORD-1019,2026-01-12,Nashik,Electronics,Smart Plug 16A,2,"Rs. 799.00",5,paid
+ORD-1020,2026-01-13,Aurangabad,Accessories,Ergonomic Mousepad,3,299,0,paid
+ORD-1021,2026-01-14,Pune,Stationery,Drawing Compass Set,2,"Rs. 340.00",0,paid
+ORD-1022,2026-01-14,Mumbai,Electronics,20W GaN Charger,1,1199.00,10,paid
+ORD-1023,2026-01-15,Nagpur,Accessories,Screen Cleaning Spray,4,199.00,5,paid
+ORD-1024,2026-01-15,Wardha ,Books,Engineering Math Formula Card,3,"Rs. 190",0,paid

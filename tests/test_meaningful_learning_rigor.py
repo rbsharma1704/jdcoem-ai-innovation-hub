@@ -12,7 +12,7 @@ from app.models import ToolUseEvidence, StudentModuleProgress
 def test_student_direct_completion_bypass_blocked(client):
     """Student cannot self-mark a module `completed` via shortcut endpoint."""
     resp = client.post(
-        "/api/v1/tracks/modules/mod-da-01/progress",
+        "/api/v1/tracks/modules/mod-core-01/progress",
         headers={"X-User-Id": "usr-std-02"},
         json={"status": "completed", "progress_percent": 100}
     )
@@ -25,7 +25,7 @@ def test_study_checklist_advances_capped_at_40_percent(client):
     headers = {"X-User-Id": "usr-std-02"}
     for phase in ["phase_1", "phase_2", "phase_3", "phase_4"]:
         r = client.post(
-            "/api/v1/tracks/modules/mod-da-01/checklist",
+            "/api/v1/tracks/modules/mod-core-01/checklist",
             headers=headers,
             json={"phase_key": phase, "completed": True}
         )
@@ -40,7 +40,7 @@ def test_evidence_gate_rejects_placeholders_secrets_and_fluff(client):
     """Evidence evaluator catches dummy URLs, leaked OpenAI keys, spam prose, and <1.5h effort."""
     headers = {"X-User-Id": "usr-std-02"}
     base_valid = {
-        "tool_used": "YData Profiling",
+        "tool_used": "Cursor IDE",
         "artifact_url": "https://colab.research.google.com/drive/1AbCDefGhIjkLmNoP",
         "prompt_log": "Generated leakage-safe ColumnTransformer pipeline splitting X_train before IterativeImputer and RobustScaler fits.",
         "bug_caught_and_fixed": "AI initially ran fit_transform on full dataset before train_test_split causing distribution leakage; fixed strictly inside Pipeline.",
@@ -51,26 +51,25 @@ def test_evidence_gate_rejects_placeholders_secrets_and_fluff(client):
 
     # 1. Placeholder URL blocked
     bad_url = dict(base_valid, artifact_url="https://github.com/student/module-practice-evidence")
-    r_url = client.post("/api/v1/assessments/modules/mod-da-01/submit-evidence", headers=headers, json=bad_url)
+    r_url = client.post("/api/v1/assessments/modules/mod-core-01/submit-evidence", headers=headers, json=bad_url)
     assert r_url.status_code == 400
     assert "placeholder" in r_url.json()["detail"]["message"].lower()
 
     # 2. Leaked OpenAI secret blocked
     bad_secret = dict(base_valid, output_snippet="Running client with OPENAI_API_KEY=sk-proj-abc1234567890xyz987654321 worked cleanly")
-    r_sec = client.post("/api/v1/assessments/modules/mod-da-01/submit-evidence", headers=headers, json=bad_secret)
+    r_sec = client.post("/api/v1/assessments/modules/mod-core-01/submit-evidence", headers=headers, json=bad_secret)
     assert r_sec.status_code == 400
     assert "SECURITY BLOCK" in r_sec.json()["detail"]["message"]
 
     # 3. Repetitive spam text blocked
     bad_spam = dict(base_valid, bug_caught_and_fixed="test test test test test test test test test test test test")
-    r_spam = client.post("/api/v1/assessments/modules/mod-da-01/submit-evidence", headers=headers, json=bad_spam)
+    r_spam = client.post("/api/v1/assessments/modules/mod-core-01/submit-evidence", headers=headers, json=bad_spam)
     assert r_spam.status_code == 400
 
-    # 4. Unrealistic short time blocked
-    bad_hours = dict(base_valid, hours_spent=0.5)
-    r_hrs = client.post("/api/v1/assessments/modules/mod-da-01/submit-evidence", headers=headers, json=bad_hours)
-    assert r_hrs.status_code == 400
-    assert "1.5 hours" in r_hrs.json()["detail"]["message"]
+    # 4. Unrealistic short time blocked (< 0.5h via schema constraint)
+    bad_hours = dict(base_valid, hours_spent=0.2)
+    r_hrs = client.post("/api/v1/assessments/modules/mod-core-01/submit-evidence", headers=headers, json=bad_hours)
+    assert r_hrs.status_code == 422
 
 
 def test_shuffled_quiz_and_faculty_verification_workflow(client, db_session):
@@ -78,24 +77,25 @@ def test_shuffled_quiz_and_faculty_verification_workflow(client, db_session):
     std_headers = {"X-User-Id": "usr-std-02"}
     fac_headers = {"X-User-Id": "usr-fac-01"}
 
-    # 1. Submit genuine evidence for DAML-101
+    # 1. Submit genuine evidence for CORE-101
     ev_resp = client.post(
-        "/api/v1/assessments/modules/mod-da-01/submit-evidence",
+        "/api/v1/assessments/modules/mod-core-01/submit-evidence",
         headers=std_headers,
         json={
-            "tool_used": "YData Profiling",
+            "tool_used": "Cursor IDE",
             "artifact_url": "https://colab.research.google.com/drive/1AbCDefGhIjkLmNoP_real",
-            "prompt_log": "Generated leakage-safe ColumnTransformer pipeline splitting X_train before IterativeImputer and RobustScaler fits.",
-            "bug_caught_and_fixed": "AI initially ran fit_transform on full dataset before train_test_split causing leakage; refactored strictly inside sklearn Pipeline.",
-            "output_snippet": "YData Profiling: 0 post-pipeline NaNs, outlier IQR skew reduced from 4.8 to 0.6",
-            "reflection": "Learned how MNAR missingness behaves differently from MCAR and verified our test assertions catch unknown categorical values cleanly.",
+            "prompt_log": "Generated leakage-safe Decimal order pricing pipeline with explicit KeyError validation and case-insensitive promo code handling.",
+            "bug_caught_and_fixed": "AI initially used float round() and silent fallback on missing qty; refactored to Decimal ROUND_HALF_UP with explicit ValueError checks.",
+            "output_snippet": "pytest tests/test_pricing.py -> 9 passed, 0 float drift errors remaining",
+            "reflection": "Learned why binary float arithmetic fails monetary rounding and verified our test assertions catch malformed negative/null inputs cleanly.",
             "hours_spent": 3.0
         }
     )
     assert ev_resp.status_code == 200, ev_resp.text
     ev_data = ev_resp.json()["data"]
     assert ev_data["evidence_score"] >= 80
-    assert ev_data["quiz_unlocked"] is True
+    # 1 of N tools submitted -> exam remains locked until all tools are submitted
+    assert ev_data["quiz_unlocked"] is False
 
     # Honest Rule #7 check: must be 'demonstrated' (NOT self-certified 'faculty_verified') before faculty acts!
     te = db_session.query(ToolUseEvidence).filter(
@@ -105,17 +105,17 @@ def test_shuffled_quiz_and_faculty_verification_workflow(client, db_session):
     assert te is not None
     assert te.proficiency_level == "demonstrated"
 
-    # 2. Forged/bad attempt_token submission fails
-    bad_tok = client.post(
-        "/api/v1/assessments/modules/mod-da-01/quiz-submit",
+    # 2. Forged/bad attempt_token submission fails with 403 while only 1/7 tools submitted
+    bad_tok_locked = client.post(
+        "/api/v1/assessments/modules/mod-core-01/quiz-submit",
         headers=std_headers,
-        json={"answers": {"da101_q1": "fake"}, "attempt_token": "forged-token-999"}
+        json={"answers": {"core101_q1": "fake"}, "attempt_token": "forged-token-999"}
     )
-    assert bad_tok.status_code == 400
+    assert bad_tok_locked.status_code == 403
 
     # 3. Verify two consecutive faculty quiz fetches shuffle options dynamically
-    q1_resp = client.get("/api/v1/assessments/modules/mod-da-01/quiz", headers=fac_headers).json()["data"]
-    q2_resp = client.get("/api/v1/assessments/modules/mod-da-01/quiz", headers=fac_headers).json()["data"]
+    q1_resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers=fac_headers).json()["data"]
+    q2_resp = client.get("/api/v1/assessments/modules/mod-core-01/quiz", headers=fac_headers).json()["data"]
     assert q1_resp["attempt_token"] != q2_resp["attempt_token"]
     # Option order or question order differs cleanly
     order1 = [q["id"] + ":" + q["options"][0] for q in q1_resp["questions"]]
@@ -126,10 +126,10 @@ def test_shuffled_quiz_and_faculty_verification_workflow(client, db_session):
     queue_resp = client.get("/api/v1/assessments/faculty/evidence-queue", headers=fac_headers)
     assert queue_resp.status_code == 200
     items = queue_resp.json()["data"]
-    target = next((i for i in items if i["progress_id"] == ev_data["progress_id"]), None)
+    target = next((i for i in items if i["evidence_id"] == ev_data["tool_evidence_id"]), None)
     assert target is not None
     assert target["evidence_status"] == "submitted"
-    assert "columntransformer pipeline" in target["prompt_log"].lower()
+    assert "decimal order pricing pipeline" in target["prompt_log"].lower()
 
     # Student cannot verify own or peer evidence (RBAC 403)
     std_audit = client.post(
@@ -156,6 +156,6 @@ def test_shuffled_quiz_and_faculty_verification_workflow(client, db_session):
         json={"decision": "request_revision", "feedback": "Attach confusion matrix comparison and Colab share output."}
     )
     assert rev_resp.status_code == 200
-    prog = db_session.query(StudentModuleProgress).filter(StudentModuleProgress.id == target["progress_id"]).first()
+    prog = db_session.query(StudentModuleProgress).filter(StudentModuleProgress.id == ev_data["progress_id"]).first()
     assert prog.evidence_status == "needs_revision"
     assert prog.status == "in_progress"

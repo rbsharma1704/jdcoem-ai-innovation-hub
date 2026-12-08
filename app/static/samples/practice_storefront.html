@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CampusMart Storefront Practice App (SWE-QA-501)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 1rem; background: #f8fafc; }
+    .product { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    button { background: #1d4ed8; color: #fff; border: none; border-radius: 6px; padding: 0.45rem 0.9rem; cursor: pointer; font-weight: 600; }
+    .cart { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>CampusMart Storefront</h1>
+  <div class="product">
+    <div><strong>ESP32 Starter Kit</strong> — Rs. 550</div>
+    <button type="button" onclick="addCart('ESP32 Starter Kit', 550)">Add ESP32 Kit</button>
+  </div>
+  <div class="product">
+    <div><strong>Engineering Grid Book</strong> — Rs. 150</div>
+    <button type="button" onclick="addCart('Engineering Grid Book', 150)">Add Grid Book</button>
+  </div>
+  <div class="cart" aria-live="polite">
+    <div>Cart Items: <strong id="cartCount">0</strong> | Total: <strong>Rs. <span id="cartTotal">0</span></strong></div>
+    <label for="couponInput" style="display:block; margin-top:0.5rem;">Coupon Code</label>
+    <input id="couponInput" placeholder="CAMPUS10" />
+    <button type="button" onclick="checkout()">Checkout</button>
+    <div id="checkoutMsg" role="status" style="margin-top:0.5rem; font-weight:700;"></div>
+  </div>
+  <script>
+    let count = 0; let total = 0;
+    function addCart(name, price) {
+      count += 1; total += price;
+      document.getElementById("cartCount").textContent = String(count);
+      document.getElementById("cartTotal").textContent = String(total);
+    }
+    function checkout() {
+      const msg = document.getElementById("checkoutMsg");
+      if (count === 0) { msg.textContent = "Error: Your cart is empty."; msg.style.color = "#b91c1c"; return; }
+      msg.textContent = "Order Confirmed!"; msg.style.color = "#166534";
+    }
+  </script>
+</body>
+</html>

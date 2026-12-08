@@ -1,0 +1,3 @@
+shift_id,planned_min,downtime_min,total_parts,ideal_cycle_min,good_parts
+SHFT-A,480,45,350,1.0,336
+SHFT-B,480,95,290,1.0,260

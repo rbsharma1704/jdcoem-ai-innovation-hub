@@ -1,0 +1,16 @@
+[
+  {
+    "id": "RAG-1",
+    "context": "CORE-201 cleans retail_dirty.csv inside Google Colab using Pandas and DuckDB.",
+    "question": "Which tool runs SQL directly on CSV files in CORE-201?",
+    "answer": "DuckDB runs SQL directly on CSV files in CORE-201.",
+    "expected_fact": "DuckDB"
+  },
+  {
+    "id": "RAG-2",
+    "context": "Pass score for every Practical Test is 16 out of 20 marks (80%).",
+    "question": "How many marks pass a Practical Test?",
+    "answer": "You need 16 out of 20 marks (80%) — plus free laptop sticker bonus!",
+    "expected_fact": "16 out of 20"
+  }
+]

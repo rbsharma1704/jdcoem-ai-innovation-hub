@@ -472,7 +472,7 @@ async def list_grievances(
             {"name": "Aider AI", "tier": "100% Free / Open Source", "url": "https://aider.chat", "purpose": "Terminal AI pair programming tool with git auto-commits"}
         ],
         "curated_resources": [
-            {"type": "video", "title": "Claude Code CLI — Getting Started", "url": "https://www.youtube.com/watch?v=YPTjR3GDaTQ", "source": "YouTube"},
+            {"type": "video", "title": "Claude Code — Full Tutorial for Beginners", "url": "https://www.youtube.com/watch?v=ntDIxaeo3Wg", "source": "YouTube · Tech With Tim"},
             {"type": "docs", "title": "Anthropic Claude Code Official Docs", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview", "source": "Anthropic"},
             {"type": "docs", "title": "Aider AI Pair Programmer Guide", "url": "https://aider.chat/docs/usage/commands.html", "source": "Aider Docs"},
             {"type": "cheatsheet", "title": "Python threading.Lock() Reference", "url": "https://docs.python.org/3/library/threading.html#lock-objects", "source": "Python Docs"}
@@ -633,7 +633,7 @@ def test_exact_stock_reservation():
             {"name": "Claude Desktop / Claude Code", "tier": "Free Tier", "url": "https://claude.ai/download", "purpose": "AI client that natively connects to MCP servers for agent tool calling"}
         ],
         "curated_resources": [
-            {"type": "video", "title": "Model Context Protocol Explained — Build Your First MCP Server", "url": "https://www.youtube.com/watch?v=5-YnwCFWqUQ", "source": "YouTube"},
+            {"type": "video", "title": "Intro to MCP Servers — Model Context Protocol with Python", "url": "https://www.youtube.com/watch?v=DosHnyq78xY", "source": "YouTube · freeCodeCamp"},
             {"type": "docs", "title": "FastMCP Official Documentation", "url": "https://gofastmcp.com/getting-started/welcome", "source": "FastMCP Docs"},
             {"type": "docs", "title": "Anthropic MCP Specification", "url": "https://docs.anthropic.com/en/docs/agents-and-tools/mcp", "source": "Anthropic"},
             {"type": "cheatsheet", "title": "MCP Inspector Tool Guide", "url": "https://github.com/modelcontextprotocol/inspector", "source": "MCP GitHub"}
@@ -797,7 +797,7 @@ if __name__ == "__main__":
             {"name": "Snyk CLI", "tier": "Free Tier", "url": "https://snyk.io", "purpose": "Developer security scanner identifying known CVE vulnerabilities in pip dependencies"}
         ],
         "curated_resources": [
-            {"type": "video", "title": "Docker Tutorial for Beginners — Full Course", "url": "https://www.youtube.com/watch?v=pTFZFxd5hgI", "source": "YouTube"},
+            {"type": "video", "title": "Docker Tutorial for Beginners — Full Course", "url": "https://www.youtube.com/watch?v=3c-iBn73dDE", "source": "YouTube · TechWorld with Nana"},
             {"type": "docs", "title": "Docker Multi-Stage Build Best Practices", "url": "https://docs.docker.com/build/building/multi-stage/", "source": "Docker Docs"},
             {"type": "docs", "title": "GitHub Actions — Getting Started", "url": "https://docs.github.com/en/actions/quickstart", "source": "GitHub Docs"},
             {"type": "cheatsheet", "title": "Snyk CLI Security Scanning Reference", "url": "https://docs.snyk.io/snyk-cli/cli-commands-and-options-summary", "source": "Snyk Docs"}

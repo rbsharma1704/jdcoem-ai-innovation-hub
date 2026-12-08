@@ -2345,3 +2345,10 @@ MODULE_ROADMAPS = {
 from app.data.track1_roadmaps import TRACK1_ROADMAPS
 MODULE_ROADMAPS.update(TRACK1_ROADMAPS)
 
+# Register Sem 2-4 Common Core & Sem 5-7 Specialization roadmaps
+from app.data.specializations_curriculum import COMMON_AND_SPECIALIZED_MODULES
+for _m in COMMON_AND_SPECIALIZED_MODULES:
+    if _m.get("roadmap"):
+        MODULE_ROADMAPS[_m["id"]] = _m["roadmap"]
+
+
